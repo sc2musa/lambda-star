@@ -112,6 +112,8 @@ Levels 6 to 10 are Harder, VeryHard, CheatVision, CheatMoney and CheatInsane in 
 }
 ```
 
-## Copyright
+## License
+
+The code, the evolved programs, the prompts and the result files are released under the [MIT License](LICENSE). The paper (`paper/`) is © the authors.
 
 StarCraft II, its game pictures, icons and maps © Blizzard Entertainment. This project is not affiliated with Blizzard Entertainment. The game and its maps are not part of this repository.
