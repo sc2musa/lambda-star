@@ -1,0 +1,59 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run2-gen10",
+  "editing_parent_id": "scratch2-run2-gen8",
+  "evidence": [
+    "Parent gen8 lost exactly the 5 games in which its opening read recorded early_lings (08, 12, 15, 20, 22; 131-175 s) plus the roach-rush games 06 and 23; peak_army_in_enemy_half was 1-2 in all 5 flood losses (46-77 in every win).",
+    "Traces 08/12-zerg-8: 20-24 drones, idle larvae and ~50 minerals from 4:00 to 8:00 while Lair, Evolution Chamber, dens, research and fortress spines were bought; only 5 Roaches at 6:00.",
+    "Replay stats: at 5:30-6:30 the AI's flood army (21-31 power, mostly Zerglings/Banelings with 2-9 Roaches) camps at its natural front (policy observations: ~(131,74) in 08/22, ~(43,99) in 20), before most of its spines and while its third Hatchery starts."
+  ],
+  "primary_hypothesis": "Only after the early_lings fact, stop at 24 drones, spend the 4:00-6:00 income on Roaches/Ravagers instead of tech, and counter-attack the AI's ling/bane army and third base at 4:30-7:30 with reinforcement. This turns some of the always-lost flood games into wins. The other 19 games keep the parent's exact decisions.",
+  "predicted_observable_change": "Flood seeds 08/12/15/20/22: flood.stage 'build' from 131-175 s; no Lair/Evolution Chamber/Den/research intents before the launch; 12-20 Roaches/Ravagers and an army-mode 'attack' launch between 4:30 and 7:30 (state flood.stage 'attack', flood.launched); army_activity shows >= 12 units in the enemy half (parent 1-2); stage 'done' after a retreat, a lost wave or 240 s, then the parent macro. All other seeds: tick-identical intents, hence (deterministic engine) the parent's outcomes.",
+  "possible_regressions": [
+    "The punch can fail against CheatInsane's instant remax and leave a 24-drone, tech-less economy; those flood games are lost by the parent anyway, but may end earlier.",
+    "Fewer replacement queens (cap 2 once pressure ends) and no fortress spines before the punch may weaken a second flood attack at home.",
+    "The remembered-enemy power gate can delay the launch to the 360 s relaxed gate or the 450 s give-up.",
+    "Live behaviour is untested: open-loop replays cannot show how the AI reacts to the new army."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads (POLICY_API_VERSION 1, registries, root schema); name scratch2-run2-gen10; UNIT_TYPES identical to the parent's 21 entries.",
+    "Open-loop replay of all 24 recorded gen8 observation streams through parent and candidate: the 19 non-flood traces (00-07, 09-11, 13, 14, 16-19, 21, 23; 2047-5607 ticks each) have 0 ticks with differing intents; the 5 flood traces enter 'build' at 175.0/131.1/162.5/163.9/174.3 s and differ from 258-327 s on 117-176 ticks (Roach trains instead of Lair, Evo, Hydra Den, research, extra queens, third Hatchery).",
+    "The same open-loop replay over the 24 gen9 observation streams: 0 differing ticks on all 19 non-flood traces, including the roach-rush traces whose trajectories differ from gen8's.",
+    "Fixture suite on the recorded 08 state at 300 s plus synthetic units (26/26 pass): build stage -> 4 Roach trains from 6 larvae at 24 drones and no Lair/Evo/Den/research/fortress-spine intents; 18 drones -> 6 Drone trains first; queen target 3 under pressure, 2 after; desired bases 2 and no third Hatchery with 2000 minerals; 16 Roaches at the rally at 5:03 -> mode 'attack', stage 'attack', 21 attack intents toward the enemy natural structure; attack stage -> 4 Roach trains at 26 army supply / 26 drones, Drone choice at 50 army supply with third base + Lair paid first; Lair entry kept in 'attack' and filtered in 'build'; window expiry at launch+241 s -> 'done'; 30 enemy Roaches next to the wave -> mode 'retreat' and stage 'done' next tick; give-up at 451 s; 48 remembered power blocks launch at 41 power before 360 s, launch at ratio 0.86 after 360 s; 6 Zerglings at the natural -> 'defend', no launch; recalled punch relaunches with 10 Roaches; enemy spire lifts the queen cap to 5; initial flood record {'stage':'off',...}; 400-tick sequence with Roach deaths keeps the flood record at 4 keys and the state at 3.2-4.4 KB.",
+    "input/state_growth.py: 09-zerg-8 (5607 ticks) mean 1.7 ms, worst 14.4 ms, state peaking at 23 KB at 357 own units then shrinking; 20-zerg-8 (flood, 2381 ticks) mean 0.6 ms, worst 2.7 ms, state <= 12 KB. Final states in the open-loop runs 5.4-19.0 KB."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": ["initial_state", "flood_active", "update_flood", "update_world", "flood_army_unit", "flood_larva_choice", "larva_production"],
+      "checks": ["open-loop stages: 'build' at 131-175 s only in flood traces, 'off' in all 19 others", "fixture T1 Roaches at 24 drones", "fixture T2 drones first below 24", "fixture T8 give-up at 450 s", "fixture T11 initial record", "fixture T13 fixed-size record"]
+    },
+    {
+      "change_id": "C2",
+      "functions": ["flood_attack_ready", "wave_ready", "launch_wave"],
+      "checks": ["fixture T4 launch with 16 Roaches and attack orders toward the enemy", "fixture T9 power gate before/after 360 s", "fixture T10 home threat blocks; relaunch with 10 Roaches"]
+    },
+    {
+      "change_id": "C3",
+      "functions": ["flood_larva_choice", "update_flood", "structure_plan"],
+      "checks": ["fixture T5 reinforcement Roaches below 1.2 x drones and Drone choice above", "fixture T5 Lair entry kept in 'attack'", "fixture T6 window expiry", "fixture T7 retreat ends the plan and the parent larva order returns"]
+    },
+    {
+      "change_id": "C4",
+      "functions": ["structure_plan", "research_upgrades", "fortress_spine_intents", "queen_target", "desired_bases"],
+      "checks": ["fixture T1 no tech/research/fortress spine intents", "fixture T3/T3b queen cap 3 under pressure, 2 after", "fixture T3 two bases, no third Hatchery", "fixture T12 air lifts the cap", "open-loop flood traces: no Lair/Evo/Den/research proposals before 450 s"]
+    },
+    {
+      "change_id": "C5",
+      "functions": ["root.json name", "module docstring"],
+      "checks": ["loader reports name scratch2-run2-gen10", "UNIT_TYPES equal to parent"]
+    }
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run (forbidden in this call); flood thresholds are calibrated from 5 parent traces and replay stats only.",
+    "Open-loop replays use the parent's recorded observations, so the candidate's own Roach mass and launch never appear in them; launch behaviour is covered by synthetic fixtures only.",
+    "Deferred (plan P2/P3): roach-rush losses 06/23 and the defensive-posture first wave are unchanged."
+  ]
+}

@@ -1,0 +1,223 @@
+{"kind":"meta","schema":"replay-evidence-v2","map":"Acropolis LE","build":97563,"game_loops":31464,"game_seconds":1404.64,"players":{"1":{"label":"stage2-run1-gen5","start":[142,33]},"2":{"label":"computer CheatInsane","start":[33,138]}},"source":"match.SC2Replay tracker events via sc2reader","scope":"Engine ground truth for both players, including information the policy did not observe."}
+{"kind":"stats","t":0.04,"p":1,"workers":8,"supply":[9.0,12.0],"bank":[0,0],"rate":[0,0],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":1,"army":{}}
+{"kind":"stats","t":0.04,"p":2,"workers":8,"supply":[8.0,12.0],"bank":[50,0],"rate":[0,0],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":1,"army":{}}
+{"kind":"stats","t":35.71,"p":1,"workers":10,"supply":[12.0,20.0],"bank":[25,0],"rate":[587,0],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":1,"army":{}}
+{"kind":"stats","t":35.71,"p":2,"workers":12,"supply":[12.0,12.0],"bank":[80,0],"rate":[739,0],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":1,"army":{}}
+{"kind":"stats","t":64.29,"p":1,"workers":14,"supply":[14.0,20.0],"bank":[225,0],"rate":[755,0],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":1,"army":{}}
+{"kind":"stats","t":64.29,"p":2,"workers":14,"supply":[15.0,20.0],"bank":[64,0],"rate":[907,0],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":1,"army":{}}
+{"kind":"stats","t":92.86,"p":1,"workers":13,"supply":[16.0,20.0],"bank":[25,0],"rate":[671,0],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{}}
+{"kind":"stats","t":92.86,"p":2,"workers":16,"supply":[16.0,20.0],"bank":[96,0],"rate":[974,0],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{}}
+{"kind":"stats","t":121.43,"p":1,"workers":17,"supply":[17.0,20.0],"bank":[15,48],"rate":[783,156],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{}}
+{"kind":"stats","t":121.43,"p":2,"workers":17,"supply":[20.0,20.0],"bank":[159,0],"rate":[1175,0],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{}}
+{"kind":"stats","t":150.0,"p":1,"workers":19,"supply":[21.0,32.0],"bank":[120,128],"rate":[727,179],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{}}
+{"kind":"stats","t":150.0,"p":2,"workers":16,"supply":[23.0,28.0],"bank":[247,70],"rate":[1175,167],"army_value":175,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{"Queen":1}}
+{"kind":"stats","t":185.71,"p":1,"workers":20,"supply":[27.0,32.0],"bank":[55,200],"rate":[1119,44],"army_value":0,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{}}
+{"kind":"stats","t":185.71,"p":2,"workers":22,"supply":[31.0,32.0],"bank":[384,200],"rate":[1254,251],"army_value":400,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{"Queen":2,"Zergling":2}}
+{"kind":"stats","t":214.29,"p":1,"workers":21,"supply":[34.0,40.0],"bank":[50,232],"rate":[1091,67],"army_value":650,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{"Zergling":12,"Queen":2}}
+{"kind":"stats","t":214.29,"p":2,"workers":27,"supply":[40.0,40.0],"bank":[280,254],"rate":[1685,503],"army_value":450,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{"Zergling":4,"Queen":2}}
+{"kind":"stats","t":242.86,"p":1,"workers":25,"supply":[38.0,48.0],"bank":[295,260],"rate":[1147,67],"army_value":700,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{"Zergling":14,"Queen":2}}
+{"kind":"stats","t":242.86,"p":2,"workers":28,"supply":[61.0,64.0],"bank":[253,263],"rate":[1646,470],"army_value":800,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{"Zergling":6,"Roach":3,"Queen":2}}
+{"kind":"stats","t":271.43,"p":1,"workers":24,"supply":[37.0,48.0],"bank":[70,224],"rate":[1007,156],"army_value":875,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Zergling":14,"Queen":3}}
+{"kind":"stats","t":271.43,"p":2,"workers":30,"supply":[66.0,80.0],"bank":[599,491],"rate":[1920,470],"army_value":1700,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{"Roach":12,"Zergling":6,"Queen":2}}
+{"kind":"stats","t":300.0,"p":1,"workers":23,"supply":[46.0,48.0],"bank":[65,235],"rate":[951,313],"army_value":1075,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Zergling":14,"Queen":3,"Roach":2}}
+{"kind":"stats","t":300.0,"p":2,"workers":39,"supply":[81.0,96.0],"bank":[903,606],"rate":[2469,503],"army_value":1800,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":2,"army":{"Roach":13,"Zergling":6,"Queen":2}}
+{"kind":"stats","t":335.71,"p":1,"workers":24,"supply":[59.0,68.0],"bank":[20,185],"rate":[1035,358],"army_value":1675,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Zergling":14,"Roach":7,"Queen":3}}
+{"kind":"stats","t":335.71,"p":2,"workers":37,"supply":[91.0,104.0],"bank":[776,457],"rate":[2822,403],"army_value":2550,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Roach":16,"Zergling":8,"Queen":2,"Ravager":2}}
+{"kind":"stats","t":364.29,"p":1,"workers":28,"supply":[63.0,76.0],"bank":[10,237],"rate":[1119,313],"army_value":2075,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Zergling":14,"Roach":9,"Queen":3,"Ravager":1}}
+{"kind":"stats","t":364.29,"p":2,"workers":42,"supply":[100.0,112.0],"bank":[715,225],"rate":[2598,839],"army_value":2800,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Roach":18,"Zergling":10,"Queen":2,"Ravager":2}}
+{"kind":"stats","t":392.86,"p":1,"workers":31,"supply":[71.0,76.0],"bank":[20,368],"rate":[1371,335],"army_value":2075,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Zergling":14,"Roach":9,"Queen":3,"Ravager":1}}
+{"kind":"stats","t":392.86,"p":2,"workers":47,"supply":[112.0,112.0],"bank":[991,287],"rate":[2956,974],"army_value":3200,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Roach":18,"Zergling":10,"Queen":2,"Ravager":2,"Hydralisk":2}}
+{"kind":"stats","t":421.43,"p":1,"workers":35,"supply":[73.0,84.0],"bank":[75,96],"rate":[1371,291],"army_value":2175,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Zergling":14,"Roach":10,"Queen":3,"Ravager":1}}
+{"kind":"stats","t":421.43,"p":2,"workers":50,"supply":[127.0,132.0],"bank":[660,293],"rate":[2419,974],"army_value":3900,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":4,"army":{"Roach":18,"Zergling":10,"Hydralisk":5,"Queen":2,"Ravager":2,"Infestor":1}}
+{"kind":"stats","t":450.0,"p":1,"workers":38,"supply":[85.0,92.0],"bank":[30,184],"rate":[1371,627],"army_value":2475,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Zergling":14,"Roach":10,"Queen":3,"Hydralisk":2,"Ravager":1}}
+{"kind":"stats","t":450.0,"p":2,"workers":56,"supply":[139.0,140.0],"bank":[1252,285],"rate":[3225,1209],"army_value":4600,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":4,"army":{"Roach":18,"Zergling":10,"Hydralisk":8,"Queen":2,"Ravager":2,"Infestor":2}}
+{"kind":"stats","t":485.71,"p":1,"workers":41,"supply":[97.0,108.0],"bank":[70,76],"rate":[1763,671],"army_value":3225,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Zergling":14,"Roach":10,"Queen":3,"Hydralisk":3,"Lurker":2,"Ravager":1}}
+{"kind":"stats","t":485.71,"p":2,"workers":61,"supply":[153.0,156.0],"bank":[1033,257],"rate":[3494,1607],"army_value":5775,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":4,"army":{"Roach":18,"Zergling":10,"Hydralisk":10,"Infestor":4,"Queen":3,"Ravager":2}}
+{"kind":"stats","t":514.29,"p":1,"workers":47,"supply":[107.0,116.0],"bank":[45,327],"rate":[1539,828],"army_value":3925,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":3,"army":{"Zergling":14,"Roach":9,"Lurker":4,"Queen":3,"Hydralisk":3,"Ravager":2}}
+{"kind":"stats","t":514.29,"p":2,"workers":72,"supply":[165.0,168.0],"bank":[1250,605],"rate":[4390,1685],"army_value":6250,"killed":{"army":0,"total":0},"lost":{"army":0,"total":0},"bases":5,"army":{"Roach":19,"Zergling":12,"Hydralisk":9,"Queen":4,"Infestor":4,"Ravager":2,"Lurker":1}}
+{"kind":"stats","t":542.86,"p":1,"workers":48,"supply":[106.5,124.0],"bank":[115,429],"rate":[2211,380],"army_value":3750,"killed":{"army":400,"total":400},"lost":{"army":325,"total":325},"bases":3,"army":{"Roach":9,"Lurker":4,"Hydralisk":4,"Queen":3,"Ravager":2,"Zergling":1}}
+{"kind":"stats","t":542.86,"p":2,"workers":72,"supply":[183.5,184.0],"bank":[1235,601],"rate":[4418,2155],"army_value":7000,"killed":{"army":325,"total":325},"lost":{"army":400,"total":400},"bases":5,"army":{"Roach":20,"Zergling":11,"Hydralisk":10,"Ravager":4,"Infestor":4,"Queen":3,"Lurker":2}}
+{"kind":"stats","t":571.43,"p":1,"workers":48,"supply":[120.5,124.0],"bank":[30,133],"rate":[1735,963],"army_value":4650,"killed":{"army":400,"total":400},"lost":{"army":325,"total":325},"bases":3,"army":{"Roach":9,"Hydralisk":7,"Queen":5,"Lurker":4,"Ravager":2,"Zergling":1}}
+{"kind":"stats","t":571.43,"p":2,"workers":70,"supply":[198.5,204.0],"bank":[1673,894],"rate":[4888,2116],"army_value":8075,"killed":{"army":325,"total":325},"lost":{"army":400,"total":400},"bases":5,"army":{"Roach":20,"Zergling":11,"Hydralisk":10,"Queen":4,"Ravager":4,"Infestor":4,"Lurker":3,"Viper":2}}
+{"kind":"stats","t":600.0,"p":1,"workers":48,"supply":[108.5,132.0],"bank":[15,259],"rate":[1763,1052],"army_value":3750,"killed":{"army":3875,"total":3875},"lost":{"army":2125,"total":2225},"bases":3,"army":{"Queen":5,"Lurker":5,"Hydralisk":5,"Roach":2,"Zergling":1,"Ravager":1}}
+{"kind":"stats","t":600.0,"p":2,"workers":72,"supply":[181.0,204.0],"bank":[911,1401],"rate":[4233,2273],"army_value":6100,"killed":{"army":2125,"total":2225},"lost":{"army":3875,"total":3875},"bases":6,"army":{"Zergling":12,"Roach":8,"Hydralisk":7,"Queen":4,"Lurker":4,"Infestor":3,"Ravager":2,"Viper":2}}
+{"kind":"stats","t":635.71,"p":1,"workers":48,"supply":[119.5,132.0],"bank":[50,260],"rate":[1847,963],"army_value":4600,"killed":{"army":5825,"total":5825},"lost":{"army":2775,"total":2875},"bases":3,"army":{"Roach":10,"Queen":5,"Lurker":5,"Hydralisk":4,"Ravager":2,"Zergling":1}}
+{"kind":"stats","t":635.71,"p":2,"workers":73,"supply":[199.0,204.0],"bank":[409,871],"rate":[4535,2665],"army_value":7675,"killed":{"army":2775,"total":2875},"lost":{"army":5825,"total":5825},"bases":6,"army":{"Roach":19,"Zergling":15,"Hydralisk":6,"Queen":5,"Lurker":5,"Infestor":3,"Viper":2,"Ravager":2,"Baneling":1}}
+{"kind":"stats","t":664.29,"p":1,"workers":49,"supply":[129.5,140.0],"bank":[315,407],"rate":[2099,470],"army_value":5550,"killed":{"army":5825,"total":5825},"lost":{"army":2775,"total":2875},"bases":3,"army":{"Roach":12,"Hydralisk":9,"Queen":5,"Lurker":5,"Ravager":2,"Zergling":1}}
+{"kind":"stats","t":664.29,"p":2,"workers":71,"supply":[200.0,208.0],"bank":[1479,1851],"rate":[3779,2743],"army_value":10175,"killed":{"army":2775,"total":2875},"lost":{"army":5825,"total":5825},"bases":6,"army":{"Roach":20,"Baneling":16,"Hydralisk":12,"Queen":5,"Lurker":5,"Infestor":4,"Ravager":4,"Zergling":4,"Viper":2}}
+{"kind":"stats","t":692.86,"p":1,"workers":54,"supply":[144.5,148.0],"bank":[0,191],"rate":[2323,403],"army_value":6300,"killed":{"army":5825,"total":5825},"lost":{"army":2775,"total":2975},"bases":4,"army":{"Roach":13,"Hydralisk":10,"Lurker":6,"Queen":5,"Ravager":3,"Zergling":1}}
+{"kind":"stats","t":692.86,"p":2,"workers":73,"supply":[200.0,208.0],"bank":[3111,3082],"rate":[4233,2743],"army_value":10425,"killed":{"army":2775,"total":2975},"lost":{"army":5825,"total":5825},"bases":6,"army":{"Baneling":20,"Roach":20,"Hydralisk":12,"Queen":5,"Lurker":5,"Infestor":4,"Ravager":4,"Viper":2,"Zergling":2}}
+{"kind":"stats","t":721.43,"p":1,"workers":60,"supply":[123.5,164.0],"bank":[35,241],"rate":[2239,963],"army_value":4200,"killed":{"army":6300,"total":7900},"lost":{"army":5275,"total":5475},"bases":4,"army":{"Lurker":7,"Queen":5,"Roach":3,"Ravager":2,"Hydralisk":2,"Zergling":1}}
+{"kind":"stats","t":721.43,"p":2,"workers":67,"supply":[199.5,204.0],"bank":[2330,3685],"rate":[3426,1763],"army_value":8875,"killed":{"army":5275,"total":5475},"lost":{"army":6300,"total":7900},"bases":5,"army":{"Roach":20,"Hydralisk":12,"Lurker":5,"Queen":4,"Infestor":4,"Ravager":4,"Zergling":4,"Viper":2,"Baneling":1}}
+{"kind":"stats","t":750.0,"p":1,"workers":59,"supply":[140.5,168.0],"bank":[120,342],"rate":[2435,1030],"army_value":5250,"killed":{"army":6300,"total":7900},"lost":{"army":5275,"total":5475},"bases":4,"army":{"Roach":9,"Lurker":7,"Queen":5,"Hydralisk":5,"Ravager":2,"Zergling":1}}
+{"kind":"stats","t":750.0,"p":2,"workers":70,"supply":[199.5,204.0],"bank":[3323,4210],"rate":[4686,2419],"army_value":9750,"killed":{"army":5275,"total":5475},"lost":{"army":6300,"total":7900},"bases":6,"army":{"Roach":20,"Hydralisk":12,"Zergling":12,"Infestor":6,"Queen":5,"Lurker":5,"Ravager":4,"Viper":2,"Baneling":1}}
+{"kind":"stats","t":785.71,"p":1,"workers":59,"supply":[162.5,176.0],"bank":[40,293],"rate":[2351,985],"army_value":7325,"killed":{"army":6300,"total":7900},"lost":{"army":5275,"total":5475},"bases":4,"army":{"Hydralisk":15,"Roach":11,"Lurker":7,"Queen":6,"Ravager":3,"Zergling":1}}
+{"kind":"stats","t":785.71,"p":2,"workers":71,"supply":[199.5,204.0],"bank":[6154,5642],"rate":[5655,2598],"army_value":10350,"killed":{"army":5275,"total":5475},"lost":{"army":6300,"total":7900},"bases":6,"army":{"Roach":20,"Baneling":13,"Hydralisk":12,"Infestor":6,"Queen":5,"Lurker":5,"Ravager":4,"Viper":2}}
+{"kind":"stats","t":814.29,"p":1,"workers":65,"supply":[164.5,184.0],"bank":[15,456],"rate":[2351,358],"army_value":7125,"killed":{"army":6475,"total":8425},"lost":{"army":5775,"total":5975},"bases":5,"army":{"Hydralisk":15,"Lurker":8,"Queen":6,"Roach":6,"Ravager":3,"Zergling":1}}
+{"kind":"stats","t":814.29,"p":2,"workers":68,"supply":[198.5,208.0],"bank":[6984,6752],"rate":[3583,2419],"army_value":9675,"killed":{"army":5775,"total":5975},"lost":{"army":6475,"total":8425},"bases":6,"army":{"Roach":20,"Hydralisk":12,"Infestor":6,"Baneling":6,"Lurker":5,"Queen":4,"Ravager":4,"Viper":2,"Zergling":1}}
+{"kind":"stats","t":842.86,"p":1,"workers":69,"supply":[183.5,184.0],"bank":[225,180],"rate":[3219,515],"army_value":7975,"killed":{"army":6475,"total":8425},"lost":{"army":5875,"total":6175},"bases":5,"army":{"Hydralisk":16,"Roach":13,"Lurker":8,"Queen":6,"Ravager":3,"Zergling":1}}
+{"kind":"stats","t":842.86,"p":2,"workers":71,"supply":[199.5,208.0],"bank":[8254,8070],"rate":[4759,2956],"army_value":9925,"killed":{"army":5875,"total":6175},"lost":{"army":6475,"total":8425},"bases":6,"army":{"Roach":20,"Hydralisk":13,"Infestor":6,"Baneling":6,"Lurker":5,"Zergling":5,"Queen":4,"Ravager":4,"Viper":2}}
+{"kind":"stats","t":871.43,"p":1,"workers":70,"supply":[150.5,204.0],"bank":[25,135],"rate":[2575,1343],"army_value":5225,"killed":{"army":12700,"total":14650},"lost":{"army":9725,"total":10025},"bases":5,"army":{"Lurker":8,"Queen":6,"Hydralisk":5,"Roach":4,"Ravager":2,"Zergling":1}}
+{"kind":"stats","t":871.43,"p":2,"workers":75,"supply":[195.5,200.0],"bank":[6884,7848],"rate":[4759,3225],"army_value":4425,"killed":{"army":9725,"total":10025},"lost":{"army":12700,"total":14650},"bases":6,"army":{"Roach":8,"Hydralisk":5,"Zergling":5,"Queen":4,"Lurker":2,"Viper":2,"Ravager":2,"Infestor":1}}
+{"kind":"stats","t":900.0,"p":1,"workers":69,"supply":[151.5,204.0],"bank":[55,122],"rate":[2575,1299],"army_value":5250,"killed":{"army":14475,"total":16425},"lost":{"army":11375,"total":11675},"bases":5,"army":{"Lurker":8,"Queen":7,"Roach":6,"Hydralisk":4,"Zergling":1,"Ravager":1}}
+{"kind":"stats","t":900.0,"p":2,"workers":75,"supply":[197.0,200.0],"bank":[7879,8841],"rate":[5095,3225],"army_value":7500,"killed":{"army":11375,"total":11675},"lost":{"army":14475,"total":16425},"bases":6,"army":{"Hydralisk":16,"Roach":14,"Queen":6,"Viper":4,"Ravager":2,"Infestor":2,"Zergling":2,"Lurker":1}}
+{"kind":"stats","t":935.71,"p":1,"workers":69,"supply":[179.5,204.0],"bank":[70,277],"rate":[2575,1321],"army_value":7100,"killed":{"army":14475,"total":16425},"lost":{"army":11675,"total":11975},"bases":5,"army":{"Hydralisk":13,"Roach":12,"Queen":7,"Lurker":7,"Ravager":2,"Zergling":1}}
+{"kind":"stats","t":935.71,"p":2,"workers":75,"supply":[198.0,200.0],"bank":[10899,10809],"rate":[5207,3583],"army_value":9050,"killed":{"army":11675,"total":11975},"lost":{"army":14475,"total":16425},"bases":6,"army":{"Roach":20,"Hydralisk":17,"Zergling":14,"Queen":6,"Viper":4,"Infestor":4,"Ravager":2,"Lurker":1}}
+{"kind":"stats","t":964.29,"p":1,"workers":77,"supply":[172.5,204.0],"bank":[105,397],"rate":[2827,739],"army_value":6650,"killed":{"army":15825,"total":17975},"lost":{"army":13325,"total":13625},"bases":6,"army":{"Roach":10,"Lurker":8,"Hydralisk":8,"Queen":7,"Ravager":3,"Zergling":1}}
+{"kind":"stats","t":964.29,"p":2,"workers":70,"supply":[196.0,200.0],"bank":[11764,11896],"rate":[4199,2777],"army_value":7700,"killed":{"army":13325,"total":13625},"lost":{"army":15825,"total":17975},"bases":7,"army":{"Roach":19,"Hydralisk":15,"Zergling":8,"Queen":6,"Infestor":4,"Viper":3,"Ravager":1}}
+{"kind":"stats","t":992.86,"p":1,"workers":77,"supply":[198.5,204.0],"bank":[150,140],"rate":[2967,1075],"army_value":8075,"killed":{"army":15850,"total":18000},"lost":{"army":13625,"total":13925},"bases":6,"army":{"Hydralisk":15,"Roach":12,"Queen":8,"Lurker":8,"Ravager":3,"Zergling":1}}
+{"kind":"stats","t":992.86,"p":2,"workers":75,"supply":[195.5,200.0],"bank":[14164,13320],"rate":[5375,2911],"army_value":8875,"killed":{"army":13625,"total":13925},"lost":{"army":15850,"total":18000},"bases":7,"army":{"Roach":20,"Hydralisk":19,"Zergling":15,"Queen":6,"Viper":4,"Infestor":4,"Ravager":1}}
+{"kind":"stats","t":1021.43,"p":1,"workers":77,"supply":[194.0,204.0],"bank":[375,33],"rate":[3163,1276],"army_value":7850,"killed":{"army":22100,"total":24700},"lost":{"army":15600,"total":15900},"bases":6,"army":{"Hydralisk":15,"Lurker":9,"Queen":8,"Roach":7,"Ravager":3}}
+{"kind":"stats","t":1021.43,"p":2,"workers":75,"supply":[173.0,176.0],"bank":[13199,13416],"rate":[5095,3135],"army_value":2875,"killed":{"army":15600,"total":15900},"lost":{"army":22100,"total":24700},"bases":7,"army":{"Zergling":10,"Queen":5,"Roach":4,"Hydralisk":3,"Infestor":2,"Viper":2}}
+{"kind":"stats","t":1050.0,"p":1,"workers":75,"supply":[200.0,208.0],"bank":[570,124],"rate":[2827,1299],"army_value":8300,"killed":{"army":26050,"total":29000},"lost":{"army":16650,"total":16950},"bases":6,"army":{"Hydralisk":16,"Roach":14,"Lurker":9,"Queen":8,"Ravager":1}}
+{"kind":"stats","t":1050.0,"p":2,"workers":75,"supply":[168.0,160.0],"bank":[13234,13751],"rate":[5319,3225],"army_value":4025,"killed":{"army":16650,"total":16950},"lost":{"army":26050,"total":29000},"bases":7,"army":{"Roach":13,"Hydralisk":11,"Zergling":8,"Queen":5,"Viper":1}}
+{"kind":"stats","t":1085.71,"p":1,"workers":79,"supply":[198.0,208.0],"bank":[530,26],"rate":[2911,1567],"army_value":7300,"killed":{"army":29900,"total":35600},"lost":{"army":19050,"total":19350},"bases":6,"army":{"Roach":11,"Hydralisk":10,"Lurker":9,"Queen":8,"Ravager":2}}
+{"kind":"stats","t":1085.71,"p":2,"workers":61,"supply":[153.0,148.0],"bank":[12299,14467],"rate":[3527,2284],"army_value":2700,"killed":{"army":19050,"total":19350},"lost":{"army":29900,"total":35600},"bases":5,"army":{"Roach":8,"Queen":6,"Hydralisk":4,"Infestor":2,"Zergling":2,"Viper":1}}
+{"kind":"stats","t":1114.29,"p":1,"workers":80,"supply":[198.0,200.0],"bank":[810,252],"rate":[3023,1635],"army_value":8300,"killed":{"army":33475,"total":40275},"lost":{"army":20400,"total":20700},"bases":6,"army":{"Hydralisk":18,"Lurker":9,"Queen":8,"Roach":8,"Ravager":3}}
+{"kind":"stats","t":1114.29,"p":2,"workers":72,"supply":[125.0,132.0],"bank":[13119,15108],"rate":[5543,1881],"army_value":1575,"killed":{"army":20400,"total":20700},"lost":{"army":33475,"total":40275},"bases":5,"army":{"Roach":7,"Hydralisk":6,"Queen":5}}
+{"kind":"stats","t":1142.86,"p":1,"workers":79,"supply":[200.0,200.0],"bank":[1305,498],"rate":[3135,1411],"army_value":8400,"killed":{"army":35825,"total":44300},"lost":{"army":21550,"total":21850},"bases":6,"army":{"Roach":15,"Hydralisk":14,"Lurker":9,"Queen":8,"Ravager":3}}
+{"kind":"stats","t":1142.86,"p":2,"workers":66,"supply":[123.0,136.0],"bank":[13299,15166],"rate":[4815,1209],"army_value":875,"killed":{"army":21550,"total":21850},"lost":{"army":35825,"total":44300},"bases":4,"army":{"Roach":11,"Queen":3,"Hydralisk":1}}
+{"kind":"stats","t":1171.43,"p":1,"workers":76,"supply":[199.0,200.0],"bank":[500,434],"rate":[2967,582],"army_value":8150,"killed":{"army":38500,"total":48350},"lost":{"army":23150,"total":23450},"bases":7,"army":{"Hydralisk":17,"Lurker":9,"Queen":8,"Roach":8,"Ravager":3}}
+{"kind":"stats","t":1171.43,"p":2,"workers":66,"supply":[94.5,104.0],"bank":[14144,15311],"rate":[4647,1388],"army_value":325,"killed":{"army":23150,"total":23450},"lost":{"army":38500,"total":48350},"bases":4,"army":{"Roach":5,"Zergling":3,"Queen":1,"Hydralisk":1}}
+{"kind":"stats","t":1200.0,"p":1,"workers":77,"supply":[200.0,200.0],"bank":[1400,649],"rate":[2715,1411],"army_value":8900,"killed":{"army":39825,"total":52075},"lost":{"army":23800,"total":24100},"bases":7,"army":{"Hydralisk":18,"Roach":12,"Lurker":9,"Queen":8,"Ravager":4}}
+{"kind":"stats","t":1200.0,"p":2,"workers":59,"supply":[76.0,76.0],"bank":[14649,15411],"rate":[3191,627],"army_value":250,"killed":{"army":23800,"total":24100},"lost":{"army":39825,"total":52075},"bases":3,"army":{"Zergling":4,"Hydralisk":3,"Roach":2,"Queen":1}}
+{"kind":"stats","t":1235.71,"p":1,"workers":79,"supply":[198.0,204.0],"bank":[950,1413],"rate":[2519,1635],"army_value":8850,"killed":{"army":40325,"total":56875},"lost":{"army":24300,"total":24600},"bases":8,"army":{"Hydralisk":17,"Lurker":10,"Roach":10,"Queen":8,"Ravager":4}}
+{"kind":"stats","t":1235.71,"p":2,"workers":20,"supply":[54.0,80.0],"bank":[13749,15037],"rate":[1175,0],"army_value":575,"killed":{"army":24300,"total":24600},"lost":{"army":40325,"total":56875},"bases":5,"army":{"Baneling":6,"Hydralisk":4,"Roach":3,"Queen":1}}
+{"kind":"stats","t":1264.29,"p":1,"workers":79,"supply":[200.0,204.0],"bank":[1490,2010],"rate":[2715,1635],"army_value":8700,"killed":{"army":41800,"total":58750},"lost":{"army":24850,"total":25150},"bases":9,"army":{"Hydralisk":16,"Lurker":10,"Roach":10,"Queen":8,"Ravager":4}}
+{"kind":"stats","t":1264.29,"p":2,"workers":22,"supply":[50.0,72.0],"bank":[13294,14812],"rate":[839,0],"army_value":400,"killed":{"army":24850,"total":25150},"lost":{"army":41800,"total":58750},"bases":4,"army":{"Hydralisk":5,"Roach":4,"Queen":1}}
+{"kind":"stats","t":1292.86,"p":1,"workers":77,"supply":[200.0,208.0],"bank":[2195,2553],"rate":[2799,1254],"army_value":9250,"killed":{"army":43450,"total":61250},"lost":{"army":25100,"total":25400},"bases":9,"army":{"Hydralisk":17,"Roach":14,"Lurker":10,"Queen":8,"Ravager":4}}
+{"kind":"stats","t":1292.86,"p":2,"workers":21,"supply":[40.0,40.0],"bank":[12469,14287],"rate":[615,0],"army_value":300,"killed":{"army":25100,"total":25400},"lost":{"army":43450,"total":61250},"bases":4,"army":{"Zergling":4,"Roach":2,"Queen":1,"Ravager":1,"Mutalisk":1}}
+{"kind":"stats","t":1321.43,"p":1,"workers":76,"supply":[198.0,212.0],"bank":[2645,2877],"rate":[2855,1299],"army_value":8800,"killed":{"army":44900,"total":63875},"lost":{"army":26000,"total":26300},"bases":9,"army":{"Hydralisk":14,"Roach":14,"Lurker":10,"Queen":8,"Ravager":4}}
+{"kind":"stats","t":1321.43,"p":2,"workers":20,"supply":[31.0,40.0],"bank":[11229,14037],"rate":[335,0],"army_value":75,"killed":{"army":26000,"total":26300},"lost":{"army":44900,"total":63875},"bases":3,"army":{"Zergling":2,"Queen":1,"Roach":1}}
+{"kind":"stats","t":1350.0,"p":1,"workers":78,"supply":[200.0,212.0],"bank":[3890,3465],"rate":[2911,1164],"army_value":9400,"killed":{"army":45650,"total":66650},"lost":{"army":26000,"total":26300},"bases":9,"army":{"Hydralisk":18,"Roach":14,"Lurker":10,"Queen":8,"Ravager":4}}
+{"kind":"stats","t":1350.0,"p":2,"workers":3,"supply":[11.0,36.0],"bank":[10724,13862],"rate":[0,0],"army_value":100,"killed":{"army":26000,"total":26300},"lost":{"army":45650,"total":66650},"bases":2,"army":{"Queen":1,"Hydralisk":1}}
+{"kind":"stats","t":1385.71,"p":1,"workers":78,"supply":[198.0,212.0],"bank":[5670,3991],"rate":[3163,1142],"army_value":9400,"killed":{"army":46600,"total":70350},"lost":{"army":26200,"total":26500},"bases":9,"army":{"Hydralisk":18,"Lurker":10,"Roach":10,"Queen":8,"Ravager":6}}
+{"kind":"stats","t":1385.71,"p":2,"workers":4,"supply":[9.0,12.0],"bank":[10212,13700],"rate":[0,0],"army_value":0,"killed":{"army":26200,"total":26500},"lost":{"army":46624,"total":70374},"bases":1,"army":{"Queen":1}}
+{"kind":"stats","t":1404.6,"p":2,"workers":0,"supply":[0.0,8.0],"bank":[10562,13700],"rate":[0,0],"army_value":0,"killed":{"army":26400,"total":26700},"lost":{"army":46949,"total":73199},"bases":0,"army":{}}
+{"kind":"stats","t":1404.6,"p":1,"workers":78,"supply":[198.0,212.0],"bank":[6530,4249],"rate":[3163,985],"army_value":9200,"killed":{"army":46925,"total":73175},"lost":{"army":26400,"total":26700},"bases":9,"army":{"Hydralisk":18,"Lurker":10,"Queen":8,"Roach":8,"Ravager":6}}
+{"kind":"fight","start":519.38,"end":523.35,"where":"P2 base (58,111)","value":{"1":325,"2":375},"lost":{"1":{"Zergling":13},"2":{"Roach":2,"Queen":1,"Zergling":1}}}
+{"kind":"fight","start":576.83,"end":616.96,"where":"P1 base (117,60)","value":{"1":2450,"2":5425},"lost":{"1":{"Roach":12,"Hydralisk":7,"Ravager":1},"2":{"Roach":20,"Zergling":11,"Hydralisk":9,"Ravager":4,"Infestor":4}}}
+{"kind":"fight","start":692.99,"end":717.32,"where":"P2 base (58,111)","value":{"1":2500,"2":2825},"lost":{"1":{"Roach":11,"Hydralisk":8,"Ravager":1},"2":{"Baneling":19,"Drone":8,"SpineCrawler":4,"SporeCrawler":2,"Queen":1,"Hatchery":1}}}
+{"kind":"fight","start":793.53,"end":815.62,"where":"P2 base (29,53)","value":{"1":600,"2":1050},"lost":{"1":{"Roach":6},"2":{"Drone":7,"Baneling":7,"Queen":1,"Zergling":1}}}
+{"kind":"fight","start":834.29,"end":907.46,"where":"P2 side (69,96)","value":{"1":5900,"2":8125},"lost":{"1":{"Hydralisk":20,"Roach":17,"Ravager":4,"Overlord":1,"Lurker":1},"2":{"Roach":26,"Zergling":15,"Hydralisk":11,"Baneling":6,"Infestor":5,"Lurker":4,"Ravager":2,"Overseer":1}}}
+{"kind":"fight","start":953.17,"end":957.68,"where":"P2 base (29,53)","value":{"1":0,"2":200},"lost":{"1":{},"2":{"Drone":4}}}
+{"kind":"fight","start":953.66,"end":970.94,"where":"P2 side (69,97)","value":{"1":1950,"2":1425},"lost":{"1":{"Hydralisk":9,"Roach":6},"2":{"Zergling":9,"Hydralisk":2,"Viper":1,"Ravager":1,"Roach":1,"Lurker":1}}}
+{"kind":"fight","start":993.08,"end":1136.43,"where":"P2 base (73,138)","value":{"1":7825,"2":22925},"lost":{"1":{"Roach":30,"Hydralisk":24,"Ravager":5,"Zergling":1,"Overseer":1},"2":{"Roach":55,"Hydralisk":39,"Zergling":37,"Drone":24,"Overseer":11,"SporeCrawler":11,"Infestor":8,"Overlord":8,"Viper":5,"SpineCrawler":5,"Hatchery":3,"Queen":3,"Extractor":3,"Ravager":1}}}
+{"kind":"fight","start":1060.4,"end":1060.4,"where":"P2 base (47,28)","value":{"1":0,"2":300},"lost":{"1":{},"2":{"Hatchery":1}}}
+{"kind":"fight","start":1119.33,"end":1210.18,"where":"P2 base (32,85)","value":{"1":1850,"2":9350},"lost":{"1":{"Roach":7,"Hydralisk":5,"Ravager":2},"2":{"Drone":32,"Roach":24,"SporeCrawler":11,"Zergling":8,"Hydralisk":7,"SpineCrawler":7,"Overseer":7,"Overlord":5,"Extractor":3,"Queen":2,"Hatchery":1}}}
+{"kind":"fight","start":1134.06,"end":1165.71,"where":"P2 base (29,53)","value":{"1":600,"2":550},"lost":{"1":{"Roach":6},"2":{"Drone":6,"Queen":1,"Roach":1}}}
+{"kind":"fight","start":1156.83,"end":1170.54,"where":"P2 side (70,145)","value":{"1":0,"2":300},"lost":{"1":{},"2":{"SpineCrawler":3}}}
+{"kind":"fight","start":1210.71,"end":1242.14,"where":"P2 base (29,53)","value":{"1":550,"2":3100},"lost":{"1":{"Roach":4,"Hydralisk":1},"2":{"Drone":29,"SporeCrawler":4,"SpineCrawler":4,"Extractor":2,"Overseer":2,"Hatchery":1,"Overlord":1,"Roach":1}}}
+{"kind":"fight","start":1247.37,"end":1401.07,"where":"P2 base (31,113)","value":{"1":2000,"2":11675},"lost":{"1":{"Roach":8,"Hydralisk":8},"2":{"Drone":27,"Zergling":17,"Hydralisk":13,"Roach":10,"Overseer":9,"Baneling":7,"SpineCrawler":6,"SporeCrawler":4,"Extractor":3,"Hatchery":2,"EvolutionChamber":2,"Overlord":1,"Mutalisk":1,"Ravager":1,"InfestationPit":1,"UltraliskCavern":1,"RoachWarren":1,"Spire":1,"OverlordCocoon":1,"SpawningPool":1,"Hive":1}}}
+{"kind":"fight","start":1252.46,"end":1252.46,"where":"P2 base (32,85)","value":{"1":0,"2":300},"lost":{"1":{},"2":{"Hatchery":1}}}
+{"kind":"fight","start":1278.04,"end":1278.04,"where":"P2 base (73,138)","value":{"1":0,"2":300},"lost":{"1":{},"2":{"Hatchery":1}}}
+{"kind":"fight","start":1295.27,"end":1295.27,"where":"P2 base (32,85)","value":{"1":0,"2":300},"lost":{"1":{},"2":{"Hatchery":1}}}
+{"kind":"fight","start":1311.43,"end":1311.43,"where":"P2 base (29,53)","value":{"1":0,"2":300},"lost":{"1":{},"2":{"Hatchery":1}}}
+{"kind":"fight","start":1357.28,"end":1357.81,"where":"P2 base (73,138)","value":{"1":0,"2":350},"lost":{"1":{},"2":{"Drone":1,"Hatchery":1}}}
+{"kind":"fight","start":1382.46,"end":1404.6,"where":"P2 main (33,138)","value":{"1":100,"2":1375},"lost":{"1":{"Roach":1},"2":{"SporeCrawler":3,"Drone":2,"SpineCrawler":2,"HydraliskDen":1,"BanelingNest":1,"Queen":1,"Extractor":1,"LurkerDen":1,"EvolutionChamber":1}}}
+{"kind":"structure_lost","t":697.23,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":699.73,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":700.0,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":703.48,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":705.09,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":705.58,"p":2,"type":"Hatchery","value":300,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":705.85,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":993.08,"p":2,"type":"Hatchery","value":300,"where":"P2 base (107,129)"}
+{"kind":"structure_lost","t":1039.73,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (73,138)"}
+{"kind":"structure_lost","t":1051.88,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (73,138)"}
+{"kind":"structure_lost","t":1057.99,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (73,138)"}
+{"kind":"structure_lost","t":1060.4,"p":2,"type":"Hatchery","value":300,"where":"P2 base (47,28)"}
+{"kind":"structure_lost","t":1062.19,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (73,138)"}
+{"kind":"structure_lost","t":1064.33,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (73,138)"}
+{"kind":"structure_lost","t":1065.54,"p":2,"type":"Hatchery","value":300,"where":"P2 base (73,138)"}
+{"kind":"structure_lost","t":1070.31,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (70,134)"}
+{"kind":"structure_lost","t":1071.61,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (69,132)"}
+{"kind":"structure_lost","t":1075.58,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (69,130)"}
+{"kind":"structure_lost","t":1076.07,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (67,133)"}
+{"kind":"structure_lost","t":1076.12,"p":2,"type":"Extractor","value":25,"where":"P2 side (77,145)"}
+{"kind":"structure_lost","t":1082.63,"p":2,"type":"Extractor","value":25,"where":"P2 side (66,135)"}
+{"kind":"structure_lost","t":1097.41,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":1099.15,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":1102.41,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":1105.04,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":1108.57,"p":2,"type":"Extractor","value":25,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":1109.46,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":1124.69,"p":2,"type":"Hatchery","value":300,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":1130.54,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (56,107)"}
+{"kind":"structure_lost","t":1133.53,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (56,103)"}
+{"kind":"structure_lost","t":1136.16,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (54,111)"}
+{"kind":"structure_lost","t":1137.23,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (54,107)"}
+{"kind":"structure_lost","t":1141.47,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (52,105)"}
+{"kind":"structure_lost","t":1144.51,"p":2,"type":"Extractor","value":25,"where":"P2 side (51,108)"}
+{"kind":"structure_lost","t":1146.88,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (52,103)"}
+{"kind":"structure_lost","t":1156.83,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (76,148)"}
+{"kind":"structure_lost","t":1162.14,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1164.91,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1165.4,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (65,141)"}
+{"kind":"structure_lost","t":1169.91,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1170.54,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (70,146)"}
+{"kind":"structure_lost","t":1173.21,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1175.58,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1178.39,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1179.73,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1181.47,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (31,113)"}
+{"kind":"structure_lost","t":1184.51,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1190.36,"p":2,"type":"Hatchery","value":300,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1194.15,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (35,81)"}
+{"kind":"structure_lost","t":1196.88,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (38,78)"}
+{"kind":"structure_lost","t":1201.74,"p":2,"type":"Extractor","value":25,"where":"P2 side (30,78)"}
+{"kind":"structure_lost","t":1201.79,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (28,80)"}
+{"kind":"structure_lost","t":1203.84,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (28,78)"}
+{"kind":"structure_lost","t":1204.82,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (39,73)"}
+{"kind":"structure_lost","t":1205.18,"p":2,"type":"Extractor","value":25,"where":"P2 side (25,81)"}
+{"kind":"structure_lost","t":1219.11,"p":2,"type":"Extractor","value":25,"where":"P2 base (29,53)"}
+{"kind":"structure_lost","t":1221.88,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (29,53)"}
+{"kind":"structure_lost","t":1222.19,"p":2,"type":"Hatchery","value":300,"where":"P2 base (29,53)"}
+{"kind":"structure_lost","t":1226.34,"p":2,"type":"SporeCrawler","value":75,"where":"middle (32,47)"}
+{"kind":"structure_lost","t":1227.28,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (23,59)"}
+{"kind":"structure_lost","t":1230.13,"p":2,"type":"Extractor","value":25,"where":"P2 side (22,56)"}
+{"kind":"structure_lost","t":1231.65,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (27,46)"}
+{"kind":"structure_lost","t":1232.54,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (25,47)"}
+{"kind":"structure_lost","t":1233.97,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (23,47)"}
+{"kind":"structure_lost","t":1234.46,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (21,51)"}
+{"kind":"structure_lost","t":1235.62,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (21,49)"}
+{"kind":"structure_lost","t":1252.46,"p":2,"type":"Hatchery","value":300,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1272.54,"p":2,"type":"Hatchery","value":300,"where":"P2 base (58,111)"}
+{"kind":"structure_lost","t":1278.04,"p":2,"type":"Hatchery","value":300,"where":"P2 base (73,138)"}
+{"kind":"structure_lost","t":1293.62,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (31,113)"}
+{"kind":"structure_lost","t":1295.27,"p":2,"type":"Hatchery","value":300,"where":"P2 base (32,85)"}
+{"kind":"structure_lost","t":1297.14,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (31,113)"}
+{"kind":"structure_lost","t":1310.13,"p":2,"type":"Extractor","value":25,"where":"P2 base (31,113)"}
+{"kind":"structure_lost","t":1311.43,"p":2,"type":"Hatchery","value":300,"where":"P2 base (29,53)"}
+{"kind":"structure_lost","t":1328.71,"p":2,"type":"SporeCrawler","value":75,"where":"P2 base (31,113)"}
+{"kind":"structure_lost","t":1332.05,"p":2,"type":"SpineCrawler","value":100,"where":"P2 base (31,113)"}
+{"kind":"structure_lost","t":1334.11,"p":2,"type":"Hatchery","value":300,"where":"P2 base (31,113)"}
+{"kind":"structure_lost","t":1338.39,"p":2,"type":"Extractor","value":25,"where":"P2 side (24,110)"}
+{"kind":"structure_lost","t":1342.41,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (22,111)"}
+{"kind":"structure_lost","t":1343.08,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (23,117)"}
+{"kind":"structure_lost","t":1357.81,"p":2,"type":"Hatchery","value":300,"where":"P2 base (73,138)"}
+{"kind":"structure_lost","t":1361.07,"p":2,"type":"InfestationPit","value":200,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1363.84,"p":2,"type":"UltraliskCavern","value":350,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1367.72,"p":2,"type":"RoachWarren","value":150,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1369.24,"p":2,"type":"Spire","value":400,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1370.62,"p":2,"type":"EvolutionChamber","value":75,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1378.44,"p":2,"type":"SpawningPool","value":200,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1381.56,"p":2,"type":"SpineCrawler","value":100,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1382.46,"p":2,"type":"HydraliskDen","value":200,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1384.69,"p":2,"type":"BanelingNest","value":150,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1385.62,"p":2,"type":"EvolutionChamber","value":75,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1387.86,"p":2,"type":"Hive","value":900,"where":"P2 main (33,138)"}
+{"kind":"structure_lost","t":1390.76,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (40,144)"}
+{"kind":"structure_lost","t":1392.23,"p":2,"type":"Extractor","value":25,"where":"P2 side (26,135)"}
+{"kind":"structure_lost","t":1392.68,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (44,144)"}
+{"kind":"structure_lost","t":1394.24,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (25,132)"}
+{"kind":"structure_lost","t":1394.96,"p":2,"type":"Extractor","value":25,"where":"P2 side (37,145)"}
+{"kind":"structure_lost","t":1395.27,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (40,146)"}
+{"kind":"structure_lost","t":1396.96,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (36,148)"}
+{"kind":"structure_lost","t":1397.77,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (24,136)"}
+{"kind":"structure_lost","t":1401.07,"p":2,"type":"SporeCrawler","value":75,"where":"P2 side (24,134)"}
+{"kind":"structure_lost","t":1401.56,"p":2,"type":"LurkerDen","value":250,"where":"P2 side (29,146)"}
+{"kind":"structure_lost","t":1401.79,"p":2,"type":"SpineCrawler","value":100,"where":"P2 side (26,144)"}
+{"kind":"structure_lost","t":1404.6,"p":2,"type":"EvolutionChamber","value":75,"where":"P2 side (24,141)"}
+{"kind":"build","p":1,"structures":[[71.07,"Hatchery"],[74.73,"Extractor"],[122.95,"SpawningPool"],[176.03,"RoachWarren"],[254.64,"Hatchery"],[265.4,"SpineCrawler"],[361.47,"EvolutionChamber"],[366.56,"HydraliskDen"],[400.89,"LurkerDen"],[532.77,"SporeCrawler"],[667.19,"Hatchery"],[693.39,"InfestationPit"],[799.42,"Hatchery"],[962.05,"Hatchery"],[1149.82,"Hatchery"],[1206.65,"Hatchery"],[1236.07,"Hatchery"]],"tech":[[302.81,"Lair"],[484.29,"GlialReconstitution"],[523.93,"ZergMissileWeaponsLevel1"],[594.64,"EvolveGroovedSpines"],[657.86,"ZergGroundArmorsLevel1"],[677.86,"EvolveMuscularAugments"],[687.14,"ZergMissileWeaponsLevel2"],[738.21,"overlordspeed"],[842.81,"Hive"],[900.0,"LurkerRange"],[975.0,"ZergGroundArmorsLevel2"],[981.07,"zerglingmovementspeed"],[1050.71,"DiggingClaws"],[1211.07,"ZergMissileWeaponsLevel3"],[1263.21,"ZergGroundArmorsLevel3"]],"first_units":[[0.0,"Drone"],[0.0,"Overlord"],[195.0,"Zergling"],[205.36,"Queen"],[291.43,"Roach"],[329.06,"Overseer"],[345.31,"Ravager"],[437.14,"Hydralisk"],[479.06,"Lurker"]],"made":[[0,300,{"Drone":31,"Zergling":14,"Overlord":5,"Queen":3,"Roach":2}],[300,600,{"Drone":36,"Hydralisk":14,"Roach":12,"Overlord":11,"Lurker":5,"Overseer":2,"Ravager":2,"Queen":2}],[600,900,{"Roach":45,"Hydralisk":33,"Drone":28,"Overlord":10,"Ravager":5,"Lurker":3,"Queen":2}],[900,1200,{"Roach":64,"Hydralisk":54,"Drone":20,"Ravager":10,"Lurker":2,"Queen":1,"Overseer":1}],[1200,1500,{"Drone":17,"Roach":12,"Hydralisk":10,"Ravager":2,"Lurker":1}]]}
+{"kind":"build","p":2,"structures":[[61.7,"SpawningPool"],[89.6,"Hatchery"],[103.26,"Extractor"],[148.79,"RoachWarren"],[325.89,"EvolutionChamber"],[327.54,"HydraliskDen"],[330.71,"InfestationPit"],[335.27,"Hatchery"],[337.14,"SpineCrawler"],[379.15,"SporeCrawler"],[414.73,"Hatchery"],[420.8,"LurkerDen"],[495.22,"Hatchery"],[507.77,"Spire"],[532.23,"BanelingNest"],[578.21,"Hatchery"],[725.58,"Hatchery"],[950.85,"Hatchery"],[1004.02,"Hatchery"],[1214.55,"Hatchery"],[1222.5,"Hatchery"],[1224.64,"Hatchery"],[1269.15,"Hatchery"],[1278.84,"Hatchery"],[1280.31,"UltraliskCavern"],[1316.43,"Hatchery"]],"tech":[[260.0,"Lair"],[399.29,"overlordspeed"],[426.07,"GlialReconstitution"],[434.38,"Burrow"],[465.85,"ZergMissileWeaponsLevel1"],[474.33,"ZergGroundArmorsLevel1"],[515.8,"NeuralParasite"],[532.81,"Hive"],[559.02,"zerglingmovementspeed"],[587.32,"TunnelingClaws"],[597.41,"ZergMeleeWeaponsLevel1"],[605.31,"ZergMissileWeaponsLevel2"],[611.61,"ZergGroundArmorsLevel2"],[651.83,"zerglingattackspeed"],[707.32,"CentrificalHooks"],[740.58,"ZergMeleeWeaponsLevel2"],[765.71,"ZergMissileWeaponsLevel3"],[770.22,"ZergGroundArmorsLevel3"],[898.26,"ZergMeleeWeaponsLevel3"]],"first_units":[[0.0,"Drone"],[0.0,"Overlord"],[147.23,"Queen"],[178.17,"Zergling"],[219.96,"Roach"],[334.6,"Ravager"],[367.19,"Overseer"],[391.65,"Hydralisk"],[420.71,"Infestor"],[498.3,"Lurker"],[562.37,"Viper"],[616.52,"Baneling"],[1274.15,"Mutalisk"]],"made":[[0,300,{"Drone":44,"Roach":13,"Overlord":11,"Zergling":6,"Queen":2}],[300,600,{"Drone":78,"Zergling":18,"Hydralisk":16,"Overlord":15,"Roach":14,"Infestor":6,"Ravager":4,"Lurker":4,"Overseer":3,"Queen":3,"Viper":2}],[600,900,{"Drone":54,"Roach":43,"Zergling":38,"Baneling":32,"Hydralisk":25,"Infestor":5,"Queen":4,"Ravager":4,"Overlord":3,"Viper":2,"Lurker":1,"Overseer":1}],[900,1200,{"Roach":67,"Zergling":56,"Drone":47,"Hydralisk":35,"Overlord":24,"Overseer":15,"Infestor":6,"Viper":2,"Queen":1}],[1200,1500,{"Zergling":20,"Drone":20,"Overlord":14,"Roach":12,"Overseer":11,"Hydralisk":10,"Baneling":7,"Mutalisk":1,"Ravager":1}]]}

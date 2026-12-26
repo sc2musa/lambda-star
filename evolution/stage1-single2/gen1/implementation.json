@@ -1,0 +1,52 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_name": "stage1-single2-gen1",
+  "evidence": [
+    "Parent initial lost seeds 6/7 to an 18 Zergling + 9 Roach push at ~5:00 (enemy Warren 1:58, natural 2:21) with 4 Roaches and 1 Queen; plan C2 adds scouting-driven early_threat, 3 Queens, 2-3 natural Spines and a 16/24-supply floor.",
+    "Parent opener held drones at 14-16 from 60-190 s and left 4-9 larvae idle with 200-280 gas banked at 3:20-5:00; plan C1/C3 add the hatch-first worker curve, larva priority and supply lead.",
+    "Parent non-wins spent most samples after 600 s in regroup/launch_floor with dense-core 22-31 supply and a rebuild lock; plan C4 replaces it with a gather/attack/retreat/defend state machine that launches on supply or strength even without information.",
+    "Parent final state 2.9-5.8 MB and p95 ticks 85-381 ms; this candidate replays all 8 recorded traces at 0.5-2.9 ms mean, <= 38.4 ms worst, 13-31 KB final state.",
+    "Offline synthetic simulation (deleted helper, not live SC2): natural 45 s, Pool 71 s, Warren 146 s, 39 drones at 300 s, third Hatchery 280 s, attack launched 396 s, enemy townhalls destroyed before 720 s; early all-in scenario held the natural with defend mode and 3 Spines."
+  ],
+  "primary_hypothesis": "A hatch-first Roach/Ravager/Hydra macro build that drones hard when safe, holds early Harder-AI aggression with a scouting-triggered Queen/Spine/Roach floor, and moves the whole army out as soon as it is maxed or stronger than the remembered enemy (with retreat/relaunch hysteresis and continuous reinforcement waves) converts the parent's stay-home late games into wins and stops the early losses.",
+  "predicted_observable_change": "ready_drones_at_300 >= 30 in games not attacked before 5:00; 3+ Queens and a natural Spine before 3:45; early_threat set when the enemy has no natural at 2:20 or a Warren before 3:30; third Hatchery by 6:00; army mode attack (not gather) for most samples after 600 s; peak_army_in_enemy_half rises; 5+ Hatcheries in long games; Glial/+1/+1 before 10:00 and Hive before 12:30; final policy state < 400 KB and p95 tick < 30 ms. The implementation_map below maps every plan change C1-C12 to functions and checks.",
+  "possible_regressions": [
+    "early_threat 'no enemy natural at >= 140 s' can fire against a late but harmless enemy expansion, costing ~300 minerals of Spines and delaying the Lair to <= 7:00.",
+    "Attacking whenever field supply >= 60 without information may feed units into hidden armies; mitigated by the uncommitted-contact retreat and 20 s relaunch block but not tested live.",
+    "Placement uses adapter find_placement with near; creep/pathing are not queryable, so Spine/Spore/tech placements may need several attempts on unusual terrain.",
+    "Queen injects rely on buff 11 observed in traces; if absent the 30 s fallback lock lowers inject efficiency.",
+    "The simulator used for behaviour checks is coarse (straight-line movement, simplified combat and creep); live pathing, chokes and unit AI may change engagement outcomes."
+  ],
+  "offline_checks": [
+    "Loaded output/policy.py + root.json with input/code_policy.py PolicyInstance.from_directory (validator accepted syntax, registries, root and UNIT_TYPES).",
+    "All AbilityId/UnitTypeId/UpgradeId values used by policy.py found in input/ids.json.",
+    "python -B input/state_growth.py --match seed-700400001..008 --policy output: no exceptions, every emitted intent passed validate_intent; mean tick 0.5-2.9 ms, worst 38.4 ms; state 13-31 KB at the end and not rising with time.",
+    "Synthetic macro scenario to 720 s (A1-A17): natural <= 60 s, extractor/Pool <= 90/95 s, Warren <= 200 s, Spine <= 225 s, 3 Queens and 39 Drones at 300 s, third Hatchery 280 s, Lair 244 s, attack 396 s, defend at the 600 s wave, 8 upgrades by 600 s, no overspend, no duplicate actors, no rejected build/train/research/move intents, enemy townhalls destroyed: all PASS.",
+    "Synthetic early all-in scenario to 450 s (B1-B9): early_threat at 140 s, floor 16/24 at 240/285 s, 3 Spines by 255 s, defend at 273 s, natural survives, all-in eliminated, no attack or Lair before resolution: all PASS.",
+    "Synthetic hidden-strong-enemy scenario to 700 s (C1-C4): retreat on uncommitted unfavourable contact, relaunch 21 s later only after the strength rule held, 6 mode switches, bases intact: all PASS.",
+    "Synthetic 1500 s long game (D1-D6): tag-keyed collections hold only live tags, army groups live, enemy memory bounded, state bytes per own unit falling, final 29 KB, end-game split squad of 20 formed: all PASS.",
+    "Crafted fixtures E1-E20: Transfusion target/lock, inject buff 11, bile target/cooldown/own-unit safety/2-per-point, overkill focus fire, prune of dead tags, defend recall on townhall damage, cancel of dying foundation, worker evacuation, Overlord before Drone at 13/14, Warren -> early_threat, air profile + 30 s hysteresis, Corruptor cover rule, single tumor spread with confirmation, attack launch without enemy information: all PASS (56/56 total)."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["plan_strategy", "curve_value", "mining_capacity", "production_actions", "expansion_actions", "tech_actions", "ensure_structure", "reserve_inflight_builds", "harvest_actions"], "checks": ["A1 natural <= 60 s", "A2 extractor/Pool", "A6 >= 30 drones at 300 s", "A13 no overspend", "E13 Overlord before Drone"]},
+    {"change_id": "C2", "functions": ["infer_enemy", "safety_production", "choose_army_type", "queen_production", "defense_structures", "ensure_local_static", "launch_ready"], "checks": ["B1-B9 early all-in scenario", "E14 Warren -> early_threat", "A4 natural Spine", "A5 3 Queens"]},
+    {"change_id": "C3", "functions": ["supply_actions"], "checks": ["E13 Overlord at 13/14", "A12 not supply blocked at sampled marks"]},
+    {"change_id": "C4", "functions": ["army_actions", "attack_control", "launch_ready", "set_mode", "retreat", "contact_enemies", "local_ratio", "manage_waves", "advance_control", "choose_objective", "objective_candidates", "objective_progress", "defend_control", "gather_point", "cluster_center"], "checks": ["A9 attack by 540 s", "A10 defend at 600 s wave", "A15 enemy townhalls destroyed", "C1-C4 retreat/relaunch hysteresis", "E10 defend recall", "E20 launch without information"]},
+    {"change_id": "C5", "functions": ["fight_control", "choose_weapon_target", "ravager_bile", "ranged_spacing", "ranged_leading", "corruptor_control", "overseer_control", "queen_actions", "inject", "transfuse", "creep_tumor", "spread_tumors", "ravager_morph"], "checks": ["E1-E2 Transfusion", "E3-E4 inject buff 11", "E5-E7 and E19 bile", "E8 focus fire", "E16-E17 Corruptor cover", "E18 tumor spread"]},
+    {"change_id": "C6", "functions": ["expansion_actions", "choose_site", "site_score", "macro_hatchery", "bases_taken", "productive_bases", "defense_structures"], "checks": ["A7 third Hatchery <= 400 s", "D long run (8 townhalls observed by 750 s)", "A17 no rejected builds"]},
+    {"change_id": "C7", "functions": ["tech_actions", "morph_town", "morph_overseer", "research_actions"], "checks": ["A3 Warren", "A8 Lair", "A11 upgrades by 600 s", "B8 Lair delayed under threat"]},
+    {"change_id": "C8", "functions": ["infer_enemy", "choose_army_type", "ravager_morph", "army_counts"], "checks": ["E15 air profile hysteresis", "A16 Zerglings limited", "E17 Corruptors vs covered Brood Lord"]},
+    {"change_id": "C9", "functions": ["overlord_scouting", "ling_scouting", "scout_ling_request", "next_patrol_site", "remember_enemies", "enemy_estimate", "assess_home"], "checks": ["B1 scout-driven early_threat", "E14", "D3 enemy memory bounded"]},
+    {"change_id": "C10", "functions": ["manage_split", "select_phase", "objective_candidates"], "checks": ["D6 end-game split squad", "A15 hunt destroys townhalls"]},
+    {"change_id": "C11", "functions": ["prune_state", "ensure_state", "remember_enemies", "spread_tumors", "supply_actions"], "checks": ["E9 prune dead tags", "D1-D5 long-run state lifecycle", "state_growth.py replays of 8 traces"]},
+    {"change_id": "C12", "functions": ["ensure_structure", "cancel_dying_structures", "evacuate_workers", "pick_builder", "expansion_actions"], "checks": ["E11 cancel dying foundation", "E12 worker evacuation", "B4 natural survives", "A17 no rejected intents"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run (not permitted in this call); behaviour is verified only on recorded-observation replays and a coarse synthetic simulator.",
+    "No creep, pathing or placement query exists in the policy interface; placements rely on adapter find_placement with near placement and deterministic retries.",
+    "Opening fallback 'Drones flee before the Pool completes' is covered only by evacuate_workers, which needs a second mining base.",
+    "Only one expansion is in flight at a time (plan updated accordingly)."
+  ]
+}

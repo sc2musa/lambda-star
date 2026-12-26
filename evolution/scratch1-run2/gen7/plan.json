@@ -1,0 +1,207 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "scratch1-run2-gen7",
+  "editing_parent_id": "scratch1-run2-gen5",
+  "evidence": [
+    "E1 outcomes: parent scratch1-run2-gen5 won 24/24 in the supplied comparison (Medium..CheatInsane, 3 each, two seeds per level shown) and 24/24 in its own admission round (previous_attempts gen5 evaluation). gen6 = parent + research/Hive released from the build-mode gate lost 3 (06 CheatMoney 12:04, 15 CheatInsane 17:25, 23 CheatInsane 13:10), each after losing the 8:30-10:00 or 4:00-10:00 defensive fights. Taking resources from the 6-10 min army/economy is the observed failure mode, so this plan does not touch that window except through C3.",
+    "E2 late gas collapse (games 07/15/23, the three CheatInsane parent games, 25:09/26:11/27:57): replay.jsonl gas collection rate 1411/min at 15:00-18:00 falls to 1119 (21:00), 649 (24:00), 335 (27:00) in game 23; 1343 -> 783 -> 358 in game 15; 1388 -> 1030 -> 470 in game 07. Policy trace of game 23: 10 extractors from 13:23, live (vespene > 0) 10 -> 9 (18:44) -> 5 (22:18) -> 3 (25:53) -> 1 (27:40) while ready halls grow 6 -> 10 and visible free geysers are 10-15. No replacement extractor is ever built because extractor_target counts structure_count(EXTRACTOR), which includes mined-out extractors, against min(2 x bases, 10).",
+    "E3 consequence of E2: game 23 made 278 Zerglings between 20:00 and 25:00 (choose_army_unit gas-starved fallback) and lost 137-156 Zerglings per late fight (digest L138/L136); bank reached 4983 minerals / 51 gas at the end; game 07 6995 m / 888 g, game 15 1749 m / 5 g. Minerals float while gas is zero.",
+    "E4 late upgrades: game 23 Hive done 11:59, Carapace 2 done 14:05, Carapace 3 never started in the remaining 14 minutes; Missile 3 only at 20:39. RESEARCH 61/58 do not reserve their 200/200 and 300/300 cost and the gas bank stayed 31-242 (timeline), so 300 gas was never available at one research tick.",
+    "E5 mid-game blind spot (game 18, Hard, parent won): the scout ling saw 14 enemy Roaches leave the enemy natural at 6:33-6:42 ((38,116) -> (53,100), trace). Replaying the parent on the recorded observations: incoming_supply = 0 (units still in the enemy half), the estimate rule of the hard floor starts only at 7:30, so the hard floor stayed 16-20 while econ_min was 51-55 and larva_production trained 13 Drones and 1 army unit between 6:32 and 7:00. The 7:02-9:02 fight at our natural cost 4050 (11 Drones, 9 Roaches, 12 Zerglings, 5 spines, a Hatchery) for 1500 of enemy value; drones at 10:00 were 33 instead of 62-76 in the other parent games.",
+    "E6 unused intel: 'one_base' is set in 10 of 24 parent games (~3:43) but read nowhere; it does not separate the game-18 all-in from 9 harmless games, so it is not used as a trigger (rejected alternative).",
+    "E7 runtime health: parent policy_tick_ms_p95 1.4-3.4 ms, max 23.7 ms, final state 6.8-16.9 KB, rejected_intents 0 in 23/24 games (9 in game 14). No leak or performance issue to fix.",
+    "E8 open-loop measurement of the candidate on all 48 recorded traces (parent vs candidate on identical observations): no exception; candidate mean tick 0.6-1.6 ms, worst 12.4 ms; extractor-intent differences only in games lasting past ~17 min (07, 15, 23; 1 tick in 06/22); C3 changes the hard floor before 7:30 in most games for short windows (first at 3:48-7:03), with raises of +1 to +14 army supply."
+  ],
+  "hypothesis": "The parent's complete-game plan (hatch-first, economy-first larva order, roach/ravager wave forced by 6:00, roach/ravager/hydra/lurker with posture, anti-feeding, base hunt) wins every observed game and is retained. Its remaining risks are (a) long cheat-level games, where mined-out extractors are never replaced, so gas income collapses to a quarter after ~20 min, the army degrades into upgrade-less Zerglings and +3 never completes, stretching wins to 25-28 min; and (b) an enemy army seen leaving its base is ignored until it reaches our half, so drones are built into an imminent attack (game 18). Counting only live extractors, reserving late +3 upgrades once maxed-ish, and pre-producing army for 40 s after seeing an enemy army advance before 7:30 should keep late-game gas near 1100-1400/min, finish CheatInsane games sooner and with fewer Zergling losses, and hold 6:00-7:30 timings without the drone losses of game 18, while leaving the 7:30-10:00 economy and every lower-difficulty game unchanged.",
+  "strategy": {
+    "win_condition": "RETAINED: out-drone the built-in Zerg with a hatch-first economy (drone schedule 22@3:00 .. 66@9:00), hit with a roach/ravager wave forced at 6:00, keep attacking in assessed waves with hydras and lurkers, defend stronger armies at the forward hatchery (posture, spines, queens, lurkers, no feeding), and finish with a maxed army that hunts every structure. CHANGED: the late game keeps a full gas economy (C1) and finishes +3/+3 (C2) so the maxed army stays roach/ravager/hydra/lurker instead of decaying into Zerglings; an enemy army seen leaving its base before 7:30 is answered with army production before it arrives (C3).",
+    "build_order": [
+      {"id": "B1", "trigger": "game start (8 drones, 3 larvae, 12 cap)", "action": "RETAINED: Drones until supply_used incl. eggs = 13.", "prerequisites": [], "completion": "supply_used >= 13 (~0:18)", "recovery": "retry each tick while minerals < 50 or no larva"},
+      {"id": "B2", "trigger": "B1 done", "action": "RETAINED: Overlord 2; 100 minerals reserved until a larva is free.", "prerequisites": ["larva"], "completion": "overlords + overlord eggs >= 2 (~0:20)", "recovery": "reserve and retry each tick"},
+      {"id": "B3", "trigger": "B2 done", "action": "RETAINED: Drones to 16 supply.", "prerequisites": ["supply_left >= 1"], "completion": "supply_used >= 16 (~0:45)", "recovery": "filler Overlord when projected free supply < 3 and none pending"},
+      {"id": "B4", "trigger": "B3 done", "action": "RETAINED: natural Hatchery; a mineral drone not carrying cargo premoves at >= 180 minerals while 300 are reserved and builds 'near' the natural site.", "prerequisites": ["natural site not blocked by remembered enemy structures"], "completion": "Hatchery within 8 of the site or a drone with order 1152 (observed 1:16-1:19 in all parent games)", "recovery": "retry every 4 s; 3 failed attempts block the site 120 s and the next-best site is used"},
+      {"id": "B5", "trigger": "B4 done", "action": "RETAINED: Drones to 17.", "prerequisites": [], "completion": "supply_used >= 17", "recovery": "filler Overlord rule"},
+      {"id": "B6", "trigger": "B5 done", "action": "RETAINED: Spawning Pool 'near' the main hall 6 away from the mineral line.", "prerequisites": ["mineral drone not returning cargo"], "completion": "SPAWNINGPOOL present or drone order 1155 (observed 1:40-1:43)", "recovery": "retry after 4 s with placement rotated 45 degrees; next drone if the builder died"},
+      {"id": "B7", "trigger": "B6 done", "action": "RETAINED: Drones to 17.", "prerequisites": [], "completion": "supply_used >= 17", "recovery": "filler Overlord rule"},
+      {"id": "B8", "trigger": "B7 done", "action": "RETAINED: Extractor on the nearest visible free geyser of a ready hall.", "prerequisites": ["visible geyser with gas near a ready hall"], "completion": "EXTRACTOR present or drone order 1154", "recovery": "retry after 4 s; filler drones meanwhile"},
+      {"id": "B9", "trigger": "B8 done", "action": "RETAINED: Drones to 19.", "prerequisites": [], "completion": "supply_used >= 19", "recovery": "filler Overlord rule"},
+      {"id": "B10", "trigger": "B9 done", "action": "RETAINED: Overlord 3.", "prerequisites": [], "completion": "overlords + eggs >= 3", "recovery": "reserve and retry"},
+      {"id": "B11", "trigger": "Pool complete (~2:25)", "action": "RETAINED: Queen 1 at an idle ready hall.", "prerequisites": ["pool ready", "idle ready hall"], "completion": "1 queen alive or training", "recovery": "filler drones while waiting; queen rule replaces losses"},
+      {"id": "B12", "trigger": "B11 done", "action": "RETAINED: 4 Zerglings; pair 1 scouts enemy natural -> main -> watch point, pair 2 three enemy-side sites.", "prerequisites": ["pool ready"], "completion": ">= 4 lings counting eggs x2", "recovery": "retry each tick"},
+      {"id": "B13", "trigger": "natural complete (or t >= 2:50)", "action": "RETAINED: Queen 2 at the natural; the opening ends here, at 3:00, or on real pressure.", "prerequisites": ["idle ready hall"], "completion": "2 queens alive or training", "recovery": "real pressure aborts the opening into emergency defense"},
+      {"id": "B14", "trigger": "opening done; drones >= 26, t >= 2:30, no real pressure, not exposed (scouted aggression with < 4 roaches before 4:30)", "action": "RETAINED: third Hatchery with drone premove; Metabolic Boost with the first 100 gas.", "prerequisites": ["no enemy at our halls", "no incoming army >= 6 supply in our half"], "completion": "3 resource halls (any progress)", "recovery": "premove released when unsafe or unwanted; blocked-site rule as B4"},
+      {"id": "B15", "trigger": "pool ready and (drones >= 28 or t >= 3:00 or pressure/scouted aggression)", "action": "RETAINED: Roach Warren (reserved); 2nd extractor at 30 drones or Warren started; Lair at Warren + 2 queens + (36 drones or 4:15), reserved.", "prerequisites": ["pool ready"], "completion": "Warren present; Lair = order 1216 or type 100", "recovery": "placement rotates on failure; count rule rebuilds lost structures"},
+      {"id": "B16", "trigger": "Lair ready and (44 drones or 6:00 or enemy air); Lurker Den at Den ready and (48 drones or 6:45)", "action": "RETAINED: Hydralisk Den then Lurker Den, reserved; deferred in build mode until 6:30 / 7:00 (never against air).", "prerequisites": ["Lair ready", "Hydra Den ready for the Lurker Den"], "completion": "HYDRALISKDEN / LURKERDENMP present", "recovery": "count rule rebuilds; 4 failed lurker morphs pause morphs 180 s"},
+      {"id": "B17", "trigger": "scouted aggression (bane nest or >= 6 lings before 3:30, roach before 4:30, warren before 3:30) until 5:30", "action": "RETAINED: Warren now, 2 reserved spines at the natural vs banes/roaches (1 otherwise), +1 queen, 4-6 roaches before extra lings, at most 8 lings.", "prerequisites": ["pool ready"], "completion": "spines and roaches at target or 5:30", "recovery": "spine placement rotates; lings only before the Warren or without gas under real pressure"},
+      {"id": "B18", "trigger": "CHANGED (C3): before 7:30, an enemy army of >= 10 supply seen advancing toward our start within the last 40 s, while our army is not in attack mode", "action": "Raise the hard army floor to departing supply + 4 (at most max(12, 0.8 x drones)), so larvae become Roaches (Zerglings before the Warren) ahead of drones until the window lapses.", "prerequisites": ["a sighting of the advancing units by any of our units (scout ling, overlord, army)"], "completion": "40 s after the last advancing sighting, or 7:30, or our wave attacks", "recovery": "if the army arrives anyway the parent threat floor (1.3 x threat + 4), posture and defend point take over; if it never arrives the drone schedule resumes after 40 s"}
+    ],
+    "economy_and_expansion": [
+      "RETAINED larva order: (1) drone below 12 drones without enemies at our bases; (2) army below the HARD floor; (3) drone below the ECON_MIN schedule (22@3:00, 32@4:00, 41@5:00, 48@6:00, 55@7:00, 61@8:00, 66@9:00, capped by the drone target; 0 with enemies at our bases, an incoming army, real pressure or supply >= 180); (4) army below the SOFT floor; (5) drone below the drone target; (6) army.",
+      "RETAINED hard floor: 0@4:00, 2@4:30, 6@5:00, 12@6:00, 20@7:00, 30@8:00, 40@9:00, 52@10:00, 70@12:00, 90@15:00, 110@20:00, capped at max(6, 0.6 x drones); raised by enemies at our bases (1.3 x threat supply + 4), by an incoming army in our half (incoming + 4, at most max(12, 1.2 x drones)), to 8 under real or scouted pressure, and from 7:30 to min(0.6 x remembered enemy supply, 0.75 x drones).",
+      "CHANGED (C3): before 7:30 and while our army is not attacking, the hard floor is also raised to min(departing supply + 4, max(12, 0.8 x drones)) when departing supply >= 10. Departing supply = remembered enemy army records seen advancing toward our start (distance to our start shrank >= 0.4 since a sighting <= 2 s earlier, standing >= 20 from the enemy start) within the last 40 s. Calibration needed: 40 s is the Acropolis roach crossing time; 10 supply and 0.8 x drones keep it to real armies and keep half the larvae for drones in bad cases.",
+      "RETAINED soft floor (0..120 table capped at max(8, 0.8 x drones), threat raise, 8 under pressure, remembered-enemy term min(0.9 x enemy supply, 1.0 x drones), capped at 6 before the Warren).",
+      "RETAINED drone target = 16 x resource halls + 3 x extractors, min 12, cap 75; under real pressure min(target, max(24, current)). CHANGED (C1): extractors = live extractors only (under construction or vespene > 0); a mined-out extractor employs no drones.",
+      "RETAINED recovery leaf: below 20 drones every free larva is a drone before queens/expansions/tech unless enemies at our bases outmatch our army and queens.",
+      "RETAINED gas workers: 0 below 14 drones, 3 below 20, then max(3, drones // 3); float hysteresis off at >= 300 gas and >= minerals + 200, on below 150; no new extractor while gas floats; pre-Warren 250-gas limit.",
+      "CHANGED (C1) extractor schedule: the parent schedule (1, 2@30 drones or Warren, 3@36, 4@42, 5@50 with 3 bases, 6@56, then min(2 x ready resource bases, 10) at 64 drones with 4 bases) now counts LIVE extractors (incl. drones ordered to build one) for the target, the float clamp and the pressure clamp. When a geyser is mined out (2250 gas, ~13-14 min with 3 workers; first at ~18:40 in game 23) the target is unmet and tech_construction builds on the nearest visible free geyser of a ready hall (free_geysers), i.e. at the newer bases. Its 3 workers become idle and are reassigned by worker management; the 10-live cap and drones // 3 gas workers stay.",
+      "RETAINED expansions: 2 after the opening, 3 at 26 drones/2:30, 4 at 50 drones or 8:00, +1 when mineral drones fill active bases after 7:00, +1 at 1200 banked minerals, max 5 active; bases under 3000 minerals are replaced, not counted. CHANGED (C1): mineral drones = drones - 3 x ready live extractors. Site score = distance from our start + 2 x max(0, 70 - distance to the enemy start); occupied, blocked, enemy-structure and recent-enemy-army sites skipped. A macro Hatchery (larvae only, not a base) at >= 900 minerals with <= 1 larva and no site.",
+      "RETAINED queens: min(ready halls, 3) + creep queen at 30 drones; 2 below 22 drones; +1 under scouted pressure; 3 under real pressure; halls + 3 vs air; defensive posture min(8, ready + 3) (ready + 1 in build mode). Inject queens reserve their cost (first two in build mode).",
+      "RETAINED supply: lookahead 3/6/10/14/18/20 by supply with pending overlords (+8) and halls (+4); every structure except Lair/Hive consumes a drone; build-ordered drones reserve their structure cost."
+    ],
+    "construction": [
+      "RETAINED placement: tech 'near' the main hall 6-8 from the mineral line, rotated 45 degrees per failed attempt; hatcheries 'near' the exact expansion point; extractors on geyser unit targets; spines 5-6 from the hall toward the rally/centre; spores 3 toward the mineral line.",
+      "RETAINED triggers: Pool 1 (rebuilt); Warren at 28 drones/3:00/pressure; Lair at Warren + 2 queens + (36 drones or 4:15); Evo 1 at 42 drones with 3 bases or 5:15; Hydra Den ~6:00; Lurker Den ~6:45; Evo 2 at 56 drones or 7:30; Infestation Pit at (50 drones and 9:00) or 11:00; Hive at Pit ready and 10:00. Build-mode gate defers Evo 1 (< 6:00), Den (< 6:30, not vs air), Lurker Den (< 7:00), Evo 2, Pit and Hive unless cost + 150 spare minerals.",
+      "CHANGED (C1): the extractor count rule uses live extractors, so mined-out extractors are replaced on free geysers of newer ready halls (rebuild-by-count also covers destroyed extractors as before).",
+      "RETAINED defensive spines: posture defensive or after 7:00 vs >= 50 remembered enemy supply -> 3 at the forward hall, 2 at the second (1 unreserved in build mode); early spines under scouted/real pressure before 5:30; spores per resource hall vs air; bank spines at >= 186 supply with 1500 minerals.",
+      "RETAINED confirmation: a structure counts when its type is present (any progress) or a drone holds its build order; a Lair/Hive morph keeps the townhall (never mistaken for a lost base); lost structures are rebuilt by the count rules; no cancellation."
+    ],
+    "technology": [
+      "RETAINED path: Pool -> Metabolic Boost -> Warren -> Lair -> Glial -> Evo -> Missile 1 -> Hydra Den -> Lurker Den -> Armor 1 / Muscular / Grooved -> 2/2 -> Infestation Pit -> Hive -> 3/3 -> Adaptive Talons / Seismic Spines -> Pneumatized Carapace when rich in gas.",
+      "RETAINED research table (66/1253, 2/216, 59/1192, 56/1189, 135/1283, 134/1282, 60/1193, 57/1190, 61/1194, 58/1191, 62/1223, 293/3709, 127/3710); core upgrades (2, 59, 56, 135, 134, 60, 57) reserve their cost at an idle producer outside build mode; in build mode research except Metabolic Boost needs cost + 100 spare minerals.",
+      "CHANGED (C2): Missile 3 (61, 200/200) and Carapace 3 (58, 300/300) also reserve their cost at an idle Evolution Chamber once supply_used >= 140; prerequisites unchanged (ready Hive, previous level complete). Opportunity cost: 10-20 s of gas spending on units when the army is already large; it does not apply before the Hive (~12:00-14:30) so the 6-10 min window that decided gen6 is untouched.",
+      "RETAINED Hive timing (deferrable, not reserved): gen6 released it and lost 3 games; no evidence supports changing it.",
+      "Changing information (retained): enemy air -> Den never deferred, hydra-heavy, spores, more queens; lurkers -> 2 overseers, ravager 1:4, bile on burrowed lurkers."
+    ],
+    "army_composition": [
+      "RETAINED Roach frontline (100% before the Den; 60/40 roach/hydra line after; 40/60 with lurkers, 35/65 vs air). Ravager 1 per 6 roaches (1 per 4 vs lurkers, static defense, 6+ enemy roaches or >= 400 gas), max 10. Hydralisk anti-air/DPS, >= 4 kept vs air. Lurker 30% of roach+hydra-line supply (10% vs air), max 16. Queens for inject/creep/transfuse/defense, up to 8 in defensive posture. Overseer 1 at Lair, 2 after 8:00 or vs lurkers.",
+      "RETAINED Zergling roles: opening 4 scouts; emergency lings only before the Warren or without gas (max 8 vs banelings); gas-starved filler.",
+      "CHANGED (C1/C2) late composition: with live-extractor replacement the gas-starved Zergling filler should no longer dominate after 20:00 (game 23: 278 lings 20:00-25:00); the target late army stays roach/ravager/hydra/lurker with 3/3.",
+      "CHANGED (C3): before 7:30 an advancing enemy army adds army (Roaches after the Warren) to the hard floor for 40 s; this is replenishment against an observed threat, not a permanent ratio.",
+      "RETAINED deliberate omissions: Banelings, Mutalisk/Corruptor, Infestor, Ultralisk, Brood Lord, Swarm Host, melee upgrades. No game shows they are needed; the late Zergling share that would justify melee upgrades is removed by C1 instead."
+    ],
+    "phases": [
+      {"phase": "opening", "entry": "game start", "objective": "RETAINED: hatch first, pool, gas, 2 queens, 4 scouting lings, no supply block.", "priorities": ["B1-B13 with reservations", "filler drones while a step waits", "overlord to the enemy-natural watch point; ling scouts at pool completion"], "transition": "B13 complete, 3:00, or real pressure", "fallback": "real pressure aborts into emergency defense (Warren, spines, roaches when ready, lings before, 3 queens, drone pull vs <= 8 raiders without banes)"},
+      {"phase": "early_game", "entry": "opening complete", "objective": "RETAINED: saturate 2 bases, third at 26 drones, Warren by 3:00, Lair ~4:15, drones 32@4:00 and 41@5:00.", "priorities": ["larva order hard floor -> drone schedule -> soft floor", "scouted aggression -> spines, roaches, +1 queen", "CHANGED (C3): an enemy army seen advancing (>= 10 supply) -> army before drones for 40 s", "demand-based gas", "re-scout every 75 s"], "transition": "Lair ready and army >= 18 supply, or 5:00", "fallback": "enemies at our bases: drone schedule off, threat floor, no expansion; recovery drones first below 20 drones once safe"},
+      {"phase": "mid_game", "entry": "early_game complete", "objective": "RETAINED: forced first wave at 6:00 with >= 20 army supply; Glial, +1; Den ~6:00-6:30, Lurker Den ~7:00; drones 48@6:00, 55@7:00.", "priorities": ["wave never waits for intel", "drone schedule then soft floor", "posture from 6:00", "CHANGED (C3) until 7:30: departing enemy army raises the hard floor while we are not attacking", "lurkers burrow at the anchor"], "transition": "55 drones with 3 ready bases, or 9:00", "fallback": "failed wave retreats; posture defensive vs stronger remembered army; next wave needs 1.2 x previous supply after 25 s"},
+      {"phase": "late_game", "entry": "mid_game complete", "objective": "RETAINED: 4-5 active bases, 66-75 drones, ~190 supply roach/ravager/hydra/lurker; win the enemy attack at the forward hall then attack. CHANGED: keep 8-10 live extractors as geysers deplete (C1) and finish 3/3 (C2).", "priorities": ["hard floor with 0.6 x remembered enemy supply (max 0.75 x drones)", "defensive posture vs stronger armies", "attack at power >= 1.2 x estimate or supply >= 185", "no feeding when hopeless", "raid group at 160 supply", "C1 live-extractor replacement, C2 +3 reservation from 140 supply"], "transition": "enemy known halls <= 1 and power >= 2 x estimate after 10:00, or 18:00", "fallback": "maxed armies attack even in defensive posture; stall-break after 150 s if power >= 0.8 x estimate; drones rebuilt toward the schedule"},
+      {"phase": "end_game", "entry": "late_game complete", "objective": "RETAINED: destroy every remaining structure; replace mined-out bases. CHANGED (C1): replace mined-out geysers so the remax after trades stays gas-heavy instead of Zergling floods.", "priorities": ["nearest remembered structure, else unvisited sites (visited only when a unit stands within 7)", "overlord net over every site without our hall while no enemy army is remembered", "keep the army grouped; raid the farthest base at 160 supply", "live extractors at the newest bases"], "transition": "game end", "fallback": "all sites visited without a find -> reset and repeat; expansions and drone rebuild keep the economy; 40-min limit is the only stop"}
+    ],
+    "scouting": [
+      "RETAINED overlords: enemy-natural watch point, our natural front, third and outer sites, mid-map point; damaged overlords go home; vs air only the natural-front overlord stays out.",
+      "RETAINED ling scouts at pool completion, one re-scout every 75 s, scout ling requested every 90 s after 6:00 without lings; overseer 2 explores unvisited sites in late/end game.",
+      "RETAINED memory: enemy_structures until our unit stands within 6 and it is not visible; enemy_army records expire after 90 s or when overrun. Facts (seen units/structures) are separate from inferred flags (early_lings, early_roaches, greedy, one_base, prepare).",
+      "CHANGED (C3): each enemy_army record also carries 'adv', the last time it was seen advancing toward our start (computed only from two sightings <= 2 s apart; no hidden movement is inferred). Departing supply (advancing within 40 s) is a third, separate signal: incoming (our half, 15 s) = imminent; departing = observed movement toward us; the 90 s estimate = size only.",
+      "Rejected: acting on 'one_base' (E6) - it fired in 10 games, 9 of them harmless."
+    ],
+    "micro": [
+      "RETAINED roles (main/rally/reinforce/scout/raid/home), wave launch with a 20 s gather (70% near rally), attack target = nearest remembered structure else unvisited site, stuck detection, engagement assessment (retreat at ratio < 0.4, < 0.6 after 6 s, or 60% lost vs >= 0.8 x ours; not at >= 190 supply with ratio >= 0.5), reinforcement batches (>= 4 or 15 s), home-defense detachment at 1.5 x threat, raid group at 160 supply.",
+      "RETAINED focus fire (highest priority in range, lowest health, skip targets assigned 1.1 x health), lings step back from banelings when roaches exist, ground units step away from air they cannot hit.",
+      "RETAINED defense: defend point up to 9 from the threatened hall; anti-feeding regroup when army + queens + 3 x spines < 0.6 x threat (6 s minimum, exit 0.75); defensive posture anchor 4.5 from the forward hall.",
+      "RETAINED lurker control (burrow 2108 with enemies within 8 or at the spot; unburrow 2110 after 3 s calm when > 5 from goal; 2.5 s cast cooldown; never scouts or raiders).",
+      "No micro change: C3 only changes what larvae become; the defending units use the parent defense rules. Worker defense retained (before 4:00, <= 8 raiders, no banes, returning drones never pulled)."
+    ],
+    "abilities": [
+      "RETAINED Inject Larva 251 (25 energy, one queen per ready hall, confirmed by an energy drop within 6 s, recast after 29 s); Creep Tumor 1694/1733 (3 tries per tumor, within 0.55 x map distance); Transfusion 1664 (>= 50 energy, target < 50% and >= 75 missing, 2 s); Corrosive Bile 2338 (7.5 s, static defense > burrowed lurkers > still clusters).",
+      "RETAINED morphs by train intents: Lair 100, Hive 101, Overseer 129, Ravager 688, Lurker 502 (confirmed by type 501/502/503; 4 failures pause 180 s); Burrow/Unburrow lurker 2108/2110 (confirmed by type).",
+      "No ability added: C1-C3 are macro/production rules. Research uses the existing research intent (upgrade IDs 61, 58 verified in the parent RESEARCH table)."
+    ],
+    "adaptation": [
+      "RETAINED real early pressure, scouted aggression, incoming army in our half, remembered enemy army after 7:30, gas float, mineral bank, enemy air and lurker responses.",
+      "CHANGED (C3): an enemy army of >= 10 supply seen advancing toward our start before 7:30 (while our army is not attacking) -> army before drones for 40 s, capped at 0.8 x drones; no expansion or posture change by this signal alone.",
+      "CHANGED (C1): a mined-out geyser -> a new extractor at the nearest free geyser of a ready hall; gas-worker cap retained.",
+      "CHANGED (C2): late game with Hive and >= 140 supply -> +3 weapons/armor hold their cost.",
+      "No oscillation: C3 expires by time (40 s) and by 7:30, never toggles posture or attack mode; C1 counts are monotone in observed vespene; C2 has a fixed supply threshold."
+    ],
+    "capability_gaps": [
+      {"gap": "No ability availability query (lurker morph, burrow, inject).", "fallback": "Confirm by type/energy change with retry cooldowns (retained)."},
+      {"gap": "No pathing distance, creep grid or weapon cooldown.", "fallback": "Straight-line distances, 'near' placement with rotation, stuck detection (retained); C3 uses straight-line distance to our start as its approach measure."},
+      {"gap": "Enemy units outside vision are excluded; movement between sightings is unknown.", "fallback": "C3 measures approach only between sightings <= 2 s apart and remembers it for 40 s; otherwise time tables, incoming (our half) and threat floors apply."},
+      {"gap": "Geyser contents are only known for visible geysers and own extractors.", "fallback": "C1 reads vespene_contents of own extractors (observed in traces) and free_geysers uses visible geysers near ready halls, which our halls always see."},
+      {"gap": "Difficulty is not observable.", "fallback": "All rules key on observed units, time and our own economy."}
+    ]
+  },
+  "changes": [
+    {
+      "id": "C1",
+      "title": "Live-extractor accounting and replacement of mined-out geysers",
+      "area": ["economy_and_expansion", "construction", "late_game", "end_game"],
+      "parent_behavior": "extractor_target, tech_construction, drone_target and desired_bases count every extractor (structure_count / ready_list), including mined-out ones.",
+      "requirements": [
+        "Add live_extractor_count(ctx): EXTRACTOR and EXTRACTORRICH with build_progress < 1 or vespene_contents > 0, plus drones holding build order 1154.",
+        "Add ready_live_extractor_count(ctx): completed extractors with vespene_contents > 0.",
+        "extractor_target: use the live count for the gas-float clamp and the pressure clamp; the schedule and the 10 cap are unchanged.",
+        "tech_construction: the EXTRACTOR entry compares the target with live_extractor_count.",
+        "drone_target: 3 x live extractors; desired_bases: mineral drones = drones - 3 x ready live extractors.",
+        "free_geysers and manage_gas unchanged (already skip geysers without gas and extractors with vespene 0)."
+      ],
+      "evidence": ["E2", "E3"],
+      "verification": "Fixture from game 23 at 24:06 (10 extractors, 4 live): parent emits no extractor build in 30 s; candidate builds on a visible geyser with 2000 gas. No build-intent difference before 6:00 in open-loop replays of games 00/05/15."
+    },
+    {
+      "id": "C2",
+      "title": "Late +3 upgrades reserve their cost",
+      "area": ["technology"],
+      "parent_behavior": "Only core upgrades (2, 59, 56, 135, 134, 60, 57) reserve their cost when unaffordable at an idle producer.",
+      "requirements": [
+        "upgrade_reserves(ctx, upgrade): core set always; Missile 3 (61) and Carapace 3 (58) when supply_used >= 140.",
+        "research_upgrades calls upgrade_reserves; prerequisites (Hive ready, previous level) unchanged via research_allowed."
+      ],
+      "evidence": ["E4", "E1"],
+      "verification": "Fixture with Hive, 2/2, idle Evo, 100 gas: at 150 supply gas budget is negative after research and no gas unit is trained; at 120 supply no reservation; with 600 gas the 61/58 research intents are emitted."
+    },
+    {
+      "id": "C3",
+      "title": "Departing enemy army raises the hard floor before 7:30",
+      "area": ["scouting", "economy_and_expansion", "army_composition", "adaptation"],
+      "parent_behavior": "Only an enemy army in our half (incoming, 15 s) or at our bases raised the hard floor before 7:30; an army seen leaving the enemy base was ignored (game 18).",
+      "requirements": [
+        "update_enemy_memory stores 'adv' in each enemy_army record via advance_time(previous, unit, info, now): now when the distance to our start shrank >= 0.4 since a sighting <= 2 s earlier and the unit stands >= 20 from the enemy start; else the previous value.",
+        "departing_supply(ctx, state): supply of records with now - adv <= 40 s (air units without ground power ignored), stored as ctx['departing'] in update_world.",
+        "hard_army_floor: when departing >= 10, army mode != 'attack' and now < 450 s, value = max(value, min(departing + 4, max(12, 0.8 x drones))).",
+        "No new state collection: 'adv' lives in enemy_army records that keep the parent expiry (90 s unseen, overrun, low-hp)."
+      ],
+      "evidence": ["E5", "E6", "E8"],
+      "verification": "Replay of game 18 6:32-7:00: parent larva_production trains 13 drones and 1 army unit, candidate 0 drones and 2 army units (departing 30.5). Synthetic: 8 advancing roaches -> departing 16, hard floor 20; attack mode -> not raised; lapses after 40 s; records expire at 90 s; after 7:30 hard floor equals the parent; receding units do not count."
+    }
+  ],
+  "priorities": [
+    {"id": "P1", "problem": "Gas income collapses after ~18-20 min because mined-out extractors are never replaced; late army decays into Zerglings.", "evidence": ["E2", "E3"], "expected_win_impact": "medium: decides how fast and how safely the 3 CheatInsane games (25-28 min) close; no loss observed yet", "confidence": "high: direct trace counts (10 built, 1 live) and code path identified", "reason": "The only defect with a deterministic code cause in the longest, hardest games; the change is inert before geysers deplete."},
+    {"id": "P2", "problem": "An enemy army seen leaving its base is not answered until it reaches our half; drones are built into the attack.", "evidence": ["E5"], "expected_win_impact": "medium: cost 11 drones, a hatchery and a 4050:1500 trade in game 18; the same blind spot can lose at higher difficulty", "confidence": "medium: one clear game; trigger frequency measured on 48 traces but closed-loop effect untested", "reason": "Standard scouting-to-production response missing; bounded to before 7:30 to keep the parent economy window."},
+    {"id": "P3", "problem": "+3 upgrades start late or never because they never reserve gas.", "evidence": ["E4"], "expected_win_impact": "low: late fights are already won; +3 armor helps trades after 15:00", "confidence": "medium: mechanism clear; benefit only in long games", "reason": "Cheap, late-only change complementary to C1."}
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "P1 has the clearest causal evidence and acts only after ~17 minutes, so it cannot disturb the opening/mid-game that wins every parent game; P2 and P3 are implemented together because they are small, bounded and address the other observed weaknesses.",
+  "success_criteria": [
+    {"metric": "ready_drones_at_600", "direction": "increase", "min_delta": 1}
+  ],
+  "measurable_predictions": [
+    "In games past ~18:00 (CheatInsane-like) the trace shows new Extractor builds after the first extractor is mined out, keeping >= 6 live extractors to the end (parent game 23: 1 live of 10 at 27:40).",
+    "Replay gas collection rate stays >= 1000/min at 21:00 and 24:00 in such games (parent 1119/649 in game 23, 783/358 in game 15, 1030/470 in game 07).",
+    "Zerglings made 20:00-25:00 fall well below the parent's 278 (game 23); bank at game end is lower in gas-starved form (parent 4983 m / 51 g).",
+    "Carapace 3 completes within ~4 min of Hive + Carapace 2 when supply >= 140 (parent game 23: never).",
+    "Before 7:30, when the trace shows >= 10 supply of enemy army moving toward us outside our half, larva_production emits army instead of drones within the same seconds (parent game 18: 13 drones / 1 army in 6:32-7:00).",
+    "Games ending before ~17 min show no extractor-count difference from the parent; wins at Medium..VeryHard remain wins; ready_drones_at_600 should rise slightly on average because drone losses like game 18 (33 drones at 10:00) are avoided, while drone counts elsewhere drop by at most a few during 40 s windows.",
+    "policy_tick_ms_p95 stays within ~0.5 ms of the parent; final state size stays < 25 KB."
+  ],
+  "falsification": [
+    "If live extractors still fall below 5 after 22:00 with free geysers near ready halls, C1 failed.",
+    "If CheatInsane games with C1 last as long or longer with equal or more Zergling losses, the gas collapse was not the limiting factor.",
+    "If C3 windows coincide with lower drones at 7:30-9:00 and a lost 8:30-10:00 defense in a cheat game, the drone cost outweighs the pre-production benefit.",
+    "If any Medium..VeryHard game is lost, a regression is present (parent: all won)."
+  ],
+  "regression_risks": [
+    "C3 false positives: enemy armies repositioning toward their third/natural count as advancing; up to 0.8 x drones of army may replace drones for 40 s before 7:30 (measured: raises of +1..+14 supply in short windows).",
+    "C3 in the 3:45-4:15 window can make Zerglings before the Warren is ready; with banelings known the parent's larva hold still applies.",
+    "C1 adds extractor builds after ~17 min: each costs a drone and 25 minerals; at 75 drones the gas-worker cap (drones // 3) limits gas drones, so mineral income drops at most slightly.",
+    "C2 holds up to 300 gas for 10-20 s when maxed-ish, slightly delaying remax units after a trade."
+  ],
+  "boundaries": [
+    "Retained unchanged: opening B1-B17, larva order, drone schedule, soft floor, expansions, queens, tech triggers and build-mode gate, Hive timing, composition, waves, posture, anti-feeding, lurker/ravager/queen abilities, scouting routes, end-game hunt.",
+    "No game launched; all checks are offline (open-loop replays of the 48 recorded traces and synthetic fixtures). Closed-loop effects are predictions.",
+    "Map Acropolis LE, built-in Zerg Medium..CheatInsane; thresholds marked for calibration are Acropolis-specific (40 s crossing time)."
+  ],
+  "feedback_response": [],
+  "parent_retention_summary": {
+    "build_order": "retained (B1-B17); B18 added by C3",
+    "economy_and_expansion": "retained except live-extractor counting (C1) and the departing-army hard-floor term (C3)",
+    "construction": "retained except extractor replacement (C1)",
+    "technology": "retained except +3 reservation from 140 supply (C2)",
+    "army_composition": "retained; late composition restored by C1; C3 is a threat-driven replenishment",
+    "phases": "retained transitions; C3 active in early/mid game before 7:30, C1/C2 in late/end game",
+    "scouting": "retained; enemy_army records gain an 'adv' timestamp (C3)",
+    "micro": "retained unchanged",
+    "abilities": "retained unchanged",
+    "adaptation": "retained plus C1-C3 responses"
+  }
+}

@@ -1,0 +1,487 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "scratch2-run2-gen4",
+  "editing_parent_id": "scratch1-run2-gen8",
+  "matchup": "ZvZ on AcropolisLE vs built-in Zerg CheatInsane (game-default build), game_step 8, 2400 s limit",
+  "evidence": [
+    "DIGEST.md: parent scratch1-run2-gen8 won 10/24 on the comparison seeds; scratch2-run2-gen3 (parent + tactical anchoring, memory and small fixes) won 8 and drew 2 (5 improved / 5 regressed pairs). gen1 (passive, fewer drones) won 2.5 and gen2 (earlier dens, gas changes, fewer drones at 6:00) won 4.5. The parent's macro, opening and attack doctrine are the working base.",
+    "Replay stats at 8:35 (all 48 games): our army is nearly constant, 5-8 Roach, 4-7 Hydralisk, 4 Queen, 2 Ravager, 0-3 Lurker, army value 2750-3375 on 59-68 workers, while CheatInsane holds 5000-6400 (15-20 Roach, 5-12 Hydra, 2-6 Infestor, sometimes Mutalisks). The same pre-push setup ends in both wins and losses; the decisive fight decides.",
+    "First decisive fight (replay fights, start 8:15-9:40, at our forward third (58,111)/(117,60) or its approach): wins trade near even (parent 13: 5575 lost vs 8325 killed; 10: 9525 vs 10025; 18: 3625 vs 4950); losses trade 2-3:1 and lose 25-41 drones (parent 01: 9525 vs 5700; 07: 12150 vs 4400; 16: 7725 vs 2575).",
+    "Trace parent game 01 at 516-540 s: at the third were 7 Roach, 2 Ravager, 2-3 Hydra, 2-3 Lurker (1-2 still eggs), 1 Queen and 3 Spine Crawlers against 15-16 Roach, 6 Infestor, 4 Hydra, 3 Ravager and lings; all roaches and ravagers died by 540 s. The other 3 queens stayed at their own halls.",
+    "Minerals, not larvae, bind production: feedback metrics at 10:00 show median 14 idle larvae (parent) with 18-90 minerals banked; P1 mineral rate 1900-2400/min vs P2 4188/2038 at 9:03 (game 01). Spines and queens convert minerals into defense without larvae or gas.",
+    "Parent queens: queen_target = min(halls,3)+1 creep; defensive posture adds only +1 in build mode, so ready_queens_at_600 median is 4 (mean 3.8). Parent forward spines: 3 at the forward hall only in defensive posture (1 in build mode).",
+    "Opening supply blocks: parent supply_blocked_seconds_at_300 median 36 s; gen3's overlord-at-2-free-supply change measured median 6.4 s (prediction met, mean delta -29 s).",
+    "Gas deadlock: parent game 20 gas_off from 655 s to 1465 s with vespene frozen at 185 while minerals rose to 4270 (gen3 plan evidence; replay 20: killed/lost 18850/65350).",
+    "+1 missile: parent completes it 9:14-12:19 because research waits for build mode; gen3's exemption raised completed_upgrades_at_600 mean by 0.73 (insufficient paired evidence, positive direction).",
+    "Early ling/baneling all-ins (seeds 09/13/23, games 08/12/22) are lost by both parent and gen3 except one time-limit; game 22 trace: 10 lings + 8 banes visible at 197-206 s while the Roach Warren finished ~229 s and the first Roach was ordered at 240 s.",
+    "Runtime: parent final state median 10.6 KB, tick p95 ~1.9 ms, rejected intents ~0; retained."
+  ],
+  "hypothesis": "The parent out-drones CheatInsane to 4 bases but meets the 8:45-9:30 max push with ~3000 army value against ~5500-6000. Wins and losses share that setup; the push is held only when the fight at the forward third trades evenly. Concentrating larva-free, gas-free defense at the forward third before 8:00 (6-8 Spine Crawlers on a scheduled arc, 4-5 extra defense Queens that also join a major push, transfusion on spines) and fighting on that line instead of ahead of it should raise the share of held pushes. The cost (about 1200 minerals and ~4 fewer drones around 8:00-9:00) is paid from the mineral surplus over larvae, while the parent's economy to 7:00, tech path, attack waves and late-game hunt are retained. Two verified small fixes (opening overlord timing, gas deadlock release) and the +1 missile build-mode exemption are adopted.",
+  "strategy": {
+    "win_condition": "Out-macro to 3 saturated bases plus a fourth (retained), hold CheatInsane's first max push at a fortified forward third with Spine Crawlers, defense Queens, burrowed Lurkers and a +1 Roach/Hydra army fighting on the spine line, then use the AI's post-push weakness and our maxed army (retained waves, maxed attack, stall-break) to trade forward and hunt every remaining base.",
+    "build_order": [
+      {
+        "id": "B1",
+        "trigger": "game start (12 drones, 12/14)",
+        "action": "Drones from larvae toward 13 supply; CHANGED (C5): order an Overlord as soon as free supply <= 2 with none pending, reserving 100 minerals until a larva is free.",
+        "prerequisites": [],
+        "completion": "supply_used incl. eggs >= 13",
+        "recovery": "The Overlord reservation blocks further drones until it is made; diagnostic first Overlord ~0:20-0:25."
+      },
+      {
+        "id": "B2",
+        "trigger": "B1 done",
+        "action": "Ensure 2 Overlords exist or are in production.",
+        "prerequisites": [
+          "B1"
+        ],
+        "completion": "overlord count incl. eggs >= 2",
+        "recovery": "Reserve 100 minerals until a larva is free."
+      },
+      {
+        "id": "B3",
+        "trigger": "B2 done",
+        "action": "Drones to 16 supply.",
+        "prerequisites": [
+          "B2"
+        ],
+        "completion": "supply_used >= 16",
+        "recovery": "Wait for larvae; Overlord at <= 2 free supply (C5)."
+      },
+      {
+        "id": "B4",
+        "trigger": "B3 done",
+        "action": "Natural Hatchery: premove the nearest mineral drone at >= 180 minerals, build at 300 on the natural expansion location.",
+        "prerequisites": [
+          "B3"
+        ],
+        "completion": "townhalls + hatchery build orders >= 2",
+        "recovery": "3 failed placements block the site 120 s and the next safe site is used; a dead premove drone is replaced. Diagnostic ~1:16-1:20."
+      },
+      {
+        "id": "B5",
+        "trigger": "B4 done",
+        "action": "Drones to 17.",
+        "prerequisites": [
+          "B4"
+        ],
+        "completion": "supply_used >= 17",
+        "recovery": "Wait for larvae."
+      },
+      {
+        "id": "B6",
+        "trigger": "B5 done",
+        "action": "Spawning Pool at the main tech spot.",
+        "prerequisites": [
+          "B5"
+        ],
+        "completion": "Pool exists or a drone holds its build order",
+        "recovery": "Placement rotates after a 4 s attempt without a Pool. Diagnostic ~1:40."
+      },
+      {
+        "id": "B7",
+        "trigger": "B6 done",
+        "action": "Drones to 17 while saving.",
+        "prerequisites": [
+          "B6"
+        ],
+        "completion": "supply_used >= 17",
+        "recovery": "Wait."
+      },
+      {
+        "id": "B8",
+        "trigger": "B7 done",
+        "action": "First Extractor on the nearest free main geyser (geyser unit target).",
+        "prerequisites": [
+          "B7"
+        ],
+        "completion": "extractor count >= 1",
+        "recovery": "Retry every 4 s on the next free geyser."
+      },
+      {
+        "id": "B9",
+        "trigger": "B8 done",
+        "action": "Drones to 19; CHANGED (C5): the third Overlord is ordered at <= 2 free supply before this step completes.",
+        "prerequisites": [
+          "B8"
+        ],
+        "completion": "supply_used >= 19",
+        "recovery": "Overlord first when due; diagnostic no 19-20/20 block longer than ~10 s."
+      },
+      {
+        "id": "B10",
+        "trigger": "B9 done",
+        "action": "Ensure 3 Overlords.",
+        "prerequisites": [
+          "B9"
+        ],
+        "completion": "overlord count >= 3",
+        "recovery": "Reserve 100 minerals."
+      },
+      {
+        "id": "B11",
+        "trigger": "Pool ready",
+        "action": "First Queen at an idle ready Hatchery.",
+        "prerequisites": [
+          "B6"
+        ],
+        "completion": "queen count >= 1",
+        "recovery": "Wait for an idle ready hall; reserve the Queen cost."
+      },
+      {
+        "id": "B12",
+        "trigger": "Pool ready",
+        "action": "4 Zerglings for scouting and early defense.",
+        "prerequisites": [
+          "B6"
+        ],
+        "completion": "zergling count >= 4",
+        "recovery": "Wait for larvae."
+      },
+      {
+        "id": "B13",
+        "trigger": "natural ready, or 2:50",
+        "action": "Second Queen at the natural.",
+        "prerequisites": [
+          "B11"
+        ],
+        "completion": "queen count >= 2",
+        "recovery": "Any idle ready hall after 2:50."
+      },
+      {
+        "id": "B14",
+        "trigger": "all steps done, 180 s timeout, or real pressure",
+        "action": "Hand over to the macro leaves (retained): Roach Warren at 28 drones or 3:00; third Hatchery at 26 drones after 2:30; Lair at 36 drones or 4:15 with 2 queens; Evolution Chamber at 42 drones and 3 bases or 5:15; Hydra Den at Lair; Lurker Den at Den; fourth base at 50 drones or 8:00. NEW from 5:30 (C1/C2): fortress spines and defense queens on their schedules.",
+        "prerequisites": [
+          "B13"
+        ],
+        "completion": "state opening_done",
+        "recovery": "Real pressure aborts the opening into emergency defense (Warren, 1-2 natural spines, roaches, capped lings); scouted early lings/roaches/banelings prepare without stopping drones."
+      }
+    ],
+    "economy_and_expansion": [
+      "RETAIN larva allocation order: drones below 12; army below the hard floor; drones below the drone schedule (ECON_MIN); army below the soft floor; drones below the drone target (16 per resource base + 3 per live extractor, cap 75); army. Build mode (drones below ECON_MIN, no threat) defers deferrable tech.",
+      "CHANGED (C4) drone schedule ECON_MIN: unchanged to 6:00 (22@3:00, 32@4:00, 41@5:00, 48@6:00), then 54@7:00 (was 55), 58@8:00 (was 61), 62@9:00 (was 66), 66@10:00. This releases ~3-4 drones of minerals (plus the drones consumed by spines) during the 7:30-9:00 fortification window; the drone target (cap 75) is unchanged so drones refill after the push. Falsified if ready_drones_at_600 falls more than 6 below the parent median (57).",
+      "RETAIN gas timing: 1 extractor in the opening; 2 at 30 drones or with the Warren; 3@36; 4@42; 5@50 with 3 bases; 6@56; then 2 per base up to 10 at 64 drones; gas workers 0 below 14 drones, 3 below 20, then drones/3; pre-Warren float stop at 250 gas.",
+      "CHANGED (C6) gas float release: the stop rule stays (>= 300 gas and >= minerals + 200); mining resumes when vespene < 150, OR minerals >= vespene + 200, OR after 120 s off (state gas_off_since). Ends the 13.5-minute deadlock of parent game 20 within 120 s.",
+      "RETAIN expansion: nearest safe free site weighted away from the enemy; premove at 180 minerals; a site is blocked 120 s after 3 failures; only active bases (>= 3000 minerals) count so depleted bases are replaced; a macro Hatchery only at >= 900 minerals with <= 1 larva (larvae, not resources). No expansion while enemies are at our bases or an army is incoming.",
+      "RETAIN worker transfers every 8 s from over-saturated or mined-out bases, idle-drone assignment to open mineral lines, returning drones never re-tasked. Drones consumed by Hatcheries, Extractors and spines are replaced through ECON_MIN/drone target.",
+      "CHANGED (C2) Queens: inject queens min(ready halls, 3) and one creep queen at >= 30 drones are retained; NEW defense queens by game time 1 @5:30, 2 @6:30, 3 @7:30, 4 @8:30 (+1 in defensive posture), only with >= 3 ready resource halls or after 7:30; total cap 10 (12 when enemy air is known). After 6:30 every missing queen reserves its cost when an idle ready hall exists (not limited by build mode). Queens use no larvae, so the median 14 idle larvae at 10:00 show the injects are not the constraint.",
+      "RETAIN early worker defense (pull <= 2 per raider, max 12, before 4:00 against <= 8 non-baneling raiders our army cannot hold) and economy_recovery (drones first below 20 drones unless outmatched at home)."
+    ],
+    "construction": [
+      "RETAIN Pool, Extractors per target, Roach Warren (28 drones/3:00/pressure), Lair (Warren + 2 queens + 36 drones or 4:15), Evolution Chamber (42 drones and 3 bases or 5:15, deferrable before 6:00), Hydralisk Den (Lair ready, 44 drones or 6:00), Lurker Den (Den ready, 48 drones or 6:45), second Evolution Chamber (56 drones or 7:30), Infestation Pit (50 drones after 9:00 or 11:00), Hive (Pit ready, >= 10:00). Tech placement rotates on failed attempts; morphs are confirmed by type/orders so a morphing hall is never a lost base.",
+      "CHANGED (C1) fortress spines at the forward resource hall (the ready resource hall nearest the enemy start, excluding the main): 1 from 5:30, 2 from 6:30, 4 from 7:00, 6 from 7:45, 8 from 7:45 in defensive posture. The second-forward hall gets 1 from 7:00 and 2 from 7:45. Before 6:30 in build mode only 1 at the forward hall. From 6:30 the forward hall reserves the next spine's 100 minerals. One spine per hall per 6 s; no spine is started while enemy combat units stand within 15 of that hall.",
+      "C1 placement: slots on an arc toward the map centre from the hall: 6.5 at 0, +-30, +-60 degrees, then 8.5 at 0 and +-15 degrees; the first slot without an own spine or pending spine order within 2.2 is used, with placement 'near' (adapter find_placement checks creep and footprint). If every slot is occupied (placement drift) the slot index cycles. Destroyed spines are rebuilt by the same count rule when the hall is safe.",
+      "RETAIN reactive spores (one per resource hall toward the mineral line after air intel), emergency spines at the natural under pressure/prepare, and bank spines when maxed with >= 1500 minerals.",
+      "Not added: pre-emptive spores (gen1/gen2 included them in regressed candidates and they compete for the same minerals as the spine wall); spine uprooting/relocation (no evidence the push targets another base; parent losses show the forward third)."
+    ],
+    "technology": [
+      "RETAIN tech path roach -> Lair -> hydra -> lurker -> Infestation Pit -> Hive and the research order: Metabolic Boost, Glial Reconstitution, +1 missile, +1 carapace, Grooved Spines/Muscular Augments, +2/+3 after Lair/Hive, Burrow when gas is rich, lurker upgrades at Hive.",
+      "CHANGED (C7): +1 missile weapons (UpgradeId 59, Evolution Chamber) is exempt from the build-mode research gate like Metabolic Boost and reserves 100/100 while the chamber is idle; expected start ~6:35-7:00, completion before ~8:45. It benefits roaches, ravagers, hydras, lurkers and queens in the decisive fight.",
+      "Production continues during tech: larvae follow the allocation order; only deferrable structures wait for build mode; fortress spines and defense queens are not deferrable after 6:30 and take minerals before larvae (leaf order queens -> tech -> larva).",
+      "Information that changes the path: confirmed spire/mutalisk/corruptor/brood lord -> parent air response (queens up to 12 with C2, spores per base, hydra share 0.55-0.65); enemy lurkers -> 2 overseers, ravagers 1 per 4 roaches. Deliberately not changed: earlier dens (gen2 regressed with them)."
+    ],
+    "army_composition": [
+      "RETAIN shares: before the Hydra Den roaches with ravagers at 1 per 6 roaches (1 per 4 vs lurkers/static/roach-heavy enemies); with the Den 60% roach line / 40% hydra line; with the Lurker Den 40/60 and lurkers 30% of the line (10% vs air), max 16 lurkers; vs air 45/55 or 35/65. Zerglings only before the Warren, against early pressure or when gas-starved.",
+      "RETAIN floors: hard floor 6@5:00 ... 30@8:00, 40@9:00, 52@10:00 capped at 0.6 x drones, raised by home threats, incoming armies and (after 7:30) 0.6 x remembered enemy supply up to 0.75 x drones; soft floor after ECON_MIN. Army strength uses the per-type POWER table, not raw counts.",
+      "CHANGED (C1/C2): the fortress adds static and queen defense that is not counted as army supply: expected at 8:30 about 8 Queens (parent 4) and 6-8 Spine Crawlers at the forward third (parent 3), worth roughly 1600-2200 minerals of defense, while the mobile army stays near the hard floor. Queens are the larva-free anti-air and frontline; spines are the static frontline (range 7, 300 HP, 2 armor, +5 vs armored roaches).",
+      "Detection: 1 overseer at Lair, 2 vs lurkers or after 8:00 (retained). Anti-air: queens (more with C2), hydras, reactive spores. Omitted: mutalisks, infestors, ultralisks and brood lords (no evidence they win the 9:00 fight; gas goes to hydras, lurkers and upgrades)."
+    ],
+    "phases": [
+      {
+        "phase": "opening",
+        "entry": "game start",
+        "objective": "Hatch-first two-base economy with 2 queens and 4 lings by ~3:00, without supply blocks.",
+        "priorities": [
+          "B1-B13 in order",
+          "Overlord at <= 2 free supply (C5)",
+          "worker pull only against small raids"
+        ],
+        "transition": "all steps done, 180 s timeout, or real pressure",
+        "fallback": "Pressure aborts into emergency defense: Roach Warren, 1-2 natural spines, 4-16 roaches or capped lings."
+      },
+      {
+        "phase": "early_game",
+        "entry": "opening done",
+        "objective": "Drone to 41 by 5:00; third Hatchery, Warren and Lair; scouting lings at the enemy natural and main.",
+        "priorities": [
+          "drone schedule",
+          "third Hatchery at 26 drones",
+          "Lair at 36 drones or 4:15",
+          "scouting"
+        ],
+        "transition": "Lair ready with 18 army supply, or 5:00",
+        "fallback": "Scouted early aggression keeps 4-6 roaches, spines and an extra queen; below 20 drones economy_recovery drones first."
+      },
+      {
+        "phase": "mid_game",
+        "entry": "5:00 or Lair ready with 18 army supply",
+        "objective": "4 bases and ~58 drones by 8:00, Hydra and Lurker Dens, +1 missile, and a fortified forward third (6 spines, 7-8 queens) by ~8:00. The forced first wave still leaves at 6:00 with >= 20 supply to trade and scout, so the army does not sit at home.",
+        "priorities": [
+          "fortress spines and defense queens on schedule (C1/C2)",
+          "drone schedule (C4)",
+          "+1 missile without build-mode delay (C7)",
+          "Hydra Den, Lurker Den, lurker morphs",
+          "forced first wave; later waves need 1.2 x estimate"
+        ],
+        "transition": "55 drones on 3 ready bases, or 9:00",
+        "fallback": "If the estimate outweighs us, defensive posture adds 2 spines and 1 queen at the forward hall; if the third falls the next hall becomes forward and receives the schedule."
+      },
+      {
+        "phase": "late_game",
+        "entry": "9:00, or 55 drones on 3 ready bases",
+        "objective": "Hold the first max push on the spine line, replenish, max out and attack.",
+        "priorities": [
+          "anchored defense at the forward spines (C3): fight within the line, no chasing beyond ~12",
+          "all queens within 35 of the fight join it during a major push (C2)",
+          "reinforce; +2 upgrades; Infestation Pit and Hive",
+          "waves at 1.2 x estimate, stall-break every 150 s with >= 50 supply, always attack at >= 185 supply"
+        ],
+        "transition": "after 10:00 with >= 1 wave sent, <= 1 remembered enemy hall and 2 x power; or 18:00",
+        "fallback": "Hopeless regroup (below 0.6 x, exit 0.75 x, spines counted 3 power each) sends units not in contact to the main; economy_recovery rebuilds drones; expansions replace lost bases when safe; the next forward hall gets spines."
+      },
+      {
+        "phase": "end_game",
+        "entry": "10:00+ with <= 1 known enemy hall and 2 x power, or 18:00",
+        "objective": "Kill every structure: attack remembered structures, explore unvisited bases in explore order, overlord net over unowned sites, raid squad to the farthest remembered hall at >= 160 supply.",
+        "priorities": [
+          "base hunt",
+          "replace mined-out bases and extractors",
+          "bank spines when maxed",
+          "retreat rules preserve the army"
+        ],
+        "transition": "game end",
+        "fallback": "Stall-break wave every 150 s with >= 50 supply; a maxed army attacks (retreat disabled at >= 190 supply with ratio >= 0.5)."
+      }
+    ],
+    "scouting": [
+      "RETAIN: 2 lings leave at Pool completion (enemy natural -> main -> watch point; third/fourth bases), then one ling every 75 s; after 6:00 a ling is made if none exist. Overlords hold the enemy watch point, our natural front and the next 4 bases and retreat when damaged or when air is known; overseers follow the army and explore unvisited bases late.",
+      "RETAIN memory: enemy structures remembered until our unit sees the spot empty; enemy army records kept 90 s and removed when our unit reaches their spot (the estimate is an inference, not a confirmed count). Intel flags: bane nest/early lings/early roaches -> prepare; >= 3 halls before 4:30 -> greedy; spire/muta/corruptor/brood lord -> air; lurker den/lurkers -> detection.",
+      "The fortress schedule does not depend on scouting: CheatInsane pushed between 8:15 and 9:40 in every parent game that reached 8:00, so the default is safe with incomplete intel. Scouting changes only the composition (air) and posture (+2 spines/+1 queen).",
+      "Recovery after losing scouts: the 75 s timer re-sends a ling; a ling is trained after 6:00 when none exist."
+    ],
+    "micro": [
+      "RETAIN target selection: highest priority in range (banelings, lurkers, infestors, vipers, ravagers, hydras), then lowest health, overkill avoided by assigned damage; lings step away from banelings when roaches exist; units that cannot shoot air step away from air attackers.",
+      "CHANGED (C3) anchored defense: when the hall nearest the ground threat has >= 2 ready spines within 12, the defend anchor is 2.0 behind the spine centroid toward the hall. In defend mode (or role home) and not hopeless, a ground unit attacks the best target in weapon reach while within 12 of the anchor; beyond 7 from the anchor with nothing in reach it moves back to the anchor; within 7 it attack-moves to the nearest enemy within 9 of the anchor, otherwise holds. Without spines the parent defend point (<= 9 from the hall toward the threat) and fight() remain.",
+      "CHANGED (C3): the army rally at a forward hall with >= 3 ready spines is 4.5 toward the map centre (behind the 6.5 spine arc) in every posture, so lurker hold spots and idle units sit behind the wall.",
+      "CHANGED (C2) queen control: during a home threat, defense and creep queens move to the defend anchor (or 3 from the threatened hall toward the threat) and fight enemies within 14; during a major push (threat >= 20 supply) every queen within 35 of the anchor joins instead of injecting. Inject queens otherwise stay at their halls.",
+      "RETAIN attack doctrine: forced first wave at 6:00 with >= 20 supply; later waves at 1.2 x estimate; stall-break every 150 s; maxed attack; retreat below a 0.4-0.6 local ratio; reinforcements join within 12 of the army centre; home-defense detachment while attacking; raid squad at >= 160 supply."
+    ],
+    "abilities": [
+      "Queen inject (AbilityId 251) on the bound ready hall every 29 s at >= 25 energy, confirmed by an energy drop (retained); skipped while the queen is joining a major push (C2).",
+      "CHANGED (C2) Transfusion (1664) at >= 50 energy within 7 on the most damaged own army unit, queen, ready townhall OR ready Spine/Spore Crawler below 50% with >= 75 missing HP; 2 s per-queen spacing (retained).",
+      "Creep tumor (1694) by the creep queen at 25 energy and inject queens at 75 toward the rally; tumor spread (1733) up to 3 tries toward the enemy within 55% of the map (retained). With the rally behind the wall, creep extends the spine area.",
+      "Ravager corrosive bile (2338) every 7.5 s on static defense, burrowed lurkers or clusters >= 3 still units (retained).",
+      "Lurker burrow (2108)/unburrow (2110) with 2.5 s spacing and 502<->503 type confirmation (retained); in defense the lurker goal is the anchor (C3), so lurkers burrow behind the spine arc.",
+      "Morphs: overseer (1448), ravager (2330), lurker (2332) and Lair/Hive via train intents (retained). No ability-availability query exists; casts are confirmed by type, energy or order changes."
+    ],
+    "adaptation": [
+      "Early lings (>= 6 before 3:30), bane nest or early roaches -> prepare: Roach Warren, 1-2 natural spines, 4-6 roaches, lings capped at 8 vs banes (retained).",
+      "Greedy enemy (>= 3 halls before 4:30) -> first wave at 18 supply (retained).",
+      "Remembered enemy army >= 1.25 x our power after 6:00 -> defensive posture: +2 fortress spines (8) at the forward hall after 7:45 and +1 defense queen (C1/C2), rally behind the wall (retained concept, strengthened).",
+      "Home threat -> defend mode; with >= 2 spines at the threatened hall the anchored rules apply (C3); hopeless (< 0.6 x incl. 3 per spine) -> regroup at the main.",
+      "Air intel -> queens up to 12 (C2 cap), spores per base, higher hydra share, overlords home (retained).",
+      "Enemy lurkers -> 2 overseers, ravagers 1 per 4 roaches, waves wait for an overseer (retained).",
+      "Gas floating vs minerals floating -> C6 release; mined-out geysers replaced (retained).",
+      "Incomplete scouting -> the time-based fortress plus the parent schedule and forced 6:00 wave; posture is recomputed each tick and never latched."
+    ],
+    "capability_gaps": [
+      {
+        "gap": "No creep, pathing or placement query in the observation; spine slots cannot be validated by the policy.",
+        "fallback": "Spines use placement 'near' so the adapter's find_placement (max distance 20, step 2) selects a valid creep spot; slots are within 8.5 of a ready hatchery, inside its creep; a slot occupied by a drifted spine is skipped by the 2.2 occupancy test."
+      },
+      {
+        "gap": "Adapter accept/reject results are not in the next observation; a build or cast may fail silently.",
+        "fallback": "Spines are counted from observed structures plus drones holding the spine build order; a 6 s per-hall cooldown retries; queens are counted from units plus hall orders."
+      },
+      {
+        "gap": "No observation of units that die or burrow out of vision.",
+        "fallback": "Parent 90 s memory retained; the fortress schedule is time-based so it does not depend on the estimate."
+      }
+    ]
+  },
+  "parent_retention": [
+    {
+      "area": "build order",
+      "status": "retained with C5",
+      "reason": "The opening is not punished in macro games; only the overlord trigger changes (supply_blocked_seconds_at_300 median 36 s parent vs 6 s with the same rule in gen3)."
+    },
+    {
+      "area": "economy/expansion",
+      "status": "retained to 7:00; C4 lowers ECON_MIN 7:00-9:00 by 1-4; C6 gas release",
+      "reason": "Minerals bind (14 idle larvae at 10:00); the fortification is funded from 7:00-9:00 drones; game-20 gas deadlock."
+    },
+    {
+      "area": "construction",
+      "status": "changed by C1",
+      "reason": "Game 01 trace: 3 spines at the third against the push; losses trade 2-3:1 at that base."
+    },
+    {
+      "area": "technology",
+      "status": "retained with C7",
+      "reason": "+1 missile finishes after the push in the parent; earlier dens regressed in gen2 and are not repeated."
+    },
+    {
+      "area": "army composition",
+      "status": "retained; queens/spines added by C1/C2",
+      "reason": "The same roach/hydra/lurker army appears in wins and losses; the deficit is total defense at the third."
+    },
+    {
+      "area": "scouting/memory",
+      "status": "retained",
+      "reason": "gen3's memory change did not change outcomes (5/5 paired); the fortress does not depend on the estimate."
+    },
+    {
+      "area": "micro/tactics",
+      "status": "changed by C2/C3",
+      "reason": "Game 01: 3 of 4 queens absent from the fight; gen3 evidence games 05/07: army engaged 8-10 ahead of the spines."
+    },
+    {
+      "area": "abilities",
+      "status": "retained; transfusion also targets static defense (C2)",
+      "reason": "Inject/bile/burrow work; spines are the frontline that queens must keep alive."
+    },
+    {
+      "area": "phases/attack doctrine",
+      "status": "retained",
+      "reason": "The forced first wave, maxed attack, stall-break and base hunt produce the 10 wins; gen1 regressed when the army stayed home."
+    }
+  ],
+  "priorities": [
+    {
+      "id": "P1",
+      "problem": "The forward third falls to the first CheatInsane max push (8:15-9:40) because only ~3000 army value, 3 spines and 1 queen defend it against ~5500-6000.",
+      "evidence": [
+        "replay stats at 8:35 in all 48 games",
+        "game 01 trace 516-540 s",
+        "first decisive fight trades: wins near even, losses 2-3:1 with 25-41 drones lost"
+      ],
+      "expected_win_impact": "high: 12 of 14 parent losses follow this fight",
+      "confidence": "medium: static defense and queens are cost-efficient on creep, but the AI may hit a different spot and fewer drones cost income",
+      "reason": "It decides most games and can be addressed with larva-free mineral spending."
+    },
+    {
+      "id": "P2",
+      "problem": "Opening supply blocks cost ~30 s of larva/drone production.",
+      "evidence": [
+        "supply_blocked_seconds_at_300 parent median 36 s; gen3 rule 6 s"
+      ],
+      "expected_win_impact": "low: about one to two drones earlier",
+      "confidence": "high: measured on 24 paired games",
+      "reason": "Cheap verified fix."
+    },
+    {
+      "id": "P3",
+      "problem": "Late-game gas deadlock.",
+      "evidence": [
+        "parent game 20 gas_off 655-1465 s, vespene 185, minerals 4270"
+      ],
+      "expected_win_impact": "medium: converts long games that reached max supply",
+      "confidence": "high: deterministic hysteresis bug",
+      "reason": "Directly observed loss mechanism."
+    },
+    {
+      "id": "P4",
+      "problem": "Early ling/baneling all-ins kill the natural (3 seeds).",
+      "evidence": [
+        "games 08/12/22 parent and gen3",
+        "game 22 trace: banes seen 197 s, first roach 240 s"
+      ],
+      "expected_win_impact": "medium: 3 of 24 seeds",
+      "confidence": "low: needs earlier information than our scouting provides",
+      "reason": "Deferred: the existing prepare/pressure path is retained; the C1 spine at the forward (natural) hall from 5:30 only helps the second wave."
+    }
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "Most losses follow the first max push at the forward third with an identical pre-push setup; converting surplus minerals into spines and queens at that base is the largest available shift in the decisive fight that does not cut the opening economy, which earlier candidates damaged.",
+  "changes": [
+    {
+      "id": "C1",
+      "area": "construction/defense",
+      "requirement": "Rewrite forward_spine_intents as fortress_spine_intents: forward resource hall (ready resource halls except the main, nearest enemy start first) wants step(FORT_SPINES=[[330,1],[390,2],[420,4],[465,6]]) spines, +2 (FORT_MAX 8) in defensive posture from 465 s; second hall wants step(SECOND_SPINES=[[420,1],[465,2]]). Before 390 s in build mode: 1 forward, 0 second. Count spines (any progress) and drones with spine build orders within 12 of the hall. Skip a hall with enemy combat units within 15. Per-hall cooldown fspine_<tag> 6 s. Slot = first of SPINE_SLOTS (rotation vector, distance) relative to hall->map centre without own/pending spine within 2.2; else cycle by count. issue_build with placement near. From 390 s reserve the forward hall's next spine cost when unaffordable.",
+      "retains": "emergency natural spines, spores, bank spines"
+    },
+    {
+      "id": "C2",
+      "area": "queens",
+      "requirement": "queen_target adds defense queens step(DEFENSE_QUEENS=[[330,1],[390,2],[450,3],[510,4]]) when >= 3 ready resource halls or now >= 450, +1 in defensive posture; cap QUEEN_CAP 10 (QUEEN_CAP_AIR 12). queen_production reserves the queen cost for every missing queen from 390 s when an idle hall exists; from 330 s it never trains on the hall a pending Lair/Hive morph needs (Warren/Pit ready, morph not started), so queens do not delay tech. update_world computes ctx['defense_station'] (anchor or 3 from the threatened hall toward the ground threat) when a home threat exists; queen_control sends defense/creep queens, and during threats >= 20 supply every queen within 35, to that station (no inject while joining). transfusion_target includes ready Spine/Spore Crawlers.",
+      "retains": "inject cadence/confirmation, creep tumors, parent prepare/pressure/air rules"
+    },
+    {
+      "id": "C3",
+      "area": "defense tactics",
+      "requirement": "New defense_anchor(ctx, state): the townhall nearest the ground threat centre; ready spines within 12 of it; if >= 2, anchor = toward(spine centroid, hall, 2.0). defense_plan uses the anchor as the ground defend point and sets plan['anchored']. army_control uses new anchored_fight for ground units in defend mode/home role when anchored and not hopeless: attack best target in reach if within 12 of anchor; move to anchor if beyond 7; attack-move to nearest enemy within 9 of the anchor; else hold (claim). rally_point returns toward(hall, centre, 4.5) when the forward hall has >= 3 ready spines within 12.",
+      "retains": "hopeless thresholds/fallback, air defend point, fight() elsewhere, lurker logic"
+    },
+    {
+      "id": "C4",
+      "area": "economy",
+      "requirement": "ECON_MIN = [[0,0],[180,22],[240,32],[300,41],[360,48],[420,54],[480,58],[540,62],[600,66]].",
+      "retains": "drone target, hard/soft floors, recovery"
+    },
+    {
+      "id": "C5",
+      "area": "opening",
+      "requirement": "opening_act 'drones': order an Overlord when budget supply <= OPENING_OVERLORD_LEFT (2) with none pending (was < 1), reserving 100 minerals when unaffordable.",
+      "retains": "B1-B13 order, filler, 180 s timeout"
+    },
+    {
+      "id": "C6",
+      "area": "economy/gas",
+      "requirement": "update_gas_float: when gas_off, resume if vespene < 150, or minerals >= vespene + 200, or now - gas_off_since >= GAS_MAX_OFF (120 s); set state['gas_off_since'] (scalar in initial_state) when gas turns off.",
+      "retains": "stop rule, pre-Warren 250 limit, worker limits, extractor targets"
+    },
+    {
+      "id": "C7",
+      "area": "technology",
+      "requirement": "research_upgrades: upgrade 59 exempt from the build-mode surplus gate like 66 (it is already in the reservation list).",
+      "retains": "research order and other gates"
+    },
+    {
+      "id": "C8",
+      "area": "identity",
+      "requirement": "root.json name and the policy docstring use scratch2-run2-gen4; the tree structure and node ids are unchanged.",
+      "retains": "all leaves"
+    }
+  ],
+  "feedback_response": [],
+  "measurable_predictions": [
+    "ready_queens_at_600 rises from parent median 4 to >= 6 (queens that survive the push); in traces queen count >= 7 at 8:30 in >= 70% of games that have 3 ready bases by 6:30.",
+    "Ready Spine Crawlers within 12 of the forward third >= 5 at 8:00 in >= 70% of games with a third ready by 6:45 (parent: 3 at 8:40 in game 01).",
+    "supply_blocked_seconds_at_300 falls from median 36 to <= 12.",
+    "ready_drones_at_600 stays within 6 of the parent median 57 (drones are deliberately 2-4 lower at 8:00-9:00).",
+    "In the first decisive fight at our base after 8:00, the P2/P1 lost-value ratio median rises from ~0.55 (parent losses+wins mixed) toward >= 0.8, and our structures lost before 11:00 fall.",
+    "No vespene frozen > 120 s with gas_off while minerals exceed vespene + 200.",
+    "Wins >= 12/24 on the comparison seeds (parent 10); army still leaves home: first wave by ~7:30 and peak_army_in_enemy_half not lower than parent median by > 3."
+  ],
+  "success_criteria": [
+    {
+      "metric": "ready_queens_at_600",
+      "direction": "increase",
+      "min_delta": 2
+    },
+    {
+      "metric": "supply_blocked_seconds_at_300",
+      "direction": "decrease",
+      "min_delta": 5
+    }
+  ],
+  "falsification": "The fortress idea is falsified if forward spines >= 5 and queens >= 7 are present at 8:30 yet the first decisive fight still trades at the parent's 2-3:1 ratio, or if the AI routinely bypasses the forward third (decisive fights at the natural/fourth while the spines stand unused), or if drones at 10:00 drop > 6 below the parent with no gain in held pushes.",
+  "regression_risks": [
+    "Fewer drones at 8:00-9:00 (-3 to -4 plus spine drones) slow the post-push economy and the later max.",
+    "Minerals reserved for spines/queens from 6:30 delay roach/hydra replenishment and the 4th hatchery; a push that bypasses the third meets a smaller mobile army.",
+    "Spines drifting onto awkward creep spots by find_placement could block movement near the forward hall.",
+    "Anchored defense may let enemies freely kill units/structures outside the spine line (e.g. drones at the hall's far side) because units do not chase beyond ~12 from the anchor.",
+    "Queens joining a major push leave injects idle for ~30-60 s; acceptable given idle larvae.",
+    "The gas release could resume gas mining while research reservations still hold gas, briefly lowering mineral income."
+  ],
+  "boundaries": [
+    "Only TASK inputs, the parent code and API.md capabilities are used; no game was launched.",
+    "No new ability IDs or observation fields; spines/queens use existing build/train/cast intents.",
+    "Waves, maxed attack, stall-break and base hunt are retained so the army still attacks.",
+    "Every new state value is a scalar (gas_off_since) or uses the existing pruned cooldown prefix fspine_<tag>; no new per-tag collections.",
+    "Early ling/bane defense (P4) is deferred, not claimed fixed."
+  ]
+}

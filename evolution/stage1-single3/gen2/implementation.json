@@ -1,0 +1,60 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage1-single3-gen2",
+ "evidence": [
+  "Implementation base: evidence/policies/stage1-single3-gen1 (6 wins / 2 defeats vs Harder Zerg on the seeds where editing parent initial had 2 / 4 / 2 time limits); plan.json parent_retention explains the adoption.",
+  "Both stage1-1 defeats (00 and 03, seeds 700400001/700400004): army supply 24-26 from 360 s to 510 s in policy state, enemy_estimate 1200 at 480 s, defend vs 2730/3957 threat, army 26->2 and 36->6 supply within 15 s, then 2-10 supply reinforcement groups died.",
+  "feedback metrics: supply_blocked_seconds_at_300 57.9-61.8 in all stage1-1 games; trace 00-stage1 blocked at 20/20-24/24 from 130 s to 173 s with the unfinished natural counted as +6 supply.",
+  "feedback metrics: vespene_at_600 1006-1246 with minerals_at_600 15-115 in stage1-1 games."
+ ],
+ "primary_hypothesis": "Fixing the supply block and gas over-mining frees minerals, the army floor that keeps rising to 54-60 supply by 8:30-9:00 meets the Harder 8:20-9:30 roach/hydra attack at home, and the commit/hold defence stops piecemeal losses, turning the two stage1-1 defeats into held defences without changing the phases that won six games.",
+ "predicted_observable_change": "Traces: no supply block at 2:10-2:53 (overlord intents from ~120 s while the natural builds); gas_level drops to 2/1 when the bank passes 400/700; plan.army_floor 30/36/42/48/54/60 at 6:00/7:00/7:30/8:00/8:30/9:00 with larva going to roach/hydra when below; defend_stance commit or hold, with hold moves to a point 10 from the main; watch-role zergling at the attack-path post from 5:00. Replays: army value >= ~2800 at 8:30, first home fight no longer lost 6:1, counterattack before 12:00.",
+ "possible_regressions": [
+  "Fewer drones at 10:00 because the floor takes larva (watch ready_drones_at_600).",
+  "Gas throttling delays upgrades or hydras (watch completed_upgrades_at_600).",
+  "Hold stance concedes the natural when outmatched.",
+  "1.6x early attack margin delays the first attack (watch time limits).",
+  "Repeated watch-ling deaths (capped at 10 pairs)."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output) loads: name stage1-single3-gen2, 44 UNIT_TYPES, all leaves registered.",
+  "replay00_supply_overlord_during_hatch_build PASS: replaying 00-stage1 observations, the new policy emits overlord trains at 120.4 s and 130 s (the old policy first at 155 s).",
+  "supply_overlord_with_unfinished_natural PASS: synthetic 18/20 at 128 s with a 70% natural and an 85% pool emits an overlord.",
+  "gas_hysteresis_sequence PASS: (gas,min) 100/50,500/100,900/100,400/100,300/100,200/100,500/2000 -> levels 3,2,1,1,1,3,3.",
+  "replay00_gas_level_reacts_to_bank PASS: levels 1,2,3 all seen while replaying 00-stage1.",
+  "army_floor_schedule_continues_to_10_00 PASS: floors at 150/210/300/400/470/530/590/700 s = 0/8/20/30/42/54/60/72.",
+  "enemy_estimate_one_ling_at_8_00 PASS: one fresh ling sighting at 480 s gives estimate 2100 (0.75x prior), not 0.4x.",
+  "replay00_army_floor_takes_larva_7_00_to_8_20 PASS: 420-500 s larva trains new army 7 / drones 0 versus the old policy's 2 / 18 on the same observations.",
+  "no_even_attack_at_8_00 PASS: 26 roaches (value 2600) vs estimate 2100 at 480 s stays in gather (1.6x margin).",
+  "synthetic_outmatched_defence_holds PASS: 6 roaches vs 20 roaches at the natural -> mode defend, stance hold, 6 move intents to the hold point.",
+  "synthetic_strong_defence_commits PASS: 30 roaches vs 12 -> stance commit with 22 attack intents.",
+  "defence_commit_hysteresis PASS: strong at 500 s, weak at 503 s and 509 s -> commit, commit, hold.",
+  "threat_at_main_commits PASS: threat within 30 of the main -> commit, no hold point.",
+  "replay00_outmatched_defence_holds_instead_of_feeding PASS: replaying 00-stage1 500-560 s gives 134 hold ticks with 99 move intents and no attack intents from held units.",
+  "watch_and_scout_roles_from_5_00 PASS: two free lings at 320 s become watch + scout and each receives one move intent (watch post (79.2, 93.7)).",
+  "maxed_army_attacks PASS: 190 supply with 75 roach/hydra -> mode attack, reason maxed, 75 attack intents toward the enemy start.",
+  "long_trace_state_bounded PASS: full 40-minute 03-initial replay, state 2.9-35.6 KB, final 18.4 KB, worst tick 7.5 ms; every intent passed validate_intent.",
+  "state_growth.py over all 16 evidence traces: no exception; mean tick 0.6-2.5 ms, worst 12.1 ms; largest keys cmds/enemy at 9-14 KB with own_units up to 264.",
+  "Not run: live SC2 games (forbidden in this call); the replays feed recorded observations, so our commands do not change later observations."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "C1", "functions": ["macro_supply", "supply_buffer", "queens_about_to_start"],
+   "checks": ["replay00_supply_overlord_during_hatch_build", "supply_overlord_with_unfinished_natural"]},
+  {"change_id": "C2", "functions": ["gas_per_extractor", "want_extractors", "macro_morphs", "worker_actions"],
+   "checks": ["gas_hysteresis_sequence", "replay00_gas_level_reacts_to_bank"]},
+  {"change_id": "C3", "functions": ["safety_floor", "army_floor", "seen_enemy_army_supply", "prior_enemy_army", "enemy_army_estimate", "interpolate", "decide_army_mode", "macro_structures", "larva_choice", "macro_units"],
+   "checks": ["army_floor_schedule_continues_to_10_00", "enemy_estimate_one_ling_at_8_00", "replay00_army_floor_takes_larva_7_00_to_8_20", "no_even_attack_at_8_00"]},
+  {"change_id": "C4", "functions": ["plan_defense", "defense_hold_point", "defend_actions", "army_actions", "queen_actions"],
+   "checks": ["synthetic_outmatched_defence_holds", "synthetic_strong_defence_commits", "defence_commit_hysteresis", "threat_at_main_commits", "replay00_outmatched_defence_holds_instead_of_feeding"]},
+  {"change_id": "C5", "functions": ["watch_post", "assign_ling_scout_roles", "manage_watch_lings", "manage_ling_scouts", "is_scout_role", "macro_units"],
+   "checks": ["watch_and_scout_roles_from_5_00"]},
+  {"change_id": "C6", "functions": ["observe_world", "prune_state", "attack_actions", "choose_objective", "macro_tech", "spread_creep_tumors", "ravager_bile"],
+   "checks": ["maxed_army_attacks", "long_trace_state_bounded", "state_growth.py over all 16 evidence traces"]}
+ ],
+ "unresolved_limitations": [
+  "Thresholds (floor rows, gas levels, prior, hold distance, watch post) are calibrated from 16 replays, not live play.",
+  "The hold point uses no terrain or pathing data; the watch post may not lie on the actual attack path."
+ ]
+}

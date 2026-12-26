@@ -1,0 +1,428 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "scratch2-run1-gen8",
+ "editing_parent_id": "scratch2-run1-gen6",
+ "evidence": [
+  "Parent gen6 vs built-in CheatInsane Zerg on AcropolisLE: 14 wins (03,04,09,10,11,13,14,16,17,18,19,20,21,23), 10 losses (00,01,02,05,06,07,08,12,15,22) (evidence/index.json, result.json).",
+  "gen7 (compared_plan.json: K1 punish doctrine vs banes/ling flood, K2 reinforced crisis anchor, K3 earlier crisis entry) converted none of the 10 losses: more static defense and earlier crisis entry did not change the result, and the punish waves did not win 08/12/22.",
+  "Parent crisis starts (policy trace state['crisis']): 00@590, 01@550, 02@585 (fortress), 05@750, 06@560, 07@720 (fortress), 08@625, 12@575, 15@555, 22@575; the only win with a crisis is 16 (fortress, 735 s). 'Crisis outside the fortress doctrine, or begun before 700 s' therefore occurs only in losses 00/01/02/05/06/08/12/15/22.",
+  "Drone deaths decide the crisis games: game 01 sent 53 evacuated drones into one rear base (73,138) and 43 of them died there at 660-668 s; 06 lost 31 drones, 15 lost 27 + 28 in two waves; 00 lost 21 drones in 8 s at 11:31 after the C4 transfer to the base nearest the main (replay.jsonl unit deaths, digest.md).",
+  "After the first push breaks the defense the parent never rebuilds: crisis periods are mineral-limited with 9-27 idle larvae and 60-100 minerals (trace), no drone is made while the army trails the crisis floor, no base is retaken while the crisis lasts, and in 00/01/15/22 the last bases fell within 1-3 minutes of each other with no hatchery started elsewhere.",
+  "Bane/ling-flood signature (timing_reason early_banelings or ling_flood) appears only in losses 08/12/22: 22-24 lings + 7-8 banelings hit the natural at 3:54-4:03, banelings kill the spines and drones stall from 4:00 to 6:00; queens (not one-shot by banelings, larva-free) were at the parent's normal count.",
+  "Before the crisis, power ratios, intel flags and supply metrics do not separate wins from losses (supply_blocked_seconds_at_300 ~35 s in every game), so the opening and pre-crisis macro have no evidenced failure.",
+  "Determinism: replaying a recorded game's observations through the same intents reproduces it (gen6 and gen7 won the identical 14 seeds); offline replay of the candidate over all 14 parent-win traces gives 0 intent differences."
+ ],
+ "hypothesis": "CheatInsane outmacros us; the 10 parent losses are decided after the first max push breaks a base (crisis), when the parent loses its drones in one place and then cannot rebuild income or bases. Keeping every pre-crisis behaviour that wins 14 of 24 games, and changing only what happens inside an early/non-fortress crisis (spread the drone evacuation, rebuild drones and bases when the enemy leaves, keep a backup hatchery alive) plus a larva-free queen guard against the loss-only bane/ling-flood signature, can convert at least 2 losses into wins or 0.5 time-limit draws without touching any recorded win.",
+ "strategy": {
+  "win_condition": "Retained from the parent: survive CheatInsane's income advantage with a hatch-first 3-4 base roach/ravager/hydra/lurker economy, hold its first max push (8:10-10:30) on our creep with spines, queens and burrowed lurkers, then max out on 4-5 bases and attack with assessed waves (>= 1.3x remembered enemy power or >= 185 supply), hunting every remembered structure and unvisited expansion. The scouted build selects the doctrine (no signature -> parent macro; pure roach timing -> fortress; roach timing with lings, banes or a ling flood -> econ-first). Changed in gen8: when the first push breaks a base early or outside the fortress doctrine (a state recorded only in losses), the game is played for survival and a comeback rather than a last stand at one anchor: drones are spread or fled away from the enemy, drones and bases are rebuilt as soon as the enemy leaves, and a backup hatchery is kept on the safest site so the game can reach a counterattack window or the 40-minute limit (0.5) instead of ending at 11-13 minutes. Against early banelings / a ling flood, two extra queens hold the natural during 3:30-6:00.",
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "game start, larva available",
+    "action": "Retained: drones to 13 supply from larvae",
+    "prerequisites": [],
+    "completion": "supply_used >= 13",
+    "recovery": "If supply blocks, an Overlord first; minerals go to drones as they arrive."
+   },
+   {
+    "id": "B2",
+    "trigger": "13 supply",
+    "action": "Retained: second Overlord",
+    "prerequisites": [
+     "100 minerals"
+    ],
+    "completion": "overlord count incl. eggs >= 2",
+    "recovery": "Minerals reserved until affordable."
+   },
+   {
+    "id": "B3",
+    "trigger": "Overlord started",
+    "action": "Retained: drones to 16 supply",
+    "prerequisites": [],
+    "completion": "supply_used >= 16",
+    "recovery": "Overlord first when projected free supply < 3."
+   },
+   {
+    "id": "B4",
+    "trigger": "16 supply (~0:50-1:00 diagnostic)",
+    "action": "Retained: Hatchery at the natural; a drone premoves at >= 180 minerals and builds at 300",
+    "prerequisites": [
+     "300 minerals",
+     "natural site not blocked"
+    ],
+    "completion": "2 townhalls or a hatchery build order exists",
+    "recovery": "Three failed placements block the site for 120 s; next site chosen."
+   },
+   {
+    "id": "B5",
+    "trigger": "Hatchery placed",
+    "action": "Retained: drones to 17",
+    "prerequisites": [],
+    "completion": "supply_used >= 17",
+    "recovery": "Drones/Overlord as filler while a later step waits."
+   },
+   {
+    "id": "B6",
+    "trigger": "17 supply",
+    "action": "Retained: Spawning Pool beside the main (TECH_SPOT rotation)",
+    "prerequisites": [
+     "200 minerals"
+    ],
+    "completion": "Pool exists or a drone holds its build order",
+    "recovery": "After 4 s without a structure the placement rotates."
+   },
+   {
+    "id": "B7",
+    "trigger": "Pool placed",
+    "action": "Retained: drones to 17, then Extractor on the nearest free geyser",
+    "prerequisites": [
+     "25 minerals",
+     "free geyser near a ready hall"
+    ],
+    "completion": "Extractor exists or is ordered",
+    "recovery": "Retry every 4 s; a waiting step falls back to drones."
+   },
+   {
+    "id": "B8",
+    "trigger": "Extractor ordered",
+    "action": "Retained: drones to 19, third Overlord",
+    "prerequisites": [],
+    "completion": "supply_used >= 19 and 3 overlords",
+    "recovery": "Overlord cost reserved when due."
+   },
+   {
+    "id": "B9",
+    "trigger": "Pool ready (~2:30 diagnostic)",
+    "action": "Retained: Queen at the main, 4 Zerglings (2 scouts), Queen at the natural once ready",
+    "prerequisites": [
+     "Pool ready",
+     "idle ready hall",
+     "150 minerals per queen"
+    ],
+    "completion": "2 queens and >= 4 lings",
+    "recovery": "Opening ends at 3:00 or on real pressure; macro leaves own every step afterwards."
+   },
+   {
+    "id": "B10F",
+    "trigger": "First Roach 3:30-4:10 after a seen Roach Warren, no early ling group",
+    "action": "Retained gen4 fortress doctrine: FORT_ECON drones (40@5:00, 46@6:00, 55@8:00, cap 58), FORT_FLOOR army, +2 queens from 6:00, two Evos, dens asap, 4+2 spine line from 6:30, hold stance",
+    "prerequisites": [
+     "Roach Warren sighting",
+     "Pool ready"
+    ],
+    "completion": "released when a >= 40-supply push is held 20 s, at 12:00 calm or 185 supply",
+    "recovery": "Crisis anchor if a hall is lost or defense hopeless 14 s; a fortress crisis before 700 s uses the gen8 rebuild crisis (R1-R4)."
+   },
+   {
+    "id": "B10E",
+    "trigger": "Roach timing with an early ling group (>= 6 lings before 3:30)",
+    "action": "Retained gen5/6 econ-first doctrine: econ stage (default drone schedule, rescue drones before reservations, tech waits for 38 drones) then army stage from 6:30 with >= 40 drones / 7:30 latest (ARMY_FLOOR_V2, +1/+1, dens, 4+2 spines)",
+    "prerequisites": [
+     "signature confirmed by visible units",
+     "Pool ready"
+    ],
+    "completion": "released at 185 supply or 15:00 calm",
+    "recovery": "Crisis (now the gen8 rebuild crisis, since the variant is not fortress)."
+   },
+   {
+    "id": "B10B",
+    "trigger": "Enemy Baneling seen before 4:00, or >= 6 enemy lings together before 2:30 (timing_reason early_banelings / ling_flood; recorded only in losses 08/12/22)",
+    "action": "Retained gen6 econ-first defense (due Overlord first, 8 emergency Roaches, 2-3 natural spines, drones fight a ling flood at 3 per ling). Changed R5: once the opening is done and no enemy is at our bases, queen target += 2 (at most 5, never above ready halls' 3 + 2) until 6:00; the extra queens are bought in emergency_defense at an idle ready hall, else their 150 minerals are reserved",
+    "prerequisites": [
+     "Pool ready",
+     "opening done",
+     "no current pressure"
+    ],
+    "completion": "queen count reaches the raised target or 6:00 passes",
+    "recovery": "Under pressure the queens wait (emergency roaches/spines buy first); if a queen dies before 6:00 it is replaced by the same target rule."
+   },
+   {
+    "id": "B11",
+    "trigger": "No signature by the end of the opening",
+    "action": "Retained parent default macro: drone schedule to 66 by 9:00, Warren 3:00, Lair ~4:15-5:00, Evo 5:15, Hydra Den 6:00, Lurker Den 6:45, first wave at 6:00 with >= 20 supply",
+    "prerequisites": [],
+    "completion": "late_game at 9:00 or 55 drones on 3 bases",
+    "recovery": "Parent posture, crisis anchor, evacuation, gas-deadlock release."
+   },
+   {
+    "id": "B12",
+    "trigger": "Crisis active and (variant != fortress or crisis began before 700 s) = rebuild crisis",
+    "action": "Changed R1-R4 crisis sequence: (1) spread or flee drones of unsafe halls; (2) if <= 1 ready resource hall remains and it is unsafe (or none), Hatchery on the safest free site (backup, every 60 s); (3) after 20 s calm with army >= 12 supply every second larva is a drone up to min(50, safe mining capacity, drone target); (4) after 45 s calm with < 3 active bases one lost base is retaken (30 s cooldown)",
+    "prerequisites": [
+     "crisis active (parent trigger: hall lost or hopeless 14 s)"
+    ],
+    "completion": "parent crisis exit (45 s calm with 0.8x power, 120 s calm, or 180 supply) returns to the active doctrine/default macro",
+    "recovery": "Enemy returning to our bases stops drone rebuilding at once (calm resets); a failed backup/retake placement is retried after its cooldown; unaffordable backup/retake reserves 300 minerals."
+   }
+  ],
+  "economy_and_expansion": [
+   "Retained default (evidence: pre-crisis economy does not separate wins and losses): ECON_MIN drone schedule (22@3:00, 32@4:00, 41@5:00, 48@6:00, 55@7:00, 61@8:00, 66@9:00), drone target 16 per resource base + 3 per live extractor (max 75), hard/soft army floors, build-mode deferral, transfers every 8 s, gas hysteresis (off at >= 300 gas with gas >= minerals + 200, on below 150), 100 s gas-deadlock release.",
+   "Retained doctrines: fortress FORT_ECON with 58-drone cap; econ-first rescue drones and army-stage drone floor (>= 40).",
+   "Retained gas: extractor targets (1 opening, 2 at 30 drones/Warren, 3@36, 4@42, 5@50 on 3 bases, 6@56, 2 per base to 10 at 64), live-extractor accounting, mined-out replacement.",
+   "Retained expansion site selection: nearest free site weighted away from the enemy, skipping sites with remembered enemy structures within 12 or enemy army seen within 20 s/15; premove at 180 minerals; macro hatchery (larvae, not a resource base) only at >= 900 minerals and <= 1 larva; depleted (< 3000 minerals) bases stop counting as active and are replaced.",
+   "Changed R1 (evidence: game 01 53 drones into one base, 43 died; game 00 21 drones died after C4 moved them to the base nearest the main): in a rebuild crisis evacuees of unsafe halls go to the safe resource bases ordered farthest from the threat focus first, each filled to assigned + incoming < ideal + 6, the remainder to the farthest; with no safe base they move to one flee point (own hall or base site without enemy structures within 12 maximizing refuge_score = min distance to threat, enemy start and remembered enemy structures; sticky while >= 0.8 of the best score) and wait there (within 6 they are left idle instead of being ordered back).",
+   "Changed R2 (evidence: 9-27 idle larvae, no drone production in crisis): after >= 20 s with no enemy at our bases, army supply >= 12, drones < min(50, safe mining capacity = 16 per safe ready resource hall with fields + 3 per live extractor within 11 of one, drone target), every second larva choice in the crisis is a Drone (alternating with the parent's crisis army choice). Any enemy at our bases resets calm.",
+   "Changed R3: after >= 45 s calm in a rebuild crisis with < 3 active bases, < 6 incoming enemy supply and no hatchery pending, one Hatchery on choose_expansion_site (parent safety filters), at most every 30 s; minerals reserved while short. The parent froze expansion for the whole crisis.",
+   "Changed R4: with <= 1 ready resource hall left and that hall unsafe (or none), one Hatchery on the free site with the best refuge_score (not within 12 of an enemy structure), at most every 60 s; 300 minerals reserved when unaffordable. This is a resource base (expansion site), not a macro hatchery.",
+   "Retained queens: inject queen per ready hall (max 3) + creep queen at 30 drones; +1 vs scouted aggression; +2 from 6:00 in doctrines; up to ready + 4 in crisis; injects every 29 s. Changed R5: +2 (max 5) vs early banelings/ling flood until 6:00 when not under pressure.",
+   "Zerg worker accounting retained: a drone consumed by a build is counted through pending build orders; supply production keeps the shared lookahead; larva is assigned once per tick by the larva leaf (crisis_larva_choice decides drone vs army)."
+  ],
+  "construction": [
+   "Retained: Pool, Extractors (visible geyser target), Roach Warren, Lair, Evolution Chambers, Hydralisk Den, Lurker Den, Infestation Pit, Hive at TECH_SPOT offsets away from the main mineral line with 4 s rotation after failed placements; structure counts include drones holding build orders; lost key tech is re-added by the plan; Lair/Hive morphs keep the hall tag and are never counted as a lost base.",
+   "Retained static defense: emergency natural spines (1 default, 2 vs early roaches/lings, 3 vs banelings) before 5:30; doctrine 4+2 spine line from 6:30; crisis 4-8 spines + spore at the anchor; spores per base vs air; one spine per base when maxed with 1500 minerals.",
+   "Changed R3/R4: hatchery construction inside a rebuild crisis (backup and retake) through build_hatchery_at: nearest mineral drone, near placement on the expansion site, cost spent in the tick budget; no duplicate while a hatchery order or unfinished hatchery exists (hatchery_order_pending); confirmation by a later hall or pending order; retry after the cooldown.",
+   "Not changed: gen7 K2 reinforced spines/spores were tried and did not convert losses, so the parent anchor spine counts are kept."
+  ],
+  "technology": [
+   "Retained default path: Metabolic Boost, Warren (28 drones/3:00), Lair, Glial, +1 missile/+1 carapace, Hydra range/speed at 4 hydras, +2 after Lair, Infestation Pit, Hive, +3, Burrow (late), Lurker upgrades at Hive.",
+   "Retained doctrine tech: fortress +1/+1/Glial never deferred and dens asap; econ-first tech waits for 38 drones in the econ stage.",
+   "Retained crisis: research paused (CRISIS_TECH only keeps unit-producing structures); no gen8 change, because the crisis economy is mineral-limited and the rebuilt drones/bases are the investment.",
+   "Opportunity cost of R5: 300 minerals of queens at 3:30-5:00 delay ~6 drones in bane/ling games only; information that would change it: banelings never reaching the natural (guard skipped under no-pressure rule only after the opening)."
+  ],
+  "army_composition": [
+   "Retained roles: Roach frontline (35-60% of army supply), Ravager 1 per 6 roaches (1 per 4 vs lurkers/static/>= 6 roaches/400 gas), Hydralisk anti-air/DPS (40-65% hydra line), Lurker 30% of the hydra line (40% in doctrines, 10% vs air, max 16), Queens larva-free anti-air/transfuse defenders, Zerglings before the Warren / when gas-starved / as scouts, Overseers 1-2.",
+   "Retained floors: fortress FORT_FLOOR, econ-first ARMY_FLOOR_V2 (20 -> 100 supply 6:30 -> 12:00, <= 1.6 x drones), crisis army-first larvae.",
+   "Changed R2: in a calm rebuild crisis the army share of larvae drops to every second larva (army >= 12 supply kept); R5 adds 2 queens (larva-free) against banelings/ling flood.",
+   "Engagement strength uses POWER x health x upgrade bonus with ground/air split (matchup_power), not raw counts (retained).",
+   "Deliberate omissions (retained): no Mutalisk/Corruptor/Brood Lord/Infestor/Viper/Ultralisk; no evidence they would change the crisis losses and they would alter the 14 wins."
+  ],
+  "scouting": [
+   "Retained: two ling scouts at ~2:40 (enemy natural, main, watch point, then third/fourth), ling rescout every 75 s, requested scout ling after 6:00, overlords at the enemy watch point, our natural front and nearby bases (home when damaged or air known), overseer with the army, end-game overlord net.",
+   "Retained information: enemy natural timing, 3 halls before 4:30, Warren/first Roach time, Baneling Nest/Banelings, early ling group, Lair/Hydra/Spire/Lurker/air, army supply remembered 90 s, structures remembered until seen gone.",
+   "Confirmed vs inferred: signatures fire only on visible units/structures; the gen8 threat_focus uses the confirmed ground threat at our bases, else the crisis front, else the newest remembered non-flying enemy army, else the public enemy start (an inference about where danger comes from, not hidden information).",
+   "Lost scouts: rescout timers retained; missing information keeps the safe default. Refuge selection treats the unscouted enemy start as dangerous (refuge_score includes it)."
+  ],
+  "micro": [
+   "Retained target selection (priority table, lowest health, overkill guard 1.1 x hp), lings step back from banelings when roaches exist, anti-ground units retreat from air attackers, stuck re-issue after 8 s.",
+   "Retained army doctrine: rally/waves (70% at rally or 20 s), attack nearest remembered structure else explore, retreat at ratio < 0.4 (< 0.6 after 6 s), reinforce in groups, raid squad at >= 160 supply, home detachment 1.5x, defend up to 9 from the hall, hopeless regroup, doctrine hold stance, crisis anchor hold leash 13 and away engagements at 1.3x.",
+   "Changed R1 (worker micro): rebuild-crisis evacuation spreads drones over the farthest safe bases or flees them to one sticky refuge point; builders, claimed and worker-defense drones are excluded; arrived drones are not re-ordered (no oscillation).",
+   "Retained worker defense, including the ling-flood rule (3 drones per ling, <= 18 drones, <= 12 raiders, never vs banelings).",
+   "Scouting, raid, home and main roles stay separated (retained)."
+  ],
+  "abilities": [
+   "Retained: Queen Inject Larva (251) at >= 25 energy every 29 s confirmed by an energy drop; Transfusion (1664) at >= 50 energy on a unit within 7 below 50% hp; creep tumors (1694/1733).",
+   "Retained: Ravager Corrosive Bile (2338) every 7.5 s at static defense, burrowed lurkers, stationary clusters; Roach->Ravager (2330) out of combat.",
+   "Retained: Hydra->Lurker (2332) with confirmation and 180 s disable after 4 failures; Burrow (2108)/Unburrow (2110) rules; Overlord->Overseer (1448).",
+   "Changed: none of the ability logic; R5 queens use the existing train intent (Queen 126 from an idle ready hall) and then the retained inject/transfuse rules. No new IDs (Hatchery 86, Drone 104, Queen 126 already in ids.json/UNIT_TYPES)."
+  ],
+  "adaptation": [
+   "Retained: pure roach timing -> fortress; roach timing with lings -> econ-first; economic enemy (3 halls before 4:30) -> first wave at 18 supply; remembered enemy > 1.25x ours after 6:00 -> defensive posture; air -> hydra/spore/queen shift; lurkers -> overseer; >= 6 roaches/static -> more ravagers.",
+   "Retained crisis entry: hall lost or defense hopeless 14 s within 5:00-15:00 (gen7 K3 earlier entry rejected: converted nothing).",
+   "Changed R5: early banelings / ling flood -> +2 queens until 6:00 on top of the retained econ-first defense (gen7 K1 punish waves rejected: converted none of 08/12/22).",
+   "Changed R1-R4: a rebuild crisis (non-fortress, or begun before 700 s) -> spread/flee drones, backup hatchery when the last base is unsafe, drones every second larva after 20 s calm, retake a base after 45 s calm; enemy returns -> drone rebuilding stops immediately, evacuation resumes.",
+   "Late fortress crisis (>= 700 s; win 16, loss 07) keeps the parent behaviour exactly, because it is the only crisis shape that was won."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "game start",
+    "objective": "Retained hatch-first 2-base opening with Pool and gas; scout the enemy build.",
+    "priorities": [
+     "B1-B9 with drones as filler",
+     "two ling scouts and overlord spots",
+     "abort to defense on real pressure"
+    ],
+    "transition": "all steps done, 3:00, or enemies at our bases",
+    "fallback": "Pressure aborts the opening; the emergency leaf builds Warren, spines, lings/roaches."
+   },
+   {
+    "phase": "early_game",
+    "entry": "opening complete",
+    "objective": "Retained: drone to the schedule on 2-3 bases while scouting selects default, fortress or econ-first. Changed: vs banelings/ling flood two guard queens hold the natural until 6:00.",
+    "priorities": [
+     "drones to schedule / doctrine rescue",
+     "safety army, emergency roaches and spines",
+     "R5 guard queens (bane/flood only, no pressure)",
+     "third base at 26 drones, Warren, Lair"
+    ],
+    "transition": "mid_game at 5:00 or Lair + 18 army supply",
+    "fallback": "economy_recovery (< 20 drones) or rescue drones; crisis after a lost hall."
+   },
+   {
+    "phase": "mid_game",
+    "entry": "5:00 or Lair with 18 army supply",
+    "objective": "Retained: 55-66 drones on 3-4 bases with hydra/lurker tech (default), or doctrine preparation for the 8:10-10:30 push (spine line, +1/+1, lurkers, queens).",
+    "priorities": [
+     "army floor / drone schedule",
+     "Lair tech and dens",
+     "spine line and creep rally",
+     "no feeding waves"
+    ],
+    "transition": "late_game at 9:00 or 55 drones on 3 bases",
+    "fallback": "Defensive posture; on a hall loss or 14 s hopeless defense the crisis; a rebuild crisis (non-fortress or < 700 s) runs R1-R4 (spread/flee, backup, rebuild drones, retake)."
+   },
+   {
+    "phase": "late_game",
+    "entry": "9:00 or 55 drones on 3 bases",
+    "objective": "Retained: hold the max push at the spine line, then max on 4-5 bases and attack with assessed waves.",
+    "priorities": [
+     "hold stance and drone evacuation",
+     "replenish army; replace drones",
+     "+2/+2, Infestation Pit, Hive",
+     "waves at 1.3x/1.2x or >= 185 supply; raid at 160"
+    ],
+    "transition": "end_game when the enemy has <= 1 remembered hall and our power is 2x, or at 18:00",
+    "fallback": "Crisis anchor until exit; in a rebuild crisis the drones are kept alive away from the enemy and bases are rebuilt during calm so the game continues toward a counterattack or the time limit."
+   },
+   {
+    "phase": "end_game",
+    "entry": "18:00 or a won late game",
+    "objective": "Retained: hunt every remembered structure and unvisited expansion, replace depleted bases, stay maxed, trade efficiently.",
+    "priorities": [
+     "waves to remembered structures, explore order otherwise",
+     "overlord net over every site without our hall",
+     "replace mined-out bases/geysers",
+     "spines from the bank when maxed"
+    ],
+    "transition": "game end (victory, defeat or 2400 s limit = 0.5)",
+    "fallback": "Retreat and regroup on lost fights; a backup hatchery on the safest site keeps a losing game alive toward the time limit."
+   }
+  ],
+  "capability_gaps": [
+   "No ability-availability/cooldown query: morphs and burrow are confirmed by unit-type change (retained fallback).",
+   "No pathing/creep map: hold points, flee points and backup sites use straight-line distances from halls, sites, the threat focus and remembered structures; a flee point can be reachable only through the enemy (fallback: sticky point re-chosen when its score falls below 0.8x the best).",
+   "No placement query beforehand: hatchery placement uses the adapter's near placement on the expansion site; failure is noticed by the absence of an order/hall and retried after the 30/60 s cooldown.",
+   "No intent confirmation from the engine: completion is read back from later observations (orders, halls, unit types, energy).",
+   "No hidden enemy information: threat_focus falls back to the public enemy start when no enemy is remembered."
+  ]
+ },
+ "changes": [
+  {
+   "id": "R0",
+   "title": "Rebuild-crisis and bane-guard gates",
+   "requirements": [
+    "rebuild_crisis(ctx, state): crisis active and (doctrine_variant != fortress or state['crisis']['since'] < 700)",
+    "bane_guard(ctx): timing_reason in ('early_banelings', 'ling_flood')",
+    "crisis_calm_seconds and threat_focus helpers",
+    "all 14 parent-win traces replay with 0 intent differences"
+   ]
+  },
+  {
+   "id": "R1",
+   "title": "Spread / flee drone evacuation in a rebuild crisis",
+   "requirements": [
+    "evacuate_drones delegates to evacuate_drones_spread in a rebuild crisis",
+    "safe bases sorted by distance from threat_focus descending; each takes evacuees while assigned + incoming < ideal + 6, overflow to the farthest",
+    "no safe base: eligible drones (not claimed, pulled or building) move to flee_point (own hall or site without enemy structure within 12, max refuge_score, sticky >= 0.8x best), drones within 6 are left idle",
+    "state['crisis']['flee'] cleared when the crisis ends"
+   ]
+  },
+  {
+   "id": "R2",
+   "title": "Calm-crisis drone rebuilding",
+   "requirements": [
+    "crisis_larva_choice returns Drone on every second call when rebuild crisis, calm >= 20 s, army supply >= 12 and drones < min(50, safe_mining_capacity, drone target)",
+    "no drone from this rule while any enemy unit is at our bases"
+   ]
+  },
+  {
+   "id": "R3",
+   "title": "Crisis base retake",
+   "requirements": [
+    "expansion_construction in a rebuild crisis calls crisis_retake_intents when no backup was ordered",
+    "calm >= 45 s, incoming < 6, active bases < 3, no hatchery pending, 30 s cooldown (crisis['retake_at'])",
+    "site from choose_expansion_site; build via build_hatchery_at; reserve 300 minerals when short"
+   ]
+  },
+  {
+   "id": "R4",
+   "title": "Backup hatchery",
+   "requirements": [
+    "backup_hatchery_intents: <= 1 ready resource hall and it unsafe (or none), no hatchery pending, 60 s cooldown (crisis['backup_at'])",
+    "backup_site: free site not within 12 of an enemy structure with max refuge_score",
+    "reserve 300 minerals while unaffordable"
+   ]
+  },
+  {
+   "id": "R5",
+   "title": "Bane-guard queens",
+   "requirements": [
+    "queen_target raised to max(target, min(5, min(ready halls, 3) + 2)) while bane_guard and now < 360",
+    "bane_guard_queens in emergency_defense trains the queen at an idle ready hall (or reserves 150) only after the opening and while ctx['pressure'] is false"
+   ]
+  },
+  {
+   "id": "R6",
+   "title": "Identity and state",
+   "requirements": [
+    "root.json name scratch2-run1-gen8; header docstring R1-R6",
+    "state['crisis'] gains fixed keys backup_at, retake_at, flee; no new collection; state_growth stays flat"
+   ]
+  }
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Crisis drone massacres: evacuated drones are concentrated in one base that the enemy reaches next.",
+   "evidence": [
+    "01: 53 drones into one base, 43 died at 660-668 s",
+    "00: 21 drones died in 8 s after C4 transfer",
+    "06: 31, 15: 27+28 drones lost"
+   ],
+   "expected_win_impact": "medium: affects 6-9 of 10 losses, conversion needs the army to recover too",
+   "confidence": "low: no parent game was won after such a crisis",
+   "reason": "Only loss states are touched, so wins cannot regress; surviving drones are the precondition for any comeback or time-limit draw."
+  },
+  {
+   "id": "P2",
+   "problem": "No rebuilding inside the crisis: idle larvae, no drones, no base retake, no backup base while the last bases fall.",
+   "evidence": [
+    "9-27 idle larvae with 60-100 minerals in crisis traces",
+    "00/01/15/22 last bases fell within 1-3 min, no hatchery elsewhere"
+   ],
+   "expected_win_impact": "medium: may turn defeats into 0.5 time-limit results or late wins",
+   "confidence": "low: CheatInsane income advantage persists",
+   "reason": "Extends crisis games toward counterattack windows and the 2400 s limit."
+  },
+  {
+   "id": "P3",
+   "problem": "Bane/ling-flood signature games (08/12/22) lost by every recorded doctrine; banelings kill spines and drones at the natural.",
+   "evidence": [
+    "08/12/22 lost by gen4/5/6/7",
+    "22-24 lings + 7-8 banes at 3:54-4:03"
+   ],
+   "expected_win_impact": "low: 3 of 24 seeds",
+   "confidence": "low: queens are a modest larva-free addition",
+   "reason": "Queens are not one-shot by banelings and cost no larva; gen7's punish waves did not help."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "Drone survival in the crisis is the most widespread recorded loss mechanism and is a precondition for P2's rebuilding; both are implemented together with P3 because all three are gated on loss-only states.",
+ "measurable_predictions": [
+  "The 14 parent-win seeds play intent-identically (verified offline: 0 differences over all 14 traces); seed 07 (fortress crisis at 720 s) is unchanged.",
+  "In losses the first divergence from the parent is at the crisis start (00@589, 01@547, 02@695, 05@767, 06@580, 15@554 offline) or at ~211 s for the guard queens (08/12/22).",
+  "Seeds 08/12/22: ready_queens_at_300 1-2 higher than the parent.",
+  "Crisis games: no single base receives more than ideal + 6 evacuees while another safe base has room; when no safe base exists, drones gather at one refuge point >= 25 from the threat; drone deaths in one 10 s window fall below the parent's 43 (game 01).",
+  "Crisis games with >= 20 s calm: drone count rises during the crisis (offline: R2 drone trains in 06 and 22). A Hatchery order appears when only one unsafe base remains (R4); the R3 retake appears only if a crisis stays calm >= 45 s with the army below 0.8x the remembered enemy.",
+  "Primary measure: net improved pairs >= 2 of 24 (a win or 0.5 time-limit result instead of a parent loss)."
+ ],
+ "success_criteria": [
+  {
+   "metric": "ready_queens_at_300",
+   "direction": "increase",
+   "min_delta": 0.1
+  }
+ ],
+ "regression_risks": [
+  "A live win seed deviating from its recorded game could reach a rebuild crisis or the bane-guard signature (not seen in prior determinism checks).",
+  "R2 drones in a calm crisis lower the army share; if the enemy returns quickly the anchor is weaker than the parent's.",
+  "R3/R4 reserve 300 minerals while a hatchery is unaffordable, delaying units during the crisis.",
+  "R1 flee points use straight-line distance and could route drones past enemies.",
+  "R5 guard queens cost ~6 drones of economy in 08/12/22."
+ ],
+ "boundaries": [
+  "No change to opening, scouting, default macro, doctrines, waves, unit micro or abilities outside rebuild crisis / bane guard.",
+  "Calibration values: 700 s gate, ideal + 6 overfill, 20/45 s calm, 50-drone and 12-supply thresholds, 30/60 s cooldowns, +2/5 queens until 360 s.",
+  "No new state collections; only intents and observation fields in API.md.",
+  "R3 has no recorded trigger: in the parent loss traces a rebuild crisis never stays active with >= 45 s calm (the crisis exits at 45 s calm when power >= 0.8x); it only fires while the army stays weak between 45 and 120 s of calm. After a normal crisis exit, the parent's expansion logic retakes bases."
+ ],
+ "parent_retention": [
+  "Opening/build order: retained (not punished before the crisis; supply_blocked_seconds_at_300 equal in wins and losses).",
+  "Economy/expansion: retained before crisis; changed inside rebuild crisis (R1-R4) on drone-death and idle-larva evidence.",
+  "Construction: retained; adds crisis hatcheries (R3/R4).",
+  "Technology, army composition, scouting, unit micro, abilities: retained (no evidenced failure; gen7 K1/K2 alternatives converted nothing).",
+  "Bane/ling-flood defense: retained plus R5 queens (only losses 08/12/22)."
+ ]
+}

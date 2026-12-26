@@ -1,0 +1,109 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "evidence": [
+  "plan.json evidence; traces of matches 00-15 of stage3-run2-gen3"
+ ],
+ "primary_hypothesis": "The parent loses a divided-map game through its economy, not through its fights (it traded 116975 for 96550 army value): four old bases run dry within minutes and nothing replaces them. Keeping five bases with minerals, reopening conquered sites, denying undefended enemy townhalls with gas-free Zerglings and launching grouped should keep production alive when the enemy army breaks, without touching the 15 games the parent wins.",
+ "predicted_observable_change": "In a stalled game new Hatcheries follow the latch, working extractors stay at 6 or more, Zerglings destroy undefended townhalls, and launches start grouped. Games that never stall keep the parent's intents, apart from Lurker moves after a failed Hatchery placement.",
+ "possible_regressions": [
+  "Replacement Hatcheries cost a Drone and 300 minerals each and may be lost to enemy waves near the border.",
+  "Border targets can lead the army across the map while an enemy wave hits the front base; recall rules are unchanged.",
+  "Waiting up to 25-60 s to group gives a damaged enemy more time.",
+  "Three more Queens use 6 supply.",
+  "Outside stalls S3 changes late moves in matches 00, 02, 10 and 15 after a failed placement; the enemy army was already broken there.",
+  "A strike that frees a site too early attracts the enemy army to a Hatchery without defenders."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance loads policy.py and root.json; no undefined names; UNIT_TYPES equal to the parent.",
+  "Open-loop replay of all 16 recorded parent games through the candidate: no exception. Identical intents for the whole game in matches 01, 03-08, 11-14. First difference: 00 at 1497.9 s (6 ticks), 02 at 1586.1 s (4), 09 at 1353.6 s (2376), 10 at 1521.4 s (12), 15 at 1280.7 s (1).",
+  "Synthetic closed loop from the real match-09 state at 1353 s (movement, placement, building damage; no combat model): T1-T11 passed, no order to a dead actor, no invalid target, no second order to a unit in a tick.",
+  "Negative control: with S3 disabled the same T8 scenario repeats the blocked placement of match 09.",
+  "600 s closed-loop run (T7): state 22-28 KB, collections bounded by live units and sites.",
+  "state_growth.py on match 09: 6721 ticks, mean 3.5 ms, worst 15.5 ms, state at most 42 KB, falling with the unit count.",
+  "Not checked: any live SC2 game; combat results of strikes, replacement bases and grouped launches."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "S1",
+   "functions": [
+    "update_site_info",
+    "site_minerals",
+    "site_conquered",
+    "free_sites",
+    "after_stall"
+   ],
+   "checks": [
+    "T6: leftover extractor open, with Spine Crawler closed, before a stall closed, mined out closed",
+    "replay of match 09 without exception"
+   ]
+  },
+  {
+   "change_id": "S2",
+   "functions": [
+    "stall_expansion_due",
+    "healthy_bases",
+    "late_expansion_due",
+    "queen_target"
+   ],
+   "checks": [
+    "T5: real state at 1353 s has 4 healthy bases and an expansion is due",
+    "T10: Queen target 8 before and 11 after a stall",
+    "T1/T7: Hatcheries placed at new sites"
+   ]
+  },
+  {
+   "change_id": "S3",
+   "functions": [
+    "on_claimed_site",
+    "lurker_actions"
+   ],
+   "checks": [
+    "T8: Hatchery placed at 1362 s with three Lurkers on the footprint",
+    "T8 with S3 disabled: five blocked placements and no Hatchery"
+   ]
+  },
+  {
+   "change_id": "S4",
+   "functions": [
+    "strike_actions",
+    "start_strike",
+    "strike_pool",
+    "town_defense",
+    "choose_strike_target",
+    "strike_waypoint",
+    "advance_strike",
+    "strike_hit",
+    "strike_hold",
+    "strike_outmatched",
+    "mineral_dump_ok",
+    "prune_state"
+   ],
+   "checks": [
+    "T1: 21 Zerglings destroy an undefended townhall 26 s after the start, none idle beside it, our Hatchery stands 7 s later",
+    "T2: no strike against four Spine Crawlers",
+    "T3: squad leaves 0.4 s after eight Hydralisks appear",
+    "T9: records cleared when the squad dies"
+   ]
+  },
+  {
+   "change_id": "S5",
+   "functions": [
+    "stall_launch_ready",
+    "update_army_mode",
+    "enter_mode",
+    "border_cost",
+    "choose_target",
+    "raid_actions"
+   ],
+   "checks": [
+    "T4: grouping, strength and 90 s limits",
+    "T11: cost order 29,53 / 107,129 / 128,143 / 58,111 from the staging point"
+   ]
+  }
+ ]
+}

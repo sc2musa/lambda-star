@@ -1,0 +1,474 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "scratch1-run2-gen6",
+ "editing_parent_id": "scratch1-run2-gen5",
+ "evidence": [
+  "E1 (evidence/DIGEST.md, index.json difficulties): parent scratch1-run2-gen5 won 24/24, including CheatInsane 07 (25:09), 15 (26:11) and 23 (27:57); gen4 lost 05/07/15/23. The remaining margin is at cheat levels, in long games decided by 9:00-21:00 trades.",
+  "E2 (07/15/23 digest.md, replay_report builds): enemy upgrades done by 10:00/15:00 were 9/18, 10/16 and 7/12 against our 1/9, 5/9 and 1/10. In 07 the enemy finished missile +1/+2/+3 at 7:49/10:07/12:45 and we did at 10:43/13:04/17:53. Enemy army value peaked at 10.5-11k at 10-15 min against our 2.2-5k. The largest fights (9:22-21:07) were traded close to even (07: 6925 vs 8300; 23: 7525 vs 9800).",
+  "E3 (all 24 parent traces, first queued research intents; build-mode scan): Evo 1 started 5:18-6:30, yet missile +1 was first queued at 356-590 s (07: 528, 23: 558, 05: 589) and Glial at 325-588 s. Drones stayed below ECON_MIN (build mode) until 533-600 s in 24/24 games. In build mode research_upgrades requires cost + 100 spare minerals and reserves nothing, while larvae spend every mineral first. Carapace +1 was queued 4-200 s after missile +1 (Evo 2 deferrable until 7:30).",
+  "E4 (traces, Pit to Hive): the Pit appeared at 540-620 s (ready ~50 s later), but the Hive was first ordered at 609-808 s: 07 802, 13 790, 15 808, 06 761. 200/150 was affordable in 20-52 ticks of that window, while the Lair trained queens or researched Pneumatized Carapace (07: queued 726 s, done 12:49). Our Hive finished at 14:33 (07) and 14:39 (15), against the enemy Hive at 8:44 and 9:36.",
+  "E5 (offline, candidate replayed open-loop over all 24 recorded parent traces): the candidate first wants Glial at 370 s vs the parent 528 s (07), 463 vs 556 (23), 462 vs 588 (05), 348 vs 533 (11). Missile +1: 434 vs 529 (07), 464 vs 590 (05). The Hive: 644 vs 808 (15), 648 vs none (00). It made no Lair queens after 600 s (parent 1-2). There were no exceptions, p95 tick <= 3.97 ms, and state <= 18.5 KB. The open-loop world is the parent game, so these are gate times, not game results.",
+  "E6 (traces, supply): every game is blocked at 12/12 from 22 to 51 s and at 20/20 from 140 to 148 s. With 8 starting drones the 100-mineral Overlord simply waits for income; an 11-supply Overlord would gain about 4 drone-seconds. This is not changed (P3 rejected).",
+  "E7 (feedback.json metrics, army_activity): kept parent behaviour works. The natural Hatchery is at 1:16-1:19. first_twelve_army_in_enemy_half is 370-735 s in 24/24 games. Every game ends with enemy bases 0. There are 0 rejected intents in 23/24 games, and final state is 6.7-16.9 KB."
+ ],
+ "hypothesis": "The parent wins every game, but at cheat levels it fights the 9:00-21:00 trades 2-3 upgrade levels behind. The cause is the build-mode gate and the unreserved Hive, not a lack of money. Gas floats at 100-300 and the delays are 90-200 s. Releasing core research and the Hive from those gates costs about 10-20 s of drone/army spending. It should give +1/+1 near 8:30-9:00 and +3/+3 about 3 min earlier, so the long trades favour us more. Economy, waves, posture and micro stay as in the parent.",
+ "strategy": {
+  "win_condition": "RETAINED from gen5 (24/24 wins in the round-5 comparison): out-drone the built-in Zerg on a drone schedule, force a roach/ravager wave at 6:00, add hydras and lurkers, hold the forward hall in defensive posture against a stronger remembered army, attack in assessed waves (always when maxed) and hunt every structure. CHANGED (gen6 C1-C3, upgrade parity): the long cheat-level trades (9:00-21:00, CheatInsane maxes ~9:30 with 7-10 upgrades by 10:00) are fought with +1/+1 and Glial ~2 min earlier and +3 ~3 min earlier. Core research (Glial, missile/carapace +1/+2) no longer waits for the drone schedule. A second Evolution Chamber comes at 6:30. Once the Pit is ready after 10:00 the Hive reserves its cost and the Lair stays free for it. Economy, army allocation, waves, posture and micro are unchanged, so the parent attack behaviour (army leaves home, reaches the enemy half by 6:10-12:15, kills structures) is kept.",
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "game start (8 drones, 3 larvae, 8/12 supply as observed)",
+    "action": "RETAINED: train Drones from larvae until supply_used incl. eggs reaches 13.",
+    "prerequisites": [],
+    "completion": "supply_used >= 13 (~0:18)",
+    "recovery": "Retry each tick while minerals < 50 or no larva."
+   },
+   {
+    "id": "B2",
+    "trigger": "B1 done",
+    "action": "RETAINED: Overlord 2 (100 reserved until a larva is free).",
+    "prerequisites": [
+     "larva"
+    ],
+    "completion": "overlords + overlord eggs >= 2 (~0:20)",
+    "recovery": "Reserve and retry each tick."
+   },
+   {
+    "id": "B3",
+    "trigger": "B2 done",
+    "action": "RETAINED: Drones to 16 supply.",
+    "prerequisites": [
+     "supply_left >= 1"
+    ],
+    "completion": "supply_used incl. eggs >= 16 (~0:45)",
+    "recovery": "Filler Overlord when projected supply_left < 3 and none pending."
+   },
+   {
+    "id": "B4",
+    "trigger": "B3 done",
+    "action": "RETAINED: natural Hatchery first. A mineral drone (not returning cargo) premoves at >= 180 minerals while 300 are reserved and builds 'near' the natural site at 300.",
+    "prerequisites": [
+     "natural site not blocked by remembered enemy structures"
+    ],
+    "completion": "a Hatchery within 8 of a site or a drone with order 1152 (observed 1:16-1:19 in every parent game)",
+    "recovery": "Retry every 4 s; after 3 failed attempts the site is blocked 120 s and the next-best site is used."
+   },
+   {
+    "id": "B5",
+    "trigger": "B4 done",
+    "action": "RETAINED: Drones to 17 supply.",
+    "prerequisites": [],
+    "completion": "supply_used >= 17",
+    "recovery": "Filler Overlord rule."
+   },
+   {
+    "id": "B6",
+    "trigger": "B5 done",
+    "action": "RETAINED: Spawning Pool (200), nearest mineral drone that is not returning cargo, 'near' the main hall 6 away from the mineral centroid.",
+    "prerequisites": [
+     "a mineral drone not returning cargo"
+    ],
+    "completion": "SPAWNINGPOOL with tag > 0 or a drone with order 1155 (observed 1:40-1:43)",
+    "recovery": "Retry after 4 s with the placement rotated 45 degrees; next drone if the builder died."
+   },
+   {
+    "id": "B7",
+    "trigger": "B6 done",
+    "action": "RETAINED: Drones to 17 supply.",
+    "prerequisites": [],
+    "completion": "supply_used >= 17",
+    "recovery": "Filler Overlord rule."
+   },
+   {
+    "id": "B8",
+    "trigger": "B7 done",
+    "action": "RETAINED: Extractor on the nearest visible free main geyser (25).",
+    "prerequisites": [
+     "visible free geyser near a ready hall"
+    ],
+    "completion": "an EXTRACTOR or a drone with order 1154",
+    "recovery": "Retry after 4 s; the filler makes drones meanwhile."
+   },
+   {
+    "id": "B9",
+    "trigger": "B8 done",
+    "action": "RETAINED: Drones to 19 supply.",
+    "prerequisites": [],
+    "completion": "supply_used >= 19",
+    "recovery": "Filler Overlord rule."
+   },
+   {
+    "id": "B10",
+    "trigger": "B9 done",
+    "action": "RETAINED: Overlord 3.",
+    "prerequisites": [],
+    "completion": "overlords + eggs >= 3",
+    "recovery": "Reserve and retry."
+   },
+   {
+    "id": "B11",
+    "trigger": "Spawning Pool complete (~2:25)",
+    "action": "RETAINED: Queen 1 at an idle ready hall.",
+    "prerequisites": [
+     "pool ready",
+     "idle ready hall"
+    ],
+    "completion": "1 Queen alive or in production",
+    "recovery": "Filler drones while waiting; the queen rule replaces a dead queen."
+   },
+   {
+    "id": "B12",
+    "trigger": "B11 done",
+    "action": "RETAINED: 4 Zerglings (2 pairs): pair 1 scouts the enemy natural/main at once, pair 2 the outer sites.",
+    "prerequisites": [
+     "pool ready"
+    ],
+    "completion": ">= 4 lings counting eggs x2",
+    "recovery": "Retry each tick."
+   },
+   {
+    "id": "B13",
+    "trigger": "natural Hatchery complete",
+    "action": "RETAINED: Queen 2 at the natural; the opening ends (or at 3:00 / on real pressure).",
+    "prerequisites": [
+     "natural ready (or t >= 170 s, then any idle hall)"
+    ],
+    "completion": "2 Queens alive/in production",
+    "recovery": "Under real pressure the opening aborts and emergency defense takes over."
+   },
+   {
+    "id": "B14",
+    "trigger": "opening complete; drones >= 26, t >= 2:30, no real pressure, and (RETAINED (a gen5 change) gen5 C4) not 'exposed' = scouted aggression with < 4 roaches before 4:30",
+    "action": "Third Hatchery at the best free expansion with drone premove; Metabolic Boost with the first 100 gas.",
+    "prerequisites": [
+     "no enemy combat unit near our halls",
+     "no incoming enemy army (>= 6 supply) in our half (gen5 C5)"
+    ],
+    "completion": "3 resource halls (any progress)",
+    "recovery": "A premoved drone is released when the base is no longer wanted or the area is unsafe; blocked-site rule as B4."
+   },
+   {
+    "id": "B15",
+    "trigger": "RETAINED (a gen5 change) (gen5 C4): pool ready and (drones >= 28 or t >= 3:00 or pressure or scouted aggression)",
+    "action": "Roach Warren (150, reserved); 2nd extractor at 30 drones or Warren started; Lair at Warren started + 2 queens + (36 drones or 4:15), reserved.",
+    "prerequisites": [
+     "pool ready"
+    ],
+    "completion": "Warren and Lair structures present (Lair = order 1216 or type 100)",
+    "recovery": "Placement rotates on failure; lost structures are rebuilt by the count rule."
+   },
+   {
+    "id": "B16",
+    "trigger": "Lair ready and (drones >= 44 or t >= 6:00 or enemy air); Lurker Den at Den ready and (drones >= 48 or t >= 6:45)",
+    "action": "RETAINED with a gate (gen5 C2): Hydralisk Den then Lurker Den, both reserved. In build mode they are deferred (no reservation, build only with 150 spare minerals) until 6:30 / 7:00; with enemy air the Den is never deferred.",
+    "prerequisites": [
+     "Lair ready",
+     "Hydralisk Den ready for the Lurker Den"
+    ],
+    "completion": "HYDRALISKDEN / LURKERDENMP present (any progress)",
+    "recovery": "Count rule rebuilds; after 4 failed lurker morphs morphs pause 180 s and hydras continue."
+   },
+   {
+    "id": "B17",
+    "trigger": "RETAINED (a gen5 addition) (gen5 C4): scouted aggression ('prepare' = bane nest or >= 6 lings before 3:30, or an enemy Roach/Ravager before 4:30, or an enemy Roach Warren seen before 3:30), until 5:30",
+    "action": "Warren immediately; 2 spines at the natural toward the rally against banelings or roaches (1 otherwise), whose minerals are reserved until placed; queens min(ready halls, 3) + 1; once the Warren is ready, 6 Roaches against early roaches (4 otherwise) before any extra Zergling; before it at most 8 lings.",
+    "prerequisites": [
+     "pool ready"
+    ],
+    "completion": "spines (any progress) and roaches incl. eggs at target, or 5:30",
+    "recovery": "Spine placement rotates 0/+45/-45 degrees per failed 4 s attempt; roaches without gas fall back to lings only under real pressure."
+   }
+  ],
+  "economy_and_expansion": [
+   "RETAINED (a gen5 change) larva order (gen5 C1): (1) drone while drones < 12 and no enemy at our bases; (2) army while army supply < HARD floor; (3) drone while drones < ECON_MIN schedule; (4) army while army supply < SOFT floor; (5) drone while drones < drone target; (6) army. Army choices that are impossible fall through to drones, except when larvae are held for roaches (gen5 C4).",
+   "RETAINED (a gen5 addition) hard floor (gen5 C1): time table 0@4:00, 2@4:30, 6@5:00, 12@6:00, 20@7:00, 30@8:00, 40@9:00, 52@10:00, 70@12:00, 90@15:00, 110@20:00, capped at max(6, 0.6 x drones). Raised without that cap by enemies at our bases (1.3 x threat supply + 4), by an incoming army in our half (incoming supply + 4, at most max(12, 1.2 x drones)), and to 8 under real or scouted pressure. From 7:30 it is also raised to min(0.6 x remembered enemy supply, 0.75 x drones). Calibration needed.",
+   "RETAINED (a gen5 addition) drone schedule ECON_MIN (gen5 C1): 22@3:00, 32@4:00, 41@5:00, 48@6:00, 55@7:00, 61@8:00, 66@9:00, capped by the drone target. It is 0 while enemies are at our bases, an army is incoming, pressure is real or supply_used >= 180. Build mode = drones below this schedule.",
+   "RETAINED soft floor (parent ARMY_FLOOR 0..120 capped at max(8, 0.8 x drones), threat raise, 8 under pressure). RETAINED (a gen5 change): its remembered-enemy term is min(0.9 x enemy supply, 1.0 x drones) (was 1.2 x drones, E4) and stays capped at 6 before the Warren is ready.",
+   "RETAINED drone target = 16 x resource halls (any progress) + 3 x extractors, min 12, cap 75; under real pressure min(target, max(24, current)).",
+   "RETAINED (a gen5 change) recovery (gen5 C1): the economy_recovery leaf, first in macro, trains drones from every free larva before queens, expansions or tech reserve money while drones < 20 (was 16), unless enemies at our bases outmatch our army and queens.",
+   "RETAINED (a gen5 change) gas (gen5 C3): gas workers 0 below 14 drones, at most 3 below 20 drones, then max(3, drones // 3). Float hysteresis: stop mining gas when banked gas >= 300 and >= minerals + 200 (one gas drone per extractor per tick returns to minerals) and resume below 150 gas. No new extractor while gas floats. The pre-Warren 250-gas limit is retained.",
+   "RETAINED extractor schedule (1, 2@30 drones or Warren, 3@36, 4@42, 5@50 with 3 bases, 6@56, 2 per base up to 10 at 64 with 4 bases), saturation transfers every 8 s, idle-drone assignment, returning drones never re-tasked.",
+   "RETAINED expansion counts (2 after opening, 3 at 26 drones/2:30, 4 at 50 drones or 8:00, +1 when mineral drones fill the active bases after 7:00, +1 at 1200 banked minerals, max 5 active; bases below 3000 minerals are replaced), site scoring (near our start, away from the enemy), macro hatchery at >= 900 minerals with <= 1 larva. RETAINED (a gen5 change): no new expansion and no premove while an army is incoming (gen5 C5) or the exposed-third rule holds (gen5 C4).",
+   "RETAINED queens: min(ready halls, 3) + 1 creep queen at 30 drones; max 2 below 22 drones; +1 under scouted pressure; 3 under real pressure; halls + 3 against air. RETAINED (a gen5 change) (gen5 C2): in defensive posture min(8, ready + 3), but only ready + 1 in build mode. Inject queens (one per hall) reserve their cost, in build mode only the first two.",
+   "RETAINED supply lookahead (3/6/10/14/18/20 by supply), projected with pending overlords and halls; every structure except Lair/Hive consumes a drone; build-ordered drones reserve their structure cost."
+  ],
+  "construction": [
+   "RETAINED placement: tech structures go \"near\" the main hall, 6-8 away from the mineral line, rotating 45 degrees per failed attempt. Hatcheries go \"near\" the exact expansion point. Extractors target a geyser unit. Spines go \"near\" a point 5-6 from the hall toward the rally/map centre.",
+   "RETAINED triggers: Pool 1 (rebuilt); Roach Warren at 28 drones or 3:00 (or under pressure); Lair at Warren + 2 queens + (36 drones or 4:15); Evo 1 at 42 drones with 3 bases or 5:15; Hydra Den ~6:00; Lurker Den ~6:45; Infestation Pit at Lair and ((50 drones and 9:00) or 11:00).",
+   "CHANGED (gen6 C2): Evo 2 at 50 drones or 6:30 (was 56 drones or 7:30), once Evo 1 is ready. It is not deferrable in build mode and does not reserve; it is built when its 75 minerals are free after earlier plan entries. Evidence E3: +1 carapace was queued 4-200 s after +1 missile.",
+   "CHANGED (gen6 C3): the Hive entry appears at Pit ready and t >= 10:00, reserves 200/150 and is never deferred (parent: unreserved and deferrable; E4). It is the last plan entry, so earlier structures keep priority. During an attack (enemies at our bases, an incoming army >= 6 supply, or real pressure) it does not reserve. The morph is a train intent (HIVE 101) on an idle ready Lair; it is confirmed by type 101 or a Lair order 1218. Hive loss is covered by the count rule.",
+   "RETAINED build-mode deferral (gen5 C2) for Evo 1 before 6:00, the Den before 6:30, the Lurker Den before 7:00 and the Pit. RETAINED defensive spines, early spines against scouted aggression, spores against air, bank spines when maxed, confirmation by type/tag or drone build order (a Lair/Hive morph stays a townhall), and rebuild by count rules. Cancellation is not used."
+  ],
+  "technology": [
+   "RETAINED path: Pool -> Metabolic Boost -> Warren -> Lair -> Glial -> Evo -> missile +1 / carapace +1 -> Hydra Den -> Lurker Den -> Muscular / Grooved -> +2/+2 -> Infestation Pit -> Hive -> +3/+3 -> Adaptive Talons / Seismic Spines -> Pneumatized Carapace (rich gas).",
+   "RETAINED research table and IDs (ids.json UpgradeId/AbilityId): 66/1253 Pool, 2/216 Warren (needs Lair), 59/1192 and 56/1189 Evo, 135/1283 and 134/1282 Den (4 hydras), 60/1193 and 57/1190 Evo (Lair, +1 done), 61/1194 and 58/1191 Evo (Hive, +2 done), 62/1223 Lair/Hive (after 8:00 with 300 gas), 293/3709 and 127/3710 Lurker Den (Hive).",
+   "CHANGED (gen6 C1): CORE_RESEARCH = Metabolic Boost 66, Glial 2, missile +1/+2 (59/60) and carapace +1/+2 (56/57) is exempt from the build-mode gate. An unaffordable core upgrade at an idle producer reserves its cost every tick, as the parent did outside build mode. Muscular, Grooved, Pneumatized and Hive-level lurker research keep the gen5 rule: in build mode, cost + 100 spare minerals and no reservation. Evidence E3: build mode lasted until 533-600 s in all 24 parent games and held +1 missile to 356-590 s and Glial to 325-588 s.",
+   "CHANGED (gen6 C1 safeguards): at most one research reservation per idle producer per tick (parent: one idle Evo reserved both +1 missile and +1 carapace, 250 minerals). No research reservation while enemies stand at our bases, an army >= 6 supply is incoming, or pressure is real; affordable research still starts.",
+   "CHANGED (gen6 C3): while the Hive is due (Pit and Lair ready, t >= 10:00, no Hive or Hive order), Pneumatized Carapace (62) is not started, because it would occupy the Lair. Queens train at other idle halls. The Lair trains one only when it is the sole idle hall and we have no queen.",
+   "Opportunity cost: about 350-500 minerals/gas go to research between 5:30 and 8:30. Drones or units wait about 10-20 s in total at 1500-2000 minerals/min. Gas mostly floats at 100-300 in that window, and gas_off still returns gas drones when it exceeds minerals. Information that changes the path is RETAINED: enemy air -> Den never deferred and spores; enemy lurkers -> overseers and ravagers."
+  ],
+  "army_composition": [
+   "RETAINED Roach: frontline, 100% of production before the Den; 60% roach / 40% hydra line after the Den; 40% roach/ravager after the Lurker Den (35% against air).",
+   "RETAINED Ravager: 1 per 6 roaches (1 per 4 against lurkers, static defense, 6+ enemy roaches or >= 400 gas), max 10, morphed out of combat.",
+   "RETAINED Hydralisk: anti-air and DPS line; >= 4 hydras kept against air. RETAINED Lurker: 30% of roach+hydra-line supply (10% against air), max 16, morphed from healthy hydras out of combat.",
+   "RETAINED (a gen5 change) Zergling (gen5 C4): opening 4 lings and the gas-starved fallback are retained. Emergency lings come only before the Warren is ready or when gas is short under real pressure, at most 8 when banelings are known or under scouted aggression only. Against banelings, beyond 12 lings larvae are held for the Warren under construction.",
+   "RETAINED (a gen5 change) emergency Roaches (gen5 C4): once the Warren is ready, real pressure wants min(16, max(4, 0.6 x threat supply + 2)) roaches and scouted aggression 6 (early roaches) or 4.",
+   "RETAINED Queen: inject/creep/transfuse/home defense, up to 8 in defensive posture outside build mode. Overseer: 1 at Lair, 2 after 8:00 or against lurkers.",
+   "Army size is no longer a fixed ratio to drones: a hard floor protects against timings and seen threats, and the soft floor builds the wave army once the drone schedule is met. Power, not unit count, drives posture, waves and retreat (retained matchup_power).",
+   "Deliberate omissions (retained): Banelings, Mutalisk/Corruptor, Infestor, Ultralisk, Brood Lord, Swarm Host. They need more tech and micro than the interface supports, and nothing in the games shows they are needed; roach/ravager/hydra/lurker with queens and spines covers ground, air and detection."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "game start",
+    "objective": "RETAINED: hatchery first, pool, gas, 2 queens, 4 lings, no supply block; scouts out at pool completion.",
+    "priorities": [
+     "B1-B13 in order with reservations",
+     "filler drones while a step waits",
+     "overlord 1 to the enemy-natural watch point; ling pair scouts at pool completion"
+    ],
+    "transition": "B13 complete, t >= 3:00, or real early pressure",
+    "fallback": "Real pressure aborts the opening: emergency defense (Warren, spines, roaches when ready, lings before), 3 queens, drone pull before 4:00 against <= 8 raiders without banelings."
+   },
+   {
+    "phase": "early_game",
+    "entry": "opening complete",
+    "objective": "Saturate 2 bases, third at 26 drones (delayed under scouted aggression until 4 roaches or 4:30), Warren by 3:00, Lair ~4:15. Drones toward 32 at 4:00 and 41 at 5:00.",
+    "priorities": [
+     "larva order: hard floor (0-6) -> drone schedule -> soft floor",
+     "scouted aggression answered with spines, roaches and +1 queen (gen5 C4)",
+     "demand-based gas (gen5 C3)",
+     "re-scout every 75 s"
+    ],
+    "transition": "Lair ready and army supply >= 18, or t >= 5:00",
+    "fallback": "Enemies at our bases: drone schedule off, hard floor 1.3 x threat + 4, Warren/roaches, spines, no expansion; recovery leaf drones first below 20 drones once safe."
+   },
+   {
+    "phase": "mid_game",
+    "entry": "early_game complete",
+    "objective": "RETAINED forced first wave at 6:00 with >= 20 army supply; Den ~6:00-6:30, Lurker Den ~7:00; drone schedule 48@6:00, 55@7:00. CHANGED (gen6 C1/C2): Glial ordered when the Lair is ready (~5:30-6:00), missile +1 when Evo 1 is ready (~6:00-6:45), Evo 2 at 6:30 and carapace +1 on it, +2/+2 as soon as +1 completes (~8:30-9:30), whether or not drones trail the schedule.",
+    "priorities": [
+     "wave rule never waits for intel",
+     "core research holds its cost at an idle producer (one reservation per producer)",
+     "drone schedule until met, then soft floor army",
+     "posture evaluation from 6:00",
+     "lurkers burrow at the anchor",
+     "incoming army in our half -> army from banked larvae; research then reserves nothing"
+    ],
+    "transition": "drones >= 55 with 3 ready bases, or t >= 9:00",
+    "fallback": "A failed wave retreats to the rally/anchor. Posture turns defensive when the remembered enemy outweighs us; the next wave needs 1.2 x the previous supply after 25 s. If the hard floor is breached by losses, army comes before further drones."
+   },
+   {
+    "phase": "late_game",
+    "entry": "mid_game complete",
+    "objective": "RETAINED: 4-5 bases, 66+ drones, ~190 supply roach/ravager/hydra/lurker, win the enemy attack at our forward hall, then attack. CHANGED (gen6 C3): Pit ready ~10:00 -> Hive ordered within ~10-40 s (reserved; the Lair kept free of queens and Pneumatized Carapace) -> +3/+3 and lurker upgrades ~3 min earlier than the parent (Hive done 14:33/14:39 in CheatInsane games 07/15).",
+    "priorities": [
+     "hard floor includes 0.6 x remembered enemy supply (max 0.75 x drones)",
+     "defensive posture against a stronger army: anchor, 3+2 spines, up to 8 queens",
+     "attack at power >= 1.2 x estimate or supply >= 185",
+     "no feeding: regroup at the main when hopeless",
+     "raid group at 160 supply",
+     "Hive morph reserved once due, except during an attack"
+    ],
+    "transition": "enemy known halls <= 1 and power >= 2 x estimate after 10:00, or t >= 18:00",
+    "fallback": "Maxed (>= 185) always attacks even in defensive posture; stall-break after 150 s in gather only if power >= 0.8 x estimate; drones lost below the schedule are rebuilt (build mode) while the hard floor stands."
+   },
+   {
+    "phase": "end_game",
+    "entry": "late_game complete",
+    "objective": "RETAINED: destroy every remaining structure; replace mined-out bases.",
+    "priorities": [
+     "nearest remembered structure, else unvisited sites",
+     "a site counts as visited only when one of our units is within 7",
+     "overlord net over every site without our hall while no enemy army is remembered",
+     "keep the army grouped"
+    ],
+    "transition": "game end",
+    "fallback": "When all sites are visited without a find, reset and repeat; expansions and the drone schedule keep the economy alive."
+   }
+  ],
+  "scouting": [
+   "RETAINED: overlord 1 to the enemy-natural watch point (14 toward the centre), then our natural front, third and outer sites, and a mid-map point 20 from our natural. Damaged overlords go home; against air only the natural-front overlord stays out.",
+   "RETAINED: ling scouts at pool completion (enemy natural -> main -> watch; 3 enemy-side sites), one ling re-scouts every 75 s, a scout ling is requested every 90 s after 6:00 when we have no lings.",
+   "RETAINED (a gen5 change) intel (gen5 C4): early_roaches = any enemy Roach/Ravager seen before 4:30 or a Roach Warren seen before 3:30. Together with bane_nest/early_lings before 3:30 this sets scouted aggression ('prepare') until 5:30 (was 5:00).",
+   "RETAINED (a gen5 addition) incoming (gen5 C5): remembered enemy army records seen within the last 15 s that stand closer to our start than to the enemy start count as incoming; >= 6 supply switches off the drone schedule and expansions and raises the hard floor. This is distinct from the 90 s enemy memory, which still feeds posture and the soft floor.",
+   "RETAINED memory: enemy_structures until our unit stands within 6 and it is not visible; enemy_army records expire after 90 s or when our units stand on the spot. Facts (seen units/structures) are kept apart from inferred flags (one_base, greedy, prepare). Unseen units are not invented: without intel the time tables and forced waves apply."
+  ],
+  "micro": [
+   "RETAINED roles (main/rally/reinforce/scout/raid/home), wave launch with a 20 s gather window (70% near the rally), attack target = nearest remembered structure else unvisited site, stuck detection, engagement assessment with retreat at ratio < 0.4 (or < 0.6 after 6 s, or lost 60% with enemy >= 0.8 x ours), reinforcement batches (>= 4 or 15 s), home-defense detachment at 1.5 x the threat, raid group at 160 supply.",
+   "RETAINED focus fire: highest priority in range, lowest health, skipping targets already assigned 1.1 x their health. Lings step back from banelings when roaches exist. Units that cannot hit air step away toward the rally.",
+   "RETAINED defense: defend point up to 9 from the threatened hall toward the threat. Anti-feeding: when all our army + nearby queens + spines x 3 < 0.6 x threat power, held at least 6 s and released at 0.75, units not in contact regroup at the fallback.",
+   "RETAINED defensive posture (from 6:00, remembered enemy >= 24 supply and power >= 1.25 x ours; exit at >= 1.15 x for 20 s or 185 supply, 30 s minimum dwell): the rally becomes the anchor 4.5 from the forward hall.",
+   "RETAINED lurker control: burrow (2108) with enemy ground within 8 or at the hold/defend spot, unburrow (2110) after 3 s without enemies within 11 when the goal is > 5 away, 2.5 s cast cooldown; lurkers are never scouts or raiders.",
+   "Worker defense RETAINED: before 4:00 against <= 8 ground raiders without banelings, returning drones are never pulled. RETAINED (a gen5 change): a premoved expansion drone is released when an army is incoming (gen5 C5)."
+  ],
+  "abilities": [
+   "RETAINED Inject Larva (251, 25 energy, one queen per ready hall, confirmed by an energy drop of 20 within 6 s, re-cast after 29 s), Creep Tumor (1694 queen / 1733 tumor, 3 tries per tumor), Transfusion (1664 at >= 50 energy on a unit below 50% missing >= 75, 2 s cooldown), Corrosive Bile (2338, 7.5 s per ravager, static defense > burrowed lurkers > still clusters).",
+   "RETAINED morphs through train intents: Lair 100, Hive 101, Overseer 129, Ravager 688, Lurker 502 (confirmed by type 501/502/503 with the hydra's tag, 4 failures pause morphs 180 s), Burrow/Unburrow 2108/2110 (confirmed by type 503/502).",
+   "No new caster or ability is added. The Hive morph (train HIVE 101 on a Lair; ability 1218 HIVE morph seen as a Lair order) is a retained morph whose timing changes (gen6 C3). Not used: Changeling, Fungal, Neural, general Burrow, because they are not required by the strategy."
+  ],
+  "adaptation": [
+   "Real early pressure (enemy at our bases before 6:00, power >= 3 or >= 4 lings): RETAINED abort of the opening, Warren, 3 queens, drone cap max(24, current), drone pull. RETAINED (a gen5 change): roaches as soon as the Warren is ready (gen5 C4), lings only before it or without gas, at most 8 against banelings.",
+   "Scouted aggression (bane nest / 6 lings before 3:30, RETAINED (a gen5 addition) early roaches before 4:30 or Warren before 3:30): Warren now, 2 reserved spines at the natural, +1 queen, 4-6 roaches, at most 8 lings, third base delayed until 4 roaches or 4:30 (gen5 C4).",
+   "Incoming army in our half (>= 6 supply seen within 15 s): drone schedule and expansions pause; hard floor = incoming + 4 (max 1.2 x drones) from banked larvae (gen5 C5).",
+   "Remembered enemy army after 7:30 (CheatInsane-like): hard floor min(0.6 x enemy supply, 0.75 x drones). After 6:00, a remembered army stronger than ours sets defensive posture (retained); maxed -> attack anyway.",
+   "Gas floating (>= 300 and >= minerals + 200): gas drones return to minerals until < 150 (gen5 C3). Mineral bank >= 1200 after 5:00: extra base (retained).",
+   "Enemy air -> Den never deferred, hydra line 0.65, spores, queens halls + 3 (retained). Enemy lurkers -> 2 overseers, ravager 1:4, bile on burrowed lurkers (retained). Lost scouts -> re-scout after 75-90 s; no transition waits on intel.",
+   "NEW (gen6 C1/C3): under attack (enemies at our bases, incoming >= 6 supply, real pressure) research and the Hive keep no reservation, so the defence gets every larva and mineral. Once safe, they resume reserving. This gives no oscillation risk because reservations are recomputed each tick from the observation."
+  ],
+  "capability_gaps": [
+   {
+    "gap": "No ability availability query (lurker morph, burrow, inject).",
+    "fallback": "Confirm by unit type/energy change; retry cooldowns; 4 failed lurker morphs pause morphs 180 s (retained)."
+   },
+   {
+    "gap": "No weapon cooldown, pathing/creep grid or ground distance.",
+    "fallback": "Straight-line distances, adapter find_placement 'near', rotating offsets, stuck detection (retained)."
+   },
+   {
+    "gap": "No vision in the map centre without units; an approaching army is often first seen at our base (05: seen at the enemy natural at 4:05, next at our natural at 4:35).",
+    "fallback": "Scouted aggression flags from the enemy natural watch overlord prepare spines/roaches in advance (gen5 C4); incoming detection uses any sighting in our half (gen5 C5); the threat floor reacts at our bases with banked larvae."
+   },
+   {
+    "gap": "Enemy units outside vision are excluded; difficulty is not observable.",
+    "fallback": "90 s army memory and structure memory; posture and floors use only seen units; time tables apply without intel."
+   },
+   {
+    "gap": "Build/tumor placeholders with tag 0.",
+    "fallback": "Dropped in build_context; sanitize_intents (retained)."
+   },
+   {
+    "gap": "No research/morph availability query; a research intent being queued does not prove the engine accepted it.",
+    "fallback": "Completion is read from obs.upgrades. A started research shows as the producer order (ability ids 216/1192/1189/1193/1190/...). Retries come from a 3 s research cooldown, and a Hive start is confirmed by type 101 or Lair order 1218."
+   }
+  ]
+ },
+ "changes": [
+  {
+   "id": "C1",
+   "area": "technology / economy",
+   "title": "Core research released from the build-mode gate",
+   "requirements": [
+    "Define CORE_RESEARCH = {66, 2, 59, 56, 60, 57}. In research_upgrades the build-mode surplus gate (cost + RESEARCH_SURPLUS minerals, no reservation) applies only to upgrades outside CORE_RESEARCH.",
+    "A core upgrade at an idle, unclaimed, ready producer that cannot be paid reserves its cost (parent reserve list 2, 59, 56, 135, 134, 60, 57). After reserving, its producer is held for the rest of the tick, so one Evo never reserves two upgrades.",
+    "No research reservation while under_attack(ctx): threat units at our bases, incoming >= INCOMING_SUPPLY, or ctx.pressure.",
+    "Research order, prerequisites (lair, +1 before +2, hive) and the 3 s retry cooldown are unchanged."
+   ],
+   "evidence": [
+    "E2",
+    "E3",
+    "E5"
+   ]
+  },
+  {
+   "id": "C2",
+   "area": "construction",
+   "title": "Second Evolution Chamber at 6:30",
+   "requirements": [
+    "structure_plan adds [EVOLUTIONCHAMBER, 2, reserve False, deferrable False] when the Pool is ready, Evo 1 is ready, and (drones_total >= 50 or t >= 390 s). Parent: 56 drones or 450 s, deferrable.",
+    "No second Evo before 6:30 below 50 drones."
+   ],
+   "evidence": [
+    "E3"
+   ]
+  },
+  {
+   "id": "C3",
+   "area": "technology / construction / queens",
+   "title": "Hive reserved when due; Lair kept free",
+   "requirements": [
+    "hive_due = t >= 600 s, Infestation Pit ready, Lair ready, and no Hive (any progress) or Lair order 1218.",
+    "structure_plan Hive entry = [HIVE, 1, reserve True, deferrable False] at Pit ready and t >= 600 s. In tech_construction an unaffordable Hive reserves 200/150, except under_attack, when it is skipped.",
+    "queen_halls: while hive_due, idle Lairs are excluded from Queen training unless no other idle hall exists and we have zero queens.",
+    "research_upgrades skips Pneumatized Carapace (62) while hive_due."
+   ],
+   "evidence": [
+    "E4",
+    "E5"
+   ]
+  }
+ ],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Missile/carapace +1 and Glial start 1.5-3 min after their producers are ready because build mode holds research.",
+   "evidence": [
+    "E2",
+    "E3",
+    "E5"
+   ],
+   "expected_win_impact": "medium: cheat-level games (6 of 24) are decided by long ranged trades, where +1 is ~10% damage",
+   "confidence": "medium: the gate mechanism is measured in all 24 traces; the effect on fight outcomes is untested live",
+   "reason": "This is the largest measured, fixable gap between us and the cheat AIs, and it needs no change to the working economy or army logic."
+  },
+  {
+   "id": "P2",
+   "problem": "The Hive starts 2-3.5 min after the Pit is ready because it does not reserve and the Lair is busy.",
+   "evidence": [
+    "E4",
+    "E5"
+   ],
+   "expected_win_impact": "medium: +3/+3 and lurker upgrades in the 14-25 min CheatInsane fights",
+   "confidence": "medium: mechanism shown in traces and fixtures",
+   "reason": "It is the same upgrade-parity problem in the late game, and the fix is local."
+  },
+  {
+   "id": "P3",
+   "problem": "Early supply blocks (22-51 s, 140-148 s) in all games.",
+   "evidence": [
+    "E6"
+   ],
+   "expected_win_impact": "low: ~4 drone-seconds",
+   "confidence": "high: arithmetic from 8-drone start income",
+   "reason": "Rejected: it is an artefact of the 8-worker start, and changing the working opening adds risk for no gain."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "P1 and P2 are the same upgrade-parity idea; P1 acts earlier and in every game that reaches 7:00. Both are local to research/tech/queen-hall selection. Parent behaviour that the evidence shows working is retained: the opening, economy, waves, posture, micro and the end-game hunt.",
+ "success_criteria": [
+  {
+   "metric": "completed_upgrades_at_600",
+   "direction": "increase",
+   "min_delta": 1.5
+  }
+ ],
+ "measurable_predictions": [
+  "Upgrade completions: Glial and missile +1 complete by 8:30 in at least 18 of 24 games. Parent: missile +1 done 10:43 in 07; first queued at median ~7:35.",
+  "completed_upgrades_at_600: paired mean rises by >= 1.5 (parent values 1-6, mean 3.3).",
+  "Hive: in every game that has a ready Pit before 11:00, a Lair order 1218 or a Hive appears by 11:00. Parent: 13:21 in 07 and 13:27 in 15.",
+  "Queens: no Queen is trained at the Lair between Pit ready and the Hive start.",
+  "Economy regression bound: ready_drones_at_600 paired mean falls by <= 3. supply_blocked_seconds_at_600 and larva_starved_seconds_at_600 stay within 3 s of the parent.",
+  "Outcome: all 24 games are won again. In the CheatInsane pairs, the army value killed/lost ratio rises or the game ends earlier."
+ ],
+ "falsification": [
+  "If upgrades finish earlier but a Medium..VeryHard pair is lost to a 6:00-9:00 attack with fewer units than the parent had, the research reservations cost too much army; revert C1 for +1 carapace first.",
+  "If completed_upgrades_at_600 does not rise by >= 1, the build-mode gate was not the limiting factor (gas or producer availability is).",
+  "If CheatInsane fights 9:00-15:00 do not trade better with +1/+1 at ~8:30, upgrade parity does not decide those games."
+ ],
+ "regression_risks": [
+  "About 350-500 minerals of reservations between 5:30 and 8:30 delay drones/army by 10-20 s. The hard floor and the incoming/threat checks stay ahead of research, because research reserves nothing under attack.",
+  "Gas spent on research cannot buy hydras/lurkers between 6:00 and 9:00. Expect 2-4 fewer hydras at 8:00.",
+  "The Hive reservation (200/150) after 10:00 may delay one remax wave by a few seconds.",
+  "Queens are not trained at the Lair while the Hive is due. When the Lair is the only idle hall and a queen exists, queen replacement waits for the Hive start."
+ ],
+ "boundaries": [
+  "Only OUTPUT files were written; no SC2 game was run. Live effects are predictions; offline checks replay recorded parent observations open-loop and probe mutated observations.",
+  "Opponent difficulty is not observable; every rule uses our own state, seen units and time.",
+  "No artificial code/state caps. No new state collection was added; the per-producer hold is a local dict for one tick.",
+  "Retained unchanged: opening B1-B17, larva allocation, drone schedule, gas, expansions, army composition, waves, posture, anti-feeding, lurker control, abilities, scouting and the end-game hunt."
+ ],
+ "feedback_response": [],
+ "parent_retention_summary": {
+  "build_order": "RETAINED B1-B17: natural at 1:16-1:19 in all games, never punished (E7). The early supply blocks were analysed and kept (E6, P3 rejected).",
+  "economy_and_expansion": "RETAINED larva order, drone schedule, floors, gas, expansions and queens. Economy reached 61-76 drones at 10:00 in most games (E7). Indirect change: research reservations in build mode (C1).",
+  "construction": "RETAINED except Evo 2 at 6:30 not deferrable (C2; E3) and the Hive reserved when due (C3; E4).",
+  "technology": "CHANGED research gating for core upgrades (C1; E3), Pneumatized Carapace waits for the Hive start (C3; E4). Path and IDs retained.",
+  "army_composition": "RETAINED. No failure was observed and all 24 games were won with roach/ravager/hydra/lurker/queens.",
+  "phases": "RETAINED transitions; mid/late objectives now name the upgrade timings (C1-C3).",
+  "scouting": "RETAINED. Routes and memory worked and every game ended with all enemy bases destroyed (E7).",
+  "micro": "RETAINED. Army leaves home and trades; first twelve units in the enemy half by 6:10-12:15 (E7).",
+  "abilities": "RETAINED; Hive morph timing changes (C3).",
+  "adaptation": "RETAINED; research/Hive reservations yield under attack (C1/C3)."
+ }
+}

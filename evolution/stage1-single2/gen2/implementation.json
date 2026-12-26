@@ -1,0 +1,53 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage1-single2-gen2",
+  "editing_parent_id": "initial",
+  "evidence": [
+    "Base code: evidence/policies/stage1-single2-gen1 (4W/4L/0TL vs parent 2W/4L/2TL on the same 8 seeds); parent UNIT_TYPES (41 IDs) fully retained, 6 added IDs kept.",
+    "Round-1 bug reproduced offline: the closed-loop simulator run with the stage1-1 policy stays at 12/12 from 0:31 with 441-1910 minerals banked (matches trace 04-stage1 0:22-2:20).",
+    "Round-1 trace audit: 41-72 ticks per stage1 game emitted no unit command while minerals minus in-flight build costs were negative (zero-cost commands failed can_pay).",
+    "Threat inference replayed on the stage1 observations: early_threat set at 2:24-2:25 in seeds 5, 6, 7 (late_enemy_natural / no_enemy_natural_at_scout) and never in seeds 1, 2, 3, 4, 8."
+  ],
+  "primary_hypothesis": "The retained stage1-1 macro/attack doctrine wins once the economy exists; the 12-cap supply bug, the floor-over-Drones and floor-over-Warren priority, gas banking and dropped zero-cost commands caused the four losses. Repairing them keeps the fast wins and holds the early Roach/Zergling/Baneling builds.",
+  "predicted_observable_change": "Supply blocked <= 20 s by 5:00 (was 143-189); natural ~1:05, Pool ~1:30, Extractor ~1:35, two Queens by 3:20; 32-40 Drones at 5:00 in macro games and >= 22 with an inferred threat; early_threat set by ~2:25 against late-natural/early-Warren builds with the Warren by ~2:30, 2 natural Spines and >= 6 Roaches by 5:00; no tick with all unit commands suppressed by the ledger; p95 tick < 10 ms and state < 60 KB.",
+  "possible_regressions": [
+    "Interleaved Drones under the threat floor may thin the 4:30-5:00 army; all larvae switch to army only once a base fight is being lost (home_emergency).",
+    "Critical reservations persist while a Pool/Warren/Spine cannot be placed (retries every 6-8 s) and can delay Queens/army.",
+    "Threat false positives (macro naturals after 2:05) add Spines and delay Lair; false negatives if the first Overlord dies early.",
+    "Lower gas staffing may slow Lair and upgrades when minerals are short.",
+    "The 36-worker launch guard can keep a starved army at home longer; maxed and 9:00 timing launches are unchanged.",
+    "Zero-cost commands now always pass, so command volume per tick rises; duplicate suppression is unchanged."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads, name stage1-single2-gen2, 47 UNIT_TYPES, 11 ACTIONS; AST undefined-name scan: none.",
+    "Closed-loop economic simulator on the real Acropolis start observation (synthetic, no combat), macro scenario to 10:00: Hatchery 1:03, Pool 1:30, Extractor 1:33, Queens 2:55/3:08, Warren 3:08, third Hatchery 5:26, Lair done 5:52; Drones 15@2:00, 25@4:00, 39@5:00, 48@7:00, 60@8:00; supply blocked 9.3 s total; no early_threat false positive.",
+    "Same simulator, roach_rush scenario (enemy Warren seen 2:30, no enemy natural, 9 Roach + 18 Zergling at 5:00): Warren 2:18, Spines 2:46/2:54 after the first Queen, Queens 3:07/3:39, at 5:00 7 Roach, 3 Queens, 2 Spines, 26 Drones; supply blocked 7.5 s by 5:00.",
+    "Same simulator with the stage1-1 policy: 12/12 from 0:31 until its natural finished, 118.6 s blocked by 2:30 (bug reproduced).",
+    "Behaviour assertions (11/11 pass): opener_supply_overlord_before_cap (cap 20 at 1:00, 7.5 s blocked); opener_order_hatch_pool_gas (1:03 < 1:30 <= 1:33); critical_warren_before_floor (Warren build emitted, 0 larva minerals spent); min_drone_interleave_under_floor (trains 104,110,104,110 with 22 < 26 Drones); home_emergency_stops_drones (only 110 trained, mode defend); gas_staffing_drops_with_bank (1 per Extractor at 700 gas/100 minerals); launch_needs_economy_unless_maxed (gather at 19 workers, attack when maxed); gather_contact_whole_army_fights_weaker_group (14/14 attack); gather_contact_falls_back_from_stronger_group (14/14 move); overseer_moves_onto_lurker (move to 4 from Lurker); state_pruned_after_deaths (no stale keys after killing half the Drones, max state 20 KB over 10:00).",
+    "Open-loop replay of all 16 recorded traces (8 parent, 8 stage1-1 observations) with adapter rules emulated (actor own, unit target own/visible, point on map, one intent per actor): 0 exceptions, 0 rejections; p95 0.9-7.3 ms, max 12.7 ms; final state 11-28 KB.",
+    "state_growth.py --match 00-initial (40:00): mean 3.0 ms, worst 12.5 ms, total state 10-41 KB without monotonic growth; --match 02-initial: mean 2.4 ms, worst 9.9 ms, 14-42 KB.",
+    "Not run: live SC2 games (not permitted in this call); combat outcomes are unverified."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "R0", "functions": ["initial_state", "observe_world", "plan_strategy", "army_actions"], "checks": ["loader validation", "open-loop replay of 16 traces", "parent UNIT_TYPES subset check"]},
+    {"change_id": "R1", "functions": ["supply_lead", "overlords_needed", "supply_actions", "reserve_critical"], "checks": ["opener_supply_overlord_before_cap", "simulator macro/roach_rush supply-blocked seconds"]},
+    {"change_id": "R2", "functions": ["drone_quota_open", "safety_production", "production_actions", "home_emergency", "plan_strategy"], "checks": ["min_drone_interleave_under_floor", "home_emergency_stops_drones", "simulator roach_rush Drones at 5:00"]},
+    {"change_id": "R3", "functions": ["can_pay", "reserve_critical", "release_critical", "critical_reservations", "critical_structure", "queen_production", "defense_structures", "ensure_local_static", "structure_started"], "checks": ["critical_warren_before_floor", "simulator Queen/Warren/Spine timings"]},
+    {"change_id": "R4", "functions": ["infer_enemy", "enemy_natural_start", "threat_spines_wanted", "warren_due", "plan_strategy"], "checks": ["threat inference replay on stage1 observations (seeds 5-7 only)", "simulator roach_rush army at 5:00", "simulator macro no false positive"]},
+    {"change_id": "R5", "functions": ["gas_staffing", "plan_strategy", "harvest_actions", "gas_targets"], "checks": ["gas_staffing_drops_with_bank", "simulator gas bank"]},
+    {"change_id": "R6", "functions": ["supply_lead"], "checks": ["simulator supply-blocked seconds to 10:00"]},
+    {"change_id": "R7", "functions": ["detection_points", "overseer_control", "army_actions"], "checks": ["overseer_moves_onto_lurker"]},
+    {"change_id": "R8", "functions": ["launch_ready"], "checks": ["launch_needs_economy_unless_maxed"]},
+    {"change_id": "R9", "functions": ["gather_contact", "army_actions"], "checks": ["gather_contact_whole_army_fights_weaker_group", "gather_contact_falls_back_from_stronger_group"]},
+    {"change_id": "R10", "functions": ["can_pay", "emit", "command", "cast"], "checks": ["overseer_moves_onto_lurker (failed before the fix with reservations above the bank)", "trace audit of dropped-command ticks"]},
+    {"change_id": "R11", "functions": ["pool_due", "tech_actions", "plan_strategy", "expansion_actions"], "checks": ["opener_order_hatch_pool_gas"]},
+    {"change_id": "R12", "functions": ["prune_state", "supply_lead", "remember_enemies"], "checks": ["state_pruned_after_deaths", "state_growth.py on 00- and 02-initial"]}
+  ],
+  "unresolved_limitations": [
+    "All verification is offline: the simulator has no combat and approximates mining/larva timing; trace replays are open-loop.",
+    "Thresholds (minimum Drone curve, threat floor, gas staffing, 36-worker launch guard, late-natural 2:05 cut) are calibration values from 8 seeds.",
+    "Observed start is 8 Drones at cap 12 (Hatchery appears to provide 4 supply); the policy relies only on observed supply fields."
+  ]
+}

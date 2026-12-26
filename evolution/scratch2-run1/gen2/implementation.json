@@ -1,0 +1,41 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run1-gen2",
+  "editing_parent_id": "scratch1-run2-gen8",
+  "evidence": [
+    "Parent (scratch1-b-zerg-8) won every game in which its first large fight (8:26-9:30) lost 0 drones; the macro-seed losses lost 17-42 drones there (scratch1 traces, plan.json evidence).",
+    "Seed 07 parent 536-545 s: the defending army chased 13 from the hall and fell from 24 to 7 units in 9 s while 15 drones kept mining under the enemy army.",
+    "Gas was off for 60-95 s at 5:10-6:40 in 18 of 24 parent games and deadlocked for 655-1465 s on seed 20; the parent's +1 Missile started only after 6:00 because evo #1 was deferrable and placed behind the Lair reservation.",
+    "All 24 parent games had a 28-29 s supply block from 0:22 to 0:51 (closed-loop opening sim reproduces 28.6 s).",
+    "Seeds 08/12/22: early ling/baneling pressure beat a Roach-Warren-first response; round-1 candidate scratch2-zerg-1 (hold/evacuation plus a drone cap and wave gating) went 6/24, so this candidate keeps the parent's economy and offense and takes only the defensive pieces."
+  ],
+  "primary_hypothesis": "Keeping the parent's macro and attack waves, while holding the first big push next to the hall and spines (hold stance) and moving drones off a base that is about to be overrun, turns the parent's macro-seed losses into wins without slowing the economy. Earlier +1/+1, a gas-float fix, a shorter opening supply block and lings-first against early lings add margin.",
+  "predicted_observable_change": "Trace diagnostics: the 2nd Overlord is ordered at about 0:19 (supply block at 0:30 is 8 s or less, parent 29 s); Evolution Chamber #1 starts around 4:15-4:30 with +1 Missile researching before 5:00 and +1 Carapace before 6:30; gas_off does not exceed 45 s in a stretch; in the first large defense, state.defense.stance is 'hold' with army units within about 10 of the hold point (4.5 from the hall toward the threat) until our power reaches 1.4x for 3 s; drones near an overrun hall move to other bases (evac entries) and drone losses in the first push fall well below the parent's 17-42; against early lings, 6 lings come before the Roach Warren; overseers survive longer. Attack waves remain as in the parent. Implementation map: C1-C7 below.",
+  "possible_regressions": [
+    "Hold stance yields map control and can let a siege-range enemy (lurkers, broodlords) shell the hold line; mitigated by the 1.4x/3 s engage rule and the hopeless/regroup branch, which is unchanged.",
+    "Evacuation moves drones for 20 s and loses mining time if it triggers on a raid the defenders could have beaten (threshold 1.5 enemy power and defenders below 1.2x).",
+    "Earlier evo spending (150 minerals at about 4:15 plus upgrades) delays the 3rd/4th base or drones by a few seconds.",
+    "Lings-first against early lings delays roaches by about 20-30 s against a ling-into-roach opening.",
+    "Opening change (drone 10 to overlord) costs one earlier drone and must not delay the pool or hatchery; the closed-loop sim shows equal drone count at 1:00 but has not been tested in a live game."
+  ],
+  "offline_checks": [
+    "Loader: code_policy.PolicyInstance.from_directory('output') loads candidate 'scratch2-run1-gen2' (189 functions, parent UNIT_TYPES retained); re-run after final edits.",
+    "_t_opening.py, 3/3 PASS: closed-loop opening simulation. Candidate orders the overlord at 19.3 s, 7.5 s supply block by 1:00 vs parent 28.6 s (live parent 28.9 s), 15 drones incl. eggs at 1:00 for both.",
+    "_t_behaviors.py, 21/21 PASS: C1 evo in the structure plan at 4:22 ahead of the Lair and a build intent issued (parent none); +1 Missile researched in build mode at 130 minerals (parent blocked). C6 gas off at start, still off at 30 s, resumes at 45 s, deadlock state resumes at once. C2 seed-07 8:56 replay gives hold stance, hold point 4.5 from anchor, no target outside the leash, 17 move-backs to the hold point; a small raid gives engage; reset when no threat; a strong army holds, then engages after about 3 s. C3 forward hall unsafe at 9:03, 16 drones sent to safe bases and none to the unsafe one, idle assignment avoids the unsafe base, evacuation expires after 21 s.",
+    "_t_early.py, 8/8 PASS: C4 6 lings trained before the Roach Warren against early lings (parent builds the warren first), warren follows after 6 lings; seed-12 154 s state pulls no far drones; synthetic 2 lings vs 16 main drones pulls 6 local drones that attack. C5 overseer at 90% near a hydra retreats to the rally; an exploring overseer avoids a remembered enemy base.",
+    "Open-loop replay of all 24 scratch1 and all 24 scratch2-zerg-1 recorded traces (_sweep.py): 0 exceptions, 0 duplicate per-unit intents, 0 dead or unknown actor/target tags; per-tick p95 0.9-6.1 ms, max 21.7 ms; state at most 31 KB at 2400 s. On seed 20, parent p95 was 5.95 ms (max 23.7) vs candidate 6.12 ms (max 21.7).",
+    "state_growth.py --policy output on 08-scratch1 (candidate 25-26 KB, same as parent; mean 1.7 ms) and 19-scratch2 (21 KB at the end): no growing key.",
+    "Not run: any live SC2 game (forbidden in this call). Open-loop replays cannot show the enemy reacting to our commands."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["structure_plan", "research_upgrades"], "checks": ["_t_behaviors C1: evo in plan at 4:22 ahead of the Lair, build intent issued, parent none", "_t_behaviors C1: +1 Missile research intent in build mode at 130 minerals, parent blocked"]},
+    {"change_id": "C2", "functions": ["defense_plan", "reset_defense_stance", "local_defense_power", "defense_stance", "hold_position", "hold_targets", "hold_fight", "army_strategy", "army_control", "lurker_goal", "lurker_control", "hold_line_spots"], "checks": ["_t_behaviors C2: seed-07 8:56 replay gives hold stance, hold 4.5 from anchor, no target outside the leash, units moved back", "_t_behaviors C2: small raid gives engage; strong army engages after about 3 s; stance resets with no threat", "_sweep: stance counts present in push games, no duplicate intents"]},
+    {"change_id": "C3", "functions": ["update_world", "update_evacuation", "evacuate_drones", "evacuation_destination", "base_economy", "assign_idle_drone", "transfer_workers", "manage_gas"], "checks": ["_t_behaviors C3: forward hall unsafe at 9:03, 16 drones sent to safe bases, none to the unsafe one", "_t_behaviors C3: idle assignment avoids the unsafe base; evacuation expires after 21 s", "state_growth: evac dict bounded"]},
+    {"change_id": "C4", "functions": ["update_pressure", "emergency_defense", "early_lings_first", "train_lings_to", "worker_defense"], "checks": ["_t_early C4: 6 lings before the Roach Warren against early lings, warren afterwards; parent builds the warren first", "_t_early C4: seed-12 154 s pulls no far drones; 2 lings vs 16 main drones pulls 6 local drones that attack"]},
+    {"change_id": "C5", "functions": ["overseer_control", "overseer_danger_sites", "unit_morphs"], "checks": ["_t_early C5: damaged overseer near a hydra retreats to the rally", "_t_early C5: exploring overseer skips a remembered enemy base"]},
+    {"change_id": "C6", "functions": ["update_gas_float", "initial_state"], "checks": ["_t_behaviors C6: still off at 30 s, resumes at 45 s; deadlock state resumes at once"]},
+    {"change_id": "C7", "functions": ["opening_act", "initial_state"], "checks": ["_t_opening C7: overlord at 19.3 s, supply block 7.5 s vs 28.6 s, drones at 1:00 equal to the parent"]}
+  ]
+}

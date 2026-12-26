@@ -1,0 +1,61 @@
+{
+  "agent_name": "critic_agent",
+  "task": "review",
+  "revision": 1,
+  "candidate_id": "stage1-multi-gen1",
+  "editing_parent_id": "initial",
+  "reviewed_policy_sha256": "aa7253b92c64aecffb0ebe33cfca0ddfc57ecf0668a80e8277e89b5cecbace3c",
+  "reviewed_root_sha256": "76361b62da72ba77ecade4d4e0ade442e9bfb8bb654b9899a546c09adc6bf089",
+  "reviewed_plan_sha256": "91e33cc0097d7e34d9a53ba6e0a96a252531dca1c3fc08816a873813a3ecba28",
+  "review_gate": "high_only",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "plan_alignment_note": "The repair implements the plan's phase transitions (late_game -> end_game on dominance, on 25:00 with >=150 army supply, or on real depletion), AD1/AD2 escalation after a medium clear, and the end_game home-recall fallback. One deviation is conservative and disclosed: on a losing home defense every squad is recalled, while the plan says the nearest squad (plan.json:102). This meets the CR-4 repair requirement and is not a defect. CR-3 (planner-owned) is unchanged: AD2 still clears medium at 4:30.",
+  "checks": [
+    {"id": "K1", "name": "identity_and_loader", "result": "pass", "detail": "candidate/policy.py sha256 aa7253b9... matches static_validation. root.json sha256 76361b62... is unchanged from the prior review. Name stage1-multi-gen1 matches request.json. PolicyInstance.from_directory loaded the candidate in every replay below."},
+    {"id": "K2", "name": "recorded_replays_all_8_matches", "result": "pass", "detail": "Critic probe fed recorded parent observations through the candidate, so its intents were not executed. Results: 0 exceptions; p95 tick 4.2-20.2 ms, max 58.4 ms; final state 36-108 KB. end_game: seeds 1, 2, 4, 5, 6 and 7 never enter it. Seed 3 enters at 1522.5 s by dominance; seed 8 at 1130.0 s by dominance. The prior draft entered at 616-922 s from 'depleted' on seeds 1/2/4/5. This reproduces Coding's evidence."},
+    {"id": "K3", "name": "state_growth_long_match", "result": "pass", "detail": "python -B state_growth.py --match seed-700400003 --policy candidate (6652 ticks, includes end_game squads): total 48 -> 142 (peak ~13 min) -> 92 KB at 40 min while own_units rises 43 -> 299. mean 9.1 ms, worst 23.1 ms. No key keeps rising. The new squad_recalled is pruned by prune_tag_collections (policy.py:747) and cleared when the defense ends (policy.py:3180-3181). The endgame record is fixed-size."},
+    {"id": "K4", "name": "cr1_depletion_and_phase_latch", "result": "pass", "detail": "economic_depletion (policy.py:2545-2570) uses owned-townhall patch minerals and resource_capable, with no safe flag. It needs >=500 s, low minerals or <=1 rich base, no resource base in flight, no our-half replacement site (any site after 20:00), and 60 s persistence. enter_or_leave_end_game (policy.py:2587-2615) latches only dominance/time_and_supply; a depletion end_game returns to late_game after 30 s of recovery, and manage_squads then dissolves hunter/end_game_flank squads (policy.py:3618-3620). end_game_sweep_ready (policy.py:3308-3316) requires end_game, >=60 army supply, no home threat, no defend mode and value >= estimate. hunter_lings_due excludes home threat (policy.py:2322-2326)."},
+    {"id": "K5", "name": "cr2_medium_clear_and_late_escalation", "result": "pass", "detail": "clear_medium_threat sets level 'macro', not terminal (policy.py:1012-1017). update_threat_level keeps evaluating AD1 facts at macro before 390 s (policy.py:982-988). Critic reproduction on seed-700400007 with enemy Roach (110) and Roach Warren (97) removed before 240 s: medium 165 s -> macro 270 s -> high 283.2 s (six_army_units_left_enemy_base; visible_far_army 6 -> 18-26). worker_target 32 -> 25 -> 16. roach_floor returns 10/12 at high (policy.py:1037-1041). Unfiltered seeds 6/7 still go high at 218.9/203.6 s on enemy_roach_by_3_55. Seed 5 goes high at 226.8 s on six_army_units_left_enemy_base, before its ~5:00 Zergling/Baneling pressure."},
+    {"id": "K6", "name": "cr4_squad_recall_under_home_threat", "result": "pass", "detail": "Across all 8 replays: 0 ticks with a squad while home_threat.active and (ratio <1.2 or mode defend). Squads coexisted with an allowed home threat (ratio >=1.2, army attacking) on seed 1 (62 ticks), seed 3 (246) and seed 8 (208). Critic perturbation: seed 8 at 1240 s, flank squad of 21, 32 synthetic enemy Roaches 6-11 tiles from the main for 60 ticks. Tick 1: home ratio 0.66; the squad is dissolved with last_squad_end.reason=home_defense_recall; all 21 units get role 'home' and enter squad_recalled. The recalled units then receive attack/move intents whose points average 4.1 tiles from the main townhall. No squad re-forms during the threat (policy.py:3623-3624). Main army mode switched to defend by 1261 s. The synthetic Roaches are static and do not fight, so combat outcome is not tested."},
+    {"id": "K7", "name": "offense_path_unchanged", "result": "pass", "detail": "launch_readiness (policy.py:3277-3305) still has information-free triggers: max_timing, dominance and stalled_home. Replays launch at 443.9-730.4 s (dominance, max_timing, threat_clear_counter) toward buildings, the enemy natural or sites. No end_game_sweep launch below 60 supply occurred. Pre-game code-path evidence only: actually leaving home, reaching enemy structures and damaging them must be verified in the next postmortem."},
+    {"id": "K8", "name": "api_usage", "result": "pass", "detail": "No new unit, ability or upgrade IDs (static_validation new_integer_literals []). Every emitted intent passed code_policy.validate_intent during the replays, because the loader validates each intent (code_policy.py:286-288)."}
+  ],
+  "issues": [
+    {
+      "id": "CR-3",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "planner/plan.json:136 (AD2 clear at 4:30), :49 (BO12), :50 (BO13)",
+      "explanation": "Retained, unchanged. The medium branch still clears at a fixed 4:30, while the observed all-ins arrived about 4:58 (seeds 6, 7) and the Zergling/Baneling pressure about 5:00 (seed 5). After the CR-2 fix, the bot re-escalates to high when it sees >=6 enemy army units outside the enemy base, or >=4 near our natural, before 6:00. In the seed-7 Roach-hidden replay that happened 13 s after the clear. The remaining risk is the 270-283 s window, plus games where the moving army is not seen; Drone priority resumes in that window. This is an untested strategic risk, not a code defect.",
+      "evidence": [
+        "postmortem F1/F3 timelines: contact 4:57-4:58, natural lost 5:21-5:37.",
+        "Critic replay seed-700400007 with Roaches hidden before 240 s: macro at 270.0 s (worker_target 32), high at 283.2 s (worker_target 25 -> 16)."
+      ],
+      "repair_requirement": "Optional, Planner: hold medium until about 5:30, or until the enemy-natural watch or route Zerglings confirm no army moved out, before resuming Drones and Lair. Validate in late-natural games: Drone count at 6:00 and survival past 8:00."
+    }
+  ],
+  "resolved_issues": [
+    {"id": "CR-1", "evidence": "economic_depletion (policy.py:2545-2570) no longer uses the safe flag. It requires 60 s persistence and no replacement site. enter_or_leave_end_game (policy.py:2587-2615) lets a depletion end_game exit after 30 s of recovery. end_game_sweep_ready needs >=60 supply, no home threat, no defend mode and value >= estimate (policy.py:3308-3316). Hunter production and squad formation are blocked under home threat (policy.py:2322-2326, 3623-3624). Critic replay of all 8 matches: seeds 1/2/4/5 never enter end_game (prior draft: 873.9/921.8/753.6/616.1 s from 'depleted'); seeds 3 and 8 enter only by dominance (1522.5 s, 1130.0 s)."},
+    {"id": "CR-2", "evidence": "clear_medium_threat now sets 'macro' (policy.py:1012-1017), and AD1 facts are still evaluated before 390 s (policy.py:982-988). Critic reproduction on seed-700400007 with Roaches and Roach Warren hidden before 240 s: macro at 270.0 s, high at 283.2 s from six_army_units_left_enemy_base, worker_target <=25 afterwards and Roach floor 10-12 at high. This meets the stated verification (high by about 285 s, worker_target <=26)."},
+    {"id": "CR-4", "evidence": "home_defense_needs_squads (policy.py:3582-3586) and manage_squads (policy.py:3606-3624) dissolve every squad into home guards when home_threat.active and (ratio <1.2 or mode defend), and form none while home_threat is active. Critic replay of all 8 matches: 0 violating ticks. Critic perturbation on seed 8 at 1240 s: flank 21 dissolved on tick 1 (ratio 0.66, reason home_defense_recall), all 21 units became home role, and recalled units received attack/move intents averaging 4.1 tiles from the main."}
+  ],
+  "historical_notes": [
+    {"label": "postmortem F1/F3 (R1)", "note": "Threat branch works on unfiltered seeds 6/7 (high 218.9/203.6 s) and on a missed Roach sighting (seed 7 filtered, high 283.2 s). Residual timing risk kept as CR-3."},
+    {"label": "postmortem F2 (R2)", "note": "The home leash now also covers recalled squad members (role 'home'). Not an open issue."},
+    {"label": "postmortem F5/F7/F6 (R3/R4)", "note": "Expansion code is unchanged by this repair. Execution is unverified offline, because replays do not move our builders."},
+    {"label": "postmortem F10 (R5)", "note": "State flat on seed 3 (K3). Coding reports the same for seeds 5 and 1."},
+    {"label": "postmortem F4/F6/F11 (R6/R7)", "note": "Launch and retreat hysteresis unchanged. Its effect on real attacks (leaving home, reaching and damaging enemy structures) must be measured in the next postmortem."},
+    {"label": "postmortem F12 (R8)", "note": "Ultralisk/Hive transition unchanged."},
+    {"label": "replay artifact", "note": "Every recorded replay shows no_scouting_information_by_2_45 at 165 s, because parent observations lack our Overlord at the watch point. This says nothing about live scouting; check it in the next postmortem."}
+  ],
+  "prior_issue_resolution": [
+    {"id": "CR-1", "status": "resolved"},
+    {"id": "CR-2", "status": "resolved"},
+    {"id": "CR-3", "status": "retained_open_nonblocking_low"},
+    {"id": "CR-4", "status": "resolved"}
+  ],
+  "claims_scope": "Pre-game review. No new game performance is claimed. Replays feed recorded parent observations and the candidate's intents are not executed. Perturbations use synthetic static enemies."
+}

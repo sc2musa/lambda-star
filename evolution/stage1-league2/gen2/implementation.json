@@ -1,0 +1,55 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage1-league2-gen2",
+  "editing_parent_id": "stage1-league2-gen1",
+  "evidence": [
+    "Parent vs builtin Zerg Harder: 7 wins, 1 loss (06-stage1, natural lost at 5:32 to the AI roach/ling timing). League: 4-4 (score_rate 0.50, exactly the gate). All 4 league losses were early ling floods (Pool 1:07-1:09, first fight 3:11-3:17 in our main mineral line).",
+    "lg00-rush-script-p1 trace: 0 Zerglings, 1 Queen, 6 larvae and 35 minerals when 7 enemy lings appeared at 183 s; drones 16 -> 2 by 241 s. Parent defend_worker_rush skipped raids with more than 6 lings.",
+    "05-stage1 and lg01-larva-production-p2 traces: Roaches waiting 7 cells ahead of the natural were caught in the open, and defense_plan retreated to the main below 0.8 x and gave up the natural. 06-stage1: the planned natural Spine started only at 6:15 because army production spent first.",
+    "feedback metrics: vespene_at_300 201-234 in all 8 computer games with minerals near 0."
+  ],
+  "primary_hypothesis": "The parent loses only when its first five minutes collapse. Safety Zerglings, early-aggression scouting, Zerglings before the Warren while rushed, a scaled drone pull, a creep-side defensive posture, a funded natural Spine and early gas-to-mineral rebalancing keep drones and the natural alive against 12-pool floods and the AI's 4:10-5:00 timing. The parent's macro, attack and hunting doctrine, which wins once it survives, is unchanged.",
+  "predicted_observable_change": "6 Zerglings within about 30 s of Pool completion in every game. First Overlord at the enemy-natural watch post by about 2:30. Drones with role 'defend' attacking 7-16 raiding lings, released to gather when the raid clears. Natural Spine started by about 3:40 against the AI. gas_cap 1 while gas floats before 8:00 (vespene_at_300 below the parent's 201-234). Home fights within about 6 of the natural Hatchery with Queens. League score above 0.50 and the computer win rate kept.",
+  "possible_regressions": [
+    "150 minerals of lings at 2:20 slightly delay drones and the Warren against macro opponents (watch ready_drones_at_300; parent 18-24).",
+    "The approach hold could keep the army home when strong enemy forces pass within 34 of a townhall in gather mode. It does not affect attack mode or the attack trigger.",
+    "Drone pulls can lose drones to ling reinforcements; bounded by the HP<35% and >15-from-home release rules and the evacuation alternative.",
+    "The flood flag fired in 5 of 8 recorded computer games (12+ lings seen), so those games would build up to 3 natural Spines before 12:00 and add 2 Queens; this costs minerals the parent spent on drones/army.",
+    "The first Overlord can be shot at the enemy natural; it retreats at 75% HP or when anti-air is within 9."
+  ],
+  "offline_checks": [
+    "Loader: input/code_policy.py PolicyInstance.from_directory(output) loads policy.py + root.json (name stage1-league2-gen2, 41 UNIT_TYPES retained), with every emitted intent validated by validate_intent during all runs below.",
+    "Full-trace replay of all 48 evidence traces in index.json (32 matches, both player slots for league/self-play): 0 exceptions; mean tick 0.6-2.9 ms, worst 7.9 ms; final state 6.8-21.9 KB, including 40:00 games.",
+    "state_growth.py --match 01-stage1-league2-gen1 and 05-stage1: state total stays 14-24 KB; last_cmd tracks live units (9-11 KB late) and no key grows with elapsed time while own_units levels off. lg01-rush-script-p1: up to 14 KB.",
+    "T1 (lg00-rush-script-p1 at 160 s, 3 larvae, 300 minerals): 3 Zergling trains emitted before the Queen; next tick with eggs carrying ability 1343: no further Zergling trains (target 6 reached).",
+    "T9 (first tick): the lowest-tag Overlord gets post '2' and a move exactly 9.0 from the enemy natural candidate nearest the enemy start.",
+    "T7: one site seen empty -> one_base stays -999; both candidate sites seen empty at 165 s -> one_base set; an enemy Hatchery seen at the site -> cleared to -999. Replay of the 8 computer traces: one_base never fires. Before this fix, a single-site version fired falsely at 220-231 s in all 8.",
+    "T11/T12 (190 s, rush flag set, Warren not ready, 600 minerals, extra larvae): 7 Zergling trains and 0 Drone trains (drone pause while home defense < 1.2 x remembered enemy).",
+    "T2 (200 s, 7 lings in the main): 15 drones pulled with role 'defend' (failed first: drones that already held an identical attack order got no role; fixed in pull_drones_against_raid); next tick with accepted attack orders: 0 re-commands; raid gone: 0 defenders left, 15 gather intents.",
+    "T10: a dead defender's tag is removed from state['roles'] on the next tick.",
+    "T3 (22 lings in the main, safe natural): 0 drone pulls; 16 drones given gather orders to natural patches (evacuation).",
+    "T4 (05-stage1 286 s plus 9 enemy Roaches 24 from the natural): mode gather, approach_hold True, 4 Roach moves within 4 of the natural; unmodified 280 s observation: no hold.",
+    "T5 (05-stage1 292 s): defense point 2.5 from the natural (not the main) with engage False; the same threat moved inside the natural: mode defend with engage True.",
+    "T8 (06-stage1 262 s, 120 minerals, 6 lings present): 1 Spine build intent at the natural and no Roach/Drone/ling trains (failed first because safety lings outrank the Spine by design; the fixture now satisfies the ling target).",
+    "T6 early_gas_cap sequence for gas 120,180,150,110,90,300,300: caps [3,1,1,1,3,3,3]; drones<=14 with 120 gas: cap 0.",
+    "T13 army_shares with a recent flood flag and no Den: {'110': 0.9, '688': 0.1}."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C01", "functions": ["safety_ling_target", "safety_ling_production", "macro_actions", "ling_scouts"], "checks": ["T1 safety lings trained at pool completion", "T1 lings ordered before queen", "T1 no extra lings once 6 are pending", "T11 rush before Warren -> Zerglings from larvae"]},
+    {"change_id": "C02", "functions": ["overlord_actions", "overlord_post", "analyze_map", "update_flags", "update_ling_flood", "update_one_base", "enemy_lings_remembered"], "checks": ["T9 first overlord assigned enemy-natural post", "T7 one site seen empty is not enough for one-base", "T7 one-base flag set, then cleared by a seen natural", "replay of 8 computer traces: no one_base flag; league traces: rush flag 178-181 s"]},
+    {"change_id": "C03", "functions": ["early_aggression", "army_floor", "preferred_army_unit", "rush_drone_pause", "larva_production", "queen_target", "remembered_enemy_ground", "home_defense_strength"], "checks": ["T11 rush before Warren -> Zerglings from larvae", "T12 drone pause while outmatched"]},
+    {"change_id": "C04", "functions": ["defend_worker_rush", "release_defending_drones", "pull_drones_against_raid", "raid_units_near", "raid_strength_of", "refuge_exists"], "checks": ["T2 drone pull with >6 lings in the main", "T2 engaged defenders are not re-commanded", "T2 defenders released to mining when the raid is gone", "T3 22-ling raid with refuge -> evacuate instead of pull", "T10 dead defender tag pruned from roles"]},
+    {"change_id": "C05", "functions": ["rally_point", "defensive_posture", "approach_hold_point", "assess_home_threat", "defense_plan", "queen_actions", "army_actions"], "checks": ["T4 approaching stronger force -> army holds beside the natural", "T4 small approaching force does not trigger a hold", "T5 stronger threat approaching natural -> hold at natural (not main)", "T5 threat inside the natural with >=0.45x -> engage"]},
+    {"change_id": "C06", "functions": ["planned_natural_spine_count", "planned_natural_spines", "static_defense", "macro_actions"], "checks": ["T8 natural spine gets the 120 minerals before larvae"]},
+    {"change_id": "C07", "functions": ["early_gas_cap", "gas_workers_per_extractor", "staff_extractors"], "checks": ["T6 gas cap hysteresis 3->1 at 175, holds to 100, resets below 100; 0 with <=14 drones"]},
+    {"change_id": "C08", "functions": ["army_shares", "ling_flood", "queen_target"], "checks": ["T13 ling-flood shares without Den"]},
+    {"change_id": "C09", "functions": ["initial_state", "prune_state", "observe_world"], "checks": ["state_growth.py on 01-stage1, 05-stage1 and lg01-rush-script-p1", "full replay of 48 traces: final state 6.8-21.9 KB, 0 exceptions", "T10 dead defender tag pruned from roles"]}
+  ],
+  "unresolved_limitations": [
+    "All checks are offline: recorded observations replayed through the tree (our own commands are not executed) plus fixtures mutated from real observations. No live SC2 game was run, so combat outcomes (whether 15 pulled drones plus 6 lings and Queens hold a 12-pool, or whether the creep-side posture wins the AI timing) are predictions, not results.",
+    "Calibration values are untested in games: safety ling count, drone strength 0.3, approach radius 34 and 0.7 x ratio, the 0.45/0.8 x defense thresholds, and gas thresholds 175/100.",
+    "Banelings are deliberately not added (plan T04); if ling floods still win, this is the next lever."
+  ]
+}

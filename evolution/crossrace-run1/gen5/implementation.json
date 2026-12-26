@@ -1,0 +1,41 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "crossrace-run1-gen5",
+ "editing_parent_id": "crossrace-run1-gen3",
+ "evidence": [
+  "Parent gen3: Zerg 4/4, Protoss 6/8, Terran 2/8 + 2 time limits; sibling gen4 (launch discipline, siege abort, Templar prep) tied 18/20 pairs.",
+  "Game 02 observations 700-790 s: units reached the sieged Terran army at the third in groups of 1-8 and died (fight L70: 12350 lost vs 2675); same pattern in 12 (L73), 05 (L84/L88), Protoss 01/06 (7:36-10:17). Parent regroup only from 840 s and never at the natural.",
+  "Terran late game: Hive done 12:09-13:01 but no Hive unit; maxed army value 6-8k vs the AI's 10-13k (07, 10, 05 timelines)."
+ ],
+ "primary_hypothesis": "Regrouping outnumbered Terran/Protoss home defences (natural included, from 6:00, entry ratio 0.6) before engaging stops the piecemeal losses that decide 4-5 non-wins, and an Ultralisk frontline with Chitinous Plating closes the Terran maxed-army value gap; Zerg play is unchanged.",
+ "predicted_observable_change": "T/P games: policy_state regroup_hub set in defend mode before 14:00 when the largest own group is < 0.6 of the threat (offline replay: 01 7:49, 06 7:51, 05 9:05, 02 11:50, 12 12:55; not in won 08/11/13/18), counts.regroups/regroup_releases > 0, fewer units lost in groups of 1-8 at the third/natural. Terran games reaching the Hive: build intent for unit_type 93 within ~60 s of Hive completion (offline 10: 12:23), research upgrade_id 4 then 88 at the Cavern, train unit_type 109 up to 30% of army supply, Ultralisk attack intents on sieged Tanks (counts.ultra_dives). Zerg games: identical intents to the parent.",
+ "possible_regressions": [
+  "G1 may give up a base the parent would have held; 03 and 16 (Protoss wins) now regroup at 9:18/9:34 in fights the parent eventually won.",
+  "A natural regroup rallies in front of the main; an AI push up the ramp is fought in the main. Patience release after 45 s bounds the wait.",
+  "U1 Ultralisks are countered by Marauders/Tanks and cost 200 gas each; larvae can wait for gas when minerals are 100-700.",
+  "Cavern + upgrades (450/500) around 12:30-14:00 coincide with the AI's second wave in some Terran games."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output): loads; name crossrace-run1-gen5; 43 UNIT_TYPES (93 added); code_sha256 a1518e0a8d5237c3..., root_sha256 763c2da2fa026cee...",
+  "Open-loop replay of all 20 parent traces (policy-player-1 observations) through parent and candidate, intents compared tick by tick: no exception; 0 invalid actor/target/point references; Zerg 04/09/14/19 0 differing ticks (04/14 re-run after the final edit); Protoss 08/11/13/18 0 differing ticks; Protoss 01/06 first difference 469.3/470.7 s (G1 regroup entry, after the final time gate), 03 557.5 s, 16 573.9 s; Terran first differences 545-797 s (G1 regroup or Cavern request after the Hive; 02 re-run after the final edit: 710.0 s). Candidate p95 2.3-8.3 ms, max <= 17.7 ms.",
+  "Regroup scan (_regroups replay): entries 01 469/519 s, 06 471 s, 02 710 s, 12 775 s, 05 545 s; none in 08/11/13/18; parent had none before 840 s.",
+  "Fixtures (23/23 PASS): U1a Cavern build intent (unit_type 93, placement near) at 743 s in Terran game 10 after Hive; U1b with an injected ready Cavern and bank: research upgrade 4 from the Cavern, 88 not before 4, Ultralisk train intents, none with 10 Ultralisks counted (ULTRA_MAX); U1c injected Ultralisk next to a visible sieged Tank (type 32, 5 away) emits a unit-target attack on the Tank, one without a Tank attack-moves to a point; U1d no Cavern vs Protoss with a Hive (03, 0-900 s), ultras_wanted false in an emergency without 200 gas, true with gas, false in 'air' composition; G1a game 02 regroup active after 710 s (107 ticks) with 149 point orders to the rally vs 10 to the threat point, and patience lowers the exit ratio to 0.8 after 45 s; G1b regroup_from 360 (T/P) / 840 (Z, unknown), entry ratio 0.6/0.8, natural not core vs Terran after 6:00 but core before 6:00 and vs Zerg, main always core, brace anchor = main for a natural threat.",
+  "input/state_growth.py --match 07-crossrace-run1-gen3 --policy output (40-minute game, 6721 ticks): mean 2.9 ms, worst 14.6 ms, total state 1-38 KB following own unit count; no key grows with elapsed time. New state: one scalar regroup_since (cleared on release/defence end) and two integer counters.",
+  "Final state size on every replayed trace within +118 bytes of the parent's."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "G1",
+   "functions": ["regroup_from", "regroup_enter_ratio", "threat_at_natural", "defence_core", "brace_anchor", "update_regroup", "plan_defense", "enter_mode", "initial_state"],
+   "checks": ["fixture G1a (game 02 rally orders and patience)", "fixture G1b (race/time gates, core and anchor)", "regroup scan on 15 T/P traces", "parent/candidate intent diff on 20 traces (Zerg identical)", "state_growth 07"]},
+  {"change_id": "U1",
+   "functions": ["versus_terran", "ultra_cavern_due", "ultras_wanted", "structure_plan", "choose_army_unit", "compute_army_need", "fight_unit", "ultra_fight", "research_ready", "manage_research"],
+   "checks": ["fixture U1a (Cavern request after Hive, Terran 10)", "fixture U1b (Chitinous, Anabolic order, Ultralisk training, ULTRA_MAX)", "fixture U1c (Tank dive / attack-move)", "fixture U1d (Protoss gate, emergency gas gate, air gate)", "intent diff: Terran first differences only after Hive or G1"]}
+ ],
+ "unresolved_limitations": [
+  "All checks are offline and open-loop: recorded observations do not react to the candidate's commands, so fight outcomes, Ultralisk effectiveness and regroup trades are unmeasured until games run.",
+  "Research ability ids 265/263 are used only for duplicate-order detection; the research intent itself uses UpgradeId 4/88 through Unit.research.",
+  "Rally geometry has no pathing query (capability gap); the rally is next to our own townhall."
+ ]
+}

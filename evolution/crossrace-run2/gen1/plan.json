@@ -1,0 +1,580 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "crossrace-run2-gen1",
+  "editing_parent_id": "stage3-run1-gen4",
+  "evidence": [
+    "DIGEST.md: parent stage3-run1-gen4 won 6/20 CheatInsane games: Zerg 3/4 (seeds 10,15,20 won; 05 lost), Terran 2/8 (06,08 won), Protoss 1/8 (19 won). The parent was evolved against Zerg only; 16 of 20 comparison games are Terran/Protoss.",
+    "Policy-state trace (opening_branch, flags.aggression_at): in seeds 01,04,09,11,12,16,18 aggression_at=150.36 s and the branch became 'rush' at 155 s although no enemy unit had been seen in 01,11,12,18 (first enemy sighting 227-230 s). update_flags sets late_natural when our overlord stands at the enemy natural at 150-210 s without seeing a Zerg Hatchery (TOWNS=[86,100,101]); Terran/Protoss naturals are never Zerg Hatcheries. Seed 02 entered rush at 203 s from early Adepts. Terran/Protoss games in the rush branch: 0 of 8 won; in the greedy branch: 3 of 8 won.",
+    "replay_report fights, all 16 Terran/Protoss games: the first real engagement was never before 7:05 (02: 7:05, 07: 7:26, 12: 8:13, 18: 8:19, 08: 8:51, 09: 8:59, 16: 9:05, 06: 9:16, 01: 9:20, 13: 9:26, 17: 9:25, 11: 9:28, 14: 9:32, 04: 10:08, 19: 9:55); the only earlier loss was Banshee harass in 03 (Queen 5:11, Hatchery 5:31, 19 Drones 5:55-7:38, P2 lost 0).",
+    "Production intents per minute (spend_probe on traces 07, 09, 19): Roaches were trained from minute 3 (07: 4+6+4 Roaches in minutes 3-5 with 4,4,8 Drones; 09 rush: 8 Roaches in minute 3). Timeline: Drones at 4:00 were 20-24 in every Terran/Protoss game against 24-36 for the AI; at 6:00 30-40 vs 35-53. The Roaches idled until the 7:05-10:08 wave.",
+    "Losses are decided by the first big defence: 07 at 7:00 had 40 workers / 2250 army value vs 47 / 4475 and lost 4875 vs 1375 at 7:26; 02 lost 5650 vs 2450 at 7:05; 18 lost 6875 vs 2375 at 8:19; 12 lost 8450 vs 6400 at 8:13; 16 lost 9925 vs 5525 at 9:05. Wins (06, 19) had 40-48 workers at 6:00 and 64 at 8:00-9:00 and crushed the wave (19: lost 1625, killed 10275).",
+    "Parent unit tables cover Zerg only: weight() gives every unseen Terran/Protoss type 2.0 (Marine = Roach = Archon = Thor = Battlecruiser), attacks_ground() is True for every non-Zerg type (Observer, Medivac, Viking fighter), attacks_air() is False for every non-Zerg type (Marine, Stalker, Viking, Phoenix). Overlords therefore never flee Marines/Stalkers, and enemy estimates are wrong in both directions.",
+    "force_ratio uses min(own/enemy, own_air/enemy_air): retreat_probe on seed 06 shows attacks retreating with 40 units (weight 90) against 1 Liberator + 3 ground units (935 s), 51 units (weight 115) against 1 Liberator (975 s) and 46 units against 3 Liberators (1040 s); own anti-air weight was 0, so the ratio was 0. Seed 06 had 8 retreats in 10 attacks, seed 08 10 in 16, all 'unfavorable_local_force'.",
+    "Seed 03 (Terran): Starport 2:45, Banshee 4:26, cloak 4:59; the parent builds Spores only after a Mutalisk (108) is seen and its air flag only knows Zerg air types, so no Spore, Overseer or Hydralisk answered; Dark Templar appeared in seed 12 at 4:34.",
+    "Army modes: Terran/Protoss losses had 0-2 attacks per game (01,02,03,05,07,12,16,18: 0 attacks). The defend->attack counterattack is checked only on the tick a defence ends (enemy_mem < 0.4 own); gather launches are blocked until 11:30 (FULL_LAUNCH_AT) except at 180 supply.",
+    "Diagnostics are healthy and retained: policy_tick_ms_p95 1.2-5.2 ms, max 1.9-24 ms, final state 8-27 KB, rejected_intents 0 in all 20 games."
+  ],
+  "hypothesis": "Against Terran and Protoss CheatInsane the parent loses because it plays its anti-Zerg script: a falsely inferred rush (or early-Adept panic) and the early Roach floor spend minutes 3-5 on idle Roaches, so it meets the 7:05-10:00 wave with ~35-50 Drones and half the AI's army; its Zerg-only unit tables then mis-rate the enemy, retreat dominant armies from single Liberators, and ignore Banshee/Dark Templar harass. A race-aware plan that drones to ~60-66 on three bases by ~6:00 under Queen cover, converts larvae to a Roach/Ravager/Hydra/Lurker army from 5:30, holds the wave on creep with Queens, then counterattacks while the AI rebuilds, will win more Terran/Protoss games while the Zerg game stays the parent's.",
+  "strategy": {
+    "win_condition": "Out-economy the CheatInsane AI early (three Hatcheries, ~66 Drones by ~6:00 vs Terran/Protoss), crush its first big wave (expected 7:05-10:00) on our own creep with a Roach/Ravager/Hydralisk/Lurker army plus Queens, then counterattack within the window after the defence and keep attacking enemy bases with a supply-heavy army (maxed launches, stale-force launches, base hunting) until every structure is destroyed. Against Zerg the parent's mirror/rush/greedy plan is retained.",
+    "build_order": [
+      {
+        "id": "B1",
+        "trigger": "Game start (12 supply, 1 Hatchery, 3 larvae).",
+        "action": "Train Drones from every larva up to 13 supply; one Overlord at 13 supply (supply_margin 4 at cap 14).",
+        "prerequisites": [],
+        "completion": "13-14 Drones counted (units+eggs) and one Overlord egg.",
+        "recovery": "If minerals are short the larva waits; the Overlord request is protected and retried each tick."
+      },
+      {
+        "id": "B2",
+        "trigger": ">=14 Drones counted and fewer than 2 townhalls (typically ~1:05).",
+        "action": "Send the nearest mining Drone to the natural (map.expansions nearest the start) and build a Hatchery with placement exact; reserve 300 minerals while it walks.",
+        "prerequisites": [
+          "B1"
+        ],
+        "completion": "A Hatchery with build_progress<1 appears within 5 of the site (reconcile_builds clears the record).",
+        "recovery": "Worker death or no order after 1.6 s -> retry after 2 s backoff (30 s after 3 failures, site blocked 60 s every 3 failures, next-best site)."
+      },
+      {
+        "id": "B3",
+        "trigger": "2 townhalls placed and >=15 Drones, or 1:45 (or enemy Zerglings within 60 of our start).",
+        "action": "Spawning Pool near the main (tech_placement behind the mineral line), then one Extractor at the main geyser; 3 Drones per Extractor.",
+        "prerequisites": [
+          "B2"
+        ],
+        "completion": "Pool and Extractor appear as own structures (build_progress<1).",
+        "recovery": "Placement failure -> next lateral offset (LATERALS); missing builder -> retried next tick."
+      },
+      {
+        "id": "B4",
+        "trigger": "Pool ready (~2:25).",
+        "action": "One Queen at each ready Hatchery (protected); two Zerglings for the ling scout; infer enemy race from every seen enemy type (C1).",
+        "prerequisites": [
+          "B3"
+        ],
+        "completion": "2 Queens counted (units + train orders); 2 Zerglings or eggs; enemy_race set or still None.",
+        "recovery": "A lost Queen is replaced while queen_target exceeds the count; a dead scout re-enables ling scouting after 45 s."
+      },
+      {
+        "id": "B5",
+        "trigger": "Race Terran/Protoss inferred, or no Zerg evidence at 180 s (opening_branch='macro').",
+        "action": "Third Hatchery at the next free base when 2 towns, >=21 Drones counted and >=2:20; no army floor before 5:00 (MACRO_FLOOR 0); larvae make Drones; Queens to towns+2 from 4:00 (cap 8; +1 with enemy air).",
+        "prerequisites": [
+          "B4"
+        ],
+        "completion": "Three townhalls placed by ~2:50; 36+ Drones at 4:00 (diagnostic).",
+        "recovery": "If the site is dangerous (enemy ground unit within 15 in the last 10 s) the next site is used; an enemy force near our bases (local threat) still produces army through threat_need even in macro."
+      },
+      {
+        "id": "B6",
+        "trigger": "macro branch, Pool ready and (>=30 Drones counted, or >=4:00, or a local enemy threat/threat_need>0).",
+        "action": "Roach Warren near the main.",
+        "prerequisites": [
+          "B4"
+        ],
+        "completion": "Roach Warren structure seen.",
+        "recovery": "Destroyed or cancelled Warren -> count_of drops to 0 and it is requested again."
+      },
+      {
+        "id": "B7",
+        "trigger": "Roach Warren ready, >=26 Drones, >=3:30 (macro: no 6-Roach condition).",
+        "action": "Lair morph on the main Hatchery (150/100); second Extractor at the Warren with Lair or 30 Drones, 4 Extractors at 34 Drones + Lair, 6 at 44 Drones on 3 bases, 8 at 58 Drones.",
+        "prerequisites": [
+          "B6"
+        ],
+        "completion": "Lair order on a Hatchery, then Lair unit.",
+        "recovery": "The order is re-issued when the Hatchery is idle and the Lair count is 0; gas banked >400 pauses new Extractors."
+      },
+      {
+        "id": "B8",
+        "trigger": "Lair counted and >=28 Drones.",
+        "action": "Evolution Chamber; +1 missile when >=30 Drones; Glial Reconstitution after 4 Roaches; Hydralisk Den when Lair ready and (32 Drones, enemy air or 6:00); Lurker Den once the Den is ready and >=30 Drones.",
+        "prerequisites": [
+          "B7"
+        ],
+        "completion": "Structures/research appear in observation (units, orders, upgrades).",
+        "recovery": "Research pauses only for an incoming attack or an unfavourable home fight; a lost tech structure is rebuilt because count_of returns 0."
+      },
+      {
+        "id": "B9",
+        "trigger": "macro branch from 5:00 (MACRO_FLOOR) and from 5:30 (global threat need).",
+        "action": "Army supply floor 4 at 5:30, 14 at 6:30, 34 at 7:30, 48 at 8:00, 64 at 8:40, 80 at 9:20, 92 later; larvae split by army_share (0.6-0.65 while Drones are below target, 0.85 during the pre-wave window 7:35-10:30, 1.0 when Drones reached 66 or an attack is incoming).",
+        "prerequisites": [
+          "B6"
+        ],
+        "completion": "Army supply reaches the floor; first big wave met (wave_met).",
+        "recovery": "If the wave hits earlier (incoming), every larva makes army (share 1.0) and Drones are capped at the current count while the home fight is unfavourable."
+      },
+      {
+        "id": "B10",
+        "trigger": "Race Zerg (Hatchery/Drone/Overlord/Zergling seen).",
+        "action": "Retain the parent opening: Warren right after the Pool, mirror branch for a hatch-first opponent (MIRROR_FLOOR, front spines), rush branch for early Zergling/Roach aggression (RUSH_FLOOR), greedy otherwise.",
+        "prerequisites": [
+          "B4"
+        ],
+        "completion": "Parent branch selected (mirror/rush/greedy) and handed to post_push by 10:00-12:00.",
+        "recovery": "Parent recovery rules (drone pull vs Zerglings, rush floor, Queen guard)."
+      }
+    ],
+    "economy_and_expansion": [
+      "Worker targets (drone_target): opening 20; early_game 32 with 2 towns / 44 with 3 (macro: 36 / 50); mid_game 50 / 60 with 3 mining bases (macro: 52 / 66); late 70 (75 with 5 mining bases and <300 minerals). Always capped by mineral+gas slots + 8 + 10 per base under construction.",
+      "Before the first wave is beaten Drones are capped at 58 (macro: 66 = three saturated bases incl. 6 Extractors) and no fourth base is started between 5:00 and the wave (parent evidence: fourth bases started 60 s before the wave were lost).",
+      "Larva split: army_share decides the mineral share of larvae spent on army; Drones are bought with the rest until the target. Macro branch: no army share before 5:00 unless a local threat or incoming attack exists.",
+      "Threat need: macro branch before 5:30 counts only enemy units seen in the last 20 s within 48 of our townhalls (the AI's army at its own base is not a reason to stop droning); from 5:30 and in all other branches the parent rule (1.25 x remembered enemy army, 1.1 after 10:00) applies with corrected Terran/Protoss weights.",
+      "Gas: 1 Extractor at the second Hatchery; then the parent schedule (2/4/6/8, 10 on 5 bases, 12 when minerals pile up late); workers per Extractor 0-3 by bank hysteresis ([175,75] before Lair, [400,200] after).",
+      "Expansion site: nearest free public expansion to our towns, biased away from the enemy start; sites with enemy ground units seen within 15 in the last 10 s are skipped; failed sites blocked 60 s. Late expansions on depletion, open-slot shortage, bank >1200 or gas shortage (parent rule retained). A macro Hatchery (not a base) only when >800 minerals and no larvae for 20 s.",
+      "Worker safety: Drones leave a base whose threat exceeds 1.2x its defence and return 8 s after it is safe; Drones pull only against Zerglings before 8:00 (parent T5). Lost Drones are rebuilt through the drone target; from 12:00 drone recovery uses 40% of larvae when below 75% of target between fights.",
+      "Queens: towns+1 from Pool (parent: +1 at 200 s, +2 at 430 s); macro branch towns+2 from 4:00; +1 with enemy air; +2 with a mineral surplus before the wave; cap 8. They inject, place tumors (2 per base before 7:35, 6 later), transfuse and guard the front base."
+    ],
+    "construction": [
+      "Hatcheries: natural at 14 Drones, third at 21 Drones/2:20 (macro) or 24 Drones/2:45 (other branches), fourth only after the wave (46 Drones), late bases by the late_expansion_due rule; up to 9 resource bases.",
+      "Tech structures are placed 7 behind the main Hatchery away from its minerals (tech_placement) with placement 'near' and lateral offsets on failure; Extractors on visible geysers by unit target.",
+      "Static defence: Spores (75 minerals + Drone) one per mining base when enemy air-to-ground units or cloaked units were seen in the last 90 s (Banshee 55, Oracle 495, Liberator 689/734, Void Ray 80, Carrier 79, Tempest 496, Battlecruiser 57, Mothership 10, Mutalisk 108, Brood Lord 114, Dark Templar 76, burrowed Widow Mine 500) or a cloak tech structure was seen (Dark Shrine 69); two per base for >=6 such air units; these Spores are requested even during the pre-wave spending hold. Parent rules retained: two spines per base at 185 supply with >1500 minerals, mirror front spines vs Zerg.",
+      "Construction records: issued -> ordered -> structure seen; failure after 1.6 s without an order or 50 s ordered; retries with backoff; a morph (Lair/Hive) is counted from the town's order and never treated as a lost base; dying unfinished structures (<25% hp, losing hp, outnumbered) are cancelled."
+    ],
+    "technology": [
+      "Path: Pool -> Roach Warren -> Lair -> Evolution Chamber(s) -> Hydralisk Den -> Lurker Den -> Infestation Pit (55 Drones, 3 mining bases, after the wave) -> Hive -> +3 upgrades. Spire only against >=4 Brood Lords seen (Corruptors).",
+      "Upgrades: Glial (after 4 Roaches), +1/+2/+3 missile, +1/+2/+3 carapace, Hydra range/speed (4 Hydras), Lurker range (293) and adaptive talons (127), Overlord speed after the wave, Metabolic Boost only late with many Zerglings. +2 carapace, +2 missile and Overlord speed are deferred during the pre-wave window.",
+      "Production continues during tech: research uses reservations that block only the reserved resource; it pauses only for an incoming attack or an unfavourable home fight (before 9:00 also when threat_need > 14).",
+      "Information that changes tech: enemy air-to-ground or cloak seen -> Hydralisk Den is due immediately (with Lair), Lair is prioritised if absent, Overseers >=2, Spores; Brood Lords -> Spire/Corruptors (parent)."
+    ],
+    "army_composition": [
+      "Early (before Lair): Roaches only (plus Ravagers 16% of army supply, at most 4 and one per 5 Roaches) and scouting/sink Zerglings.",
+      "Mid: 45% Roach/Ravager supply, 55% Hydralisk bucket of which Lurkers are 30% of army supply (min 4). Late: 35/65 with Lurkers 30%. Air (>=6 Mutalisks, >=2 Brood Lords or >=6 Terran/Protoss air-to-ground units in 45 s): 25/75 Hydra-heavy, Lurkers 10%. Swarm vs mass Zerglings: 50/50 with Lurkers 40%.",
+      "Anti-air: Hydralisks and Queens; two Hydralisks are never morphed into Lurkers once enemy air was seen; Spores at mining bases against harass; Corruptors only vs Brood Lords.",
+      "Detection: 1 Overseer at 16 army supply with Lair, 2 when enemy Lurkers or cloaked units are known or at 80 army supply/late game; one stays with the army, the second covers the home mineral line while the army attacks or while cloak is known.",
+      "Replenishment: larvae follow the share gap of the composition (choose_army_unit); a Hydralisk waiting for gas becomes a Roach when minerals are free; mineral banks become Zerglings when gas is short."
+    ],
+    "phases": [
+      {
+        "phase": "opening",
+        "entry": "Game start until the Spawning Pool is ready.",
+        "objective": "Hatch-first economy, natural Hatchery, Pool and gas on time, first overlord to the enemy natural for race and opening information.",
+        "priorities": [
+          "Drones to 20",
+          "Natural Hatchery at 14 Drones",
+          "Pool + Extractor",
+          "Overlord scouting toward the enemy natural"
+        ],
+        "transition": "Pool ready -> early_game.",
+        "fallback": "Enemy Zerglings near our start before the Pool: the Pool is requested immediately and Drones pull against Zerglings (parent T5)."
+      },
+      {
+        "phase": "early_game",
+        "entry": "Pool ready, before Lair/6:00.",
+        "objective": "Versus Terran/Protoss: third base and maximum Drones under Queen cover; versus Zerg: parent rush/mirror/greedy defence.",
+        "priorities": [
+          "Infer race and set branch (macro/rush/mirror/greedy)",
+          "Queens 1 per town then towns+2 (macro)",
+          "Third Hatchery",
+          "Roach Warren at 30 Drones/4:00/threat (macro) or right after the Pool (Zerg)",
+          "React to local threats with army share and Queens"
+        ],
+        "transition": "Lair counted or 6:00 -> mid_game.",
+        "fallback": "An attack near our bases: threat_need/incoming make larvae army (share up to 1.0), Queens fight and transfuse, Drones evacuate unsafe bases."
+      },
+      {
+        "phase": "mid_game",
+        "entry": "Lair counted or 6:00.",
+        "objective": "Saturate three bases (66 Drones macro), then build the wave-defence army from 5:30-7:30 and hold the first big wave on creep; counterattack within the window after it.",
+        "priorities": [
+          "MACRO_FLOOR army ramp and pre-wave 85% army share",
+          "Hydra Den, Lurker Den, +1 missile, Glial",
+          "Queens on posts at the front base with Transfuse energy",
+          "Counterattack window after a won defence"
+        ],
+        "transition": "Hive, 12:00 or 60 Drones on 3 mining bases -> late_game.",
+        "fallback": "Wave arrives early or the defence is unfavourable: every larva to army, Drones capped, research paused, braced defence at the natural for an outlying base."
+      },
+      {
+        "phase": "late_game",
+        "entry": "Hive counted, 12:00, or 60 Drones on 3 mining bases.",
+        "objective": "Max out, trade efficiently, keep attacking enemy bases (threshold 84 supply from 11:30, maxed launch at 180 supply, stale-force launch every 150 s from 13:00), regroup defence for outlying bases, replace depleted bases.",
+        "priorities": [
+          "Drone target 70-75 and late expansions",
+          "+2/+3 upgrades, Lurker upgrades",
+          "Attack gates with corrected enemy weights",
+          "Raids of 6 Roaches only while the main attack has lasted 60 s"
+        ],
+        "transition": "No enemy structure remembered after 12:00 with searched sites, or 25:00 -> end_game.",
+        "fallback": "After two retreats the decaying enemy estimate gates attacks; drones are rebuilt between fights when below 75% of target."
+      },
+      {
+        "phase": "end_game",
+        "entry": "No remembered enemy structure after a search from 12:00, 25:00, or no mining base after 15:00.",
+        "objective": "Finish the game: hunt unexplored expansion sites with two groups, kill flying Terran buildings with Hydralisks/Queens, keep producing.",
+        "priorities": [
+          "Main army to remembered structures, then unsearched sites",
+          "Hunt group of half the army sweeps other sites",
+          "Keep Hydralisks in the army for lifted buildings"
+        ],
+        "transition": "A newly seen enemy structure returns to late_game rules.",
+        "fallback": "If every site was searched the searched set is cleared and the sweep restarts from the enemy start."
+      }
+    ],
+    "scouting": [
+      "Overlord 1 to 9 short of the enemy natural (until 3:30), then to an enemy-watch post 24 toward the map centre; further overlords to our natural front and to every expansion site nearest-first; an overlord that loses health flees and its post is blocked 120 s; with corrected tables overlords also flee Marines, Stalkers, Vikings, Phoenixes and other anti-air.",
+      "Two Zerglings scout after the Pool along enemy natural -> 12 inside the enemy main -> forward watch -> map centre, re-sent 30-45 s after finishing or dying (until 15:00).",
+      "Information sought: enemy race (C1), natural timing (Zerg hatch-first), early aggression (Zerglings before 3:05, Roaches before 3:38), air/cloak tech and units (Starport units, Stargate, Dark Shrine), army composition and approach (60 s memory + decaying 180 s estimate), structure memory for attack targets.",
+      "Facts vs inference: seen types and structure positions are facts; race, 'hatch_first', 'rush', 'macro' and enemy army estimates are inferences recorded in state and never treated as seen units.",
+      "Recovery after losing scouts: blocked posts are reassigned to other overlords; ling scouts are rebuilt (2 Zerglings) when none exists; the army's target falls back to unsearched expansion sites when no structure is remembered."
+    ],
+    "micro": [
+      "Army grouping: gather in a formation at the staging point in front of the front base (Lurkers in an arc ahead, others in rows); reinforcements batch at staging (8 supply or 20 s) before joining an attack.",
+      "Engagement assessment: local force ratio within 14 of the army centre = own weight / (enemy ground + enemy air + air-to-ground air we cannot cover); retreat after 1.5 s below 0.7 (0.55 maxed), immediately below 0.45, or when the army collapsed below 45% of its launch supply; caution period 60 s.",
+      "Defence: batch defenders 18 behind the threat until 8 supply are staged or the engaged force outweighs the threat 1.1:1; brace at the natural for an outlying base when total defence < 0.5 of the threat; from 14:00 regroup at a safe base before fighting for an outlying one.",
+      "Target selection: priority by type (Banelings, Lurkers, Infestors, High Templar, Ghosts, sieged Tanks, Disruptors, Liberators in AG mode, Banshees first; workers and structures last), lowest health next, with an overkill budget of 1.3x remaining hp per target.",
+      "Splash: Hydralisks, Zerglings and Queens step away from Banelings within 3.5; all non-Lurker army units step away from a Disruptor purification nova (733) within 4.5.",
+      "Ravager Corrosive Bile priorities: enemy static defence (spine/spore/cannon/bunker/planetary fortress/turret), burrowed Lurkers/Swarm Hosts, sieged Tanks/Liberators in AG mode/Disruptors/High Templar (stationary casters), stationary units, structures, clusters of 3.",
+      "Lurkers burrow within 8.5 of enemy ground units or 7 of structures, stay burrowed while enemies are within 9, unburrow 2.5 s after the area is quiet to follow; in defence they stay burrowed near the defence goal.",
+      "Queens: transfuse in fights (<50% hp, >=70 missing) and between fights (Queens/Lurkers), fight within 15 of their anchors, fall back to the mineral line when outnumbered before 5:00, hold posts at the front base 6:40-18:00."
+    ],
+    "abilities": [
+      {
+        "ability": "Inject Larva (251)",
+        "caster": "Queen with home Hatchery",
+        "requirements": "energy >= 25 + transfuse reserve, Hatchery ready and not already injected (buff 11)",
+        "trigger": "Fewer than 12 larvae (8 for a posted Queen), or <3 larvae emergency",
+        "priority": "After Transfuse/fighting, before creep",
+        "confirmation": "inject_at per town; not repeated within 3 s; buff 11 observed"
+      },
+      {
+        "ability": "Transfuse (1664)",
+        "caster": "Queen",
+        "requirements": "energy >= 50, target within 7 (fighting) or 10",
+        "trigger": "Mobile ally or Queen <50% hp missing >=70 in a fight; Queen/Lurker missing >=90 between fights",
+        "priority": "Highest Queen action",
+        "confirmation": "transfuse_lock per target for 3 s"
+      },
+      {
+        "ability": "Creep tumor (Queen 1694, tumor spread 1733)",
+        "caster": "Queen / burrowed tumor",
+        "requirements": "Queen energy >= 25 + reserve; tumor within 40 of a town",
+        "trigger": "2 tumors per base before 7:35, 6 after, spreading toward the staging point",
+        "priority": "After inject",
+        "confirmation": "Tumor seen near the requested point within 12 s, else failure count and 60 s pause after 3"
+      },
+      {
+        "ability": "Corrosive Bile (2338)",
+        "caster": "Ravager",
+        "requirements": "7.5 s since last bile, target point within 9",
+        "trigger": "Bile priority list (static defence, burrowed units, sieged tanks/casters, stationary, clusters)",
+        "priority": "Before normal attack",
+        "confirmation": "bile_at per Ravager"
+      },
+      {
+        "ability": "Burrow/Unburrow Lurker (2108/2110)",
+        "caster": "Lurker",
+        "requirements": "Lurker Den; not re-sent within 2 s",
+        "trigger": "Enemy ground within 8.5 / quiet 2.5 s",
+        "priority": "Lurker leaf claims every Lurker",
+        "confirmation": "unit type 503/502 observed; recast after 2 s"
+      },
+      {
+        "ability": "Morphs: Ravager (688 from Roach), Lurker (502 from Hydralisk), Overseer (129 from Overlord), Lair/Hive",
+        "caster": "Roach/Hydralisk/Overlord/Hatchery",
+        "requirements": "unit_data cost, Warren/Lurker Den/Lair/Infestation Pit ready",
+        "trigger": "Composition shares, Overseer want (1-2), tech plan",
+        "priority": "manage_morphs before research and larvae",
+        "confirmation": "count_of includes cocoons/eggs and the 1.2 s recent ledger"
+      },
+      {
+        "ability": "Cancel build (314)",
+        "caster": "Unfinished own structure",
+        "requirements": "<25% hp and losing hp with stronger enemies nearby",
+        "trigger": "Dying structure",
+        "priority": "macro leaf",
+        "confirmation": "Structure disappears; record cleared"
+      }
+    ],
+    "adaptation": [
+      "Race inference (C1): Zerg if any Zerg type is seen; Terran/Protoss likewise. Zerg-only opening inferences (late natural, hatch-first natural dating, rush aggression from army comparison) require race Zerg; without Zerg evidence at 3:00 the macro branch is chosen. A later Zerg sighting with Zerglings before 3:05 or Roaches before 3:38 can still select the rush branch until 3:42.",
+      "Early pressure vs Terran/Protoss (Reapers, Hellions, Adepts, proxy units): handled by Queens, threat_need from local units (army share 0.6-0.65, 1.0 when incoming or home fight unfavourable), Warren pulled forward by a local threat; never by a time-based floor.",
+      "Economic AI play (no army near us): continue droning to the macro target; army from 5:00-5:30.",
+      "Timing attack: incoming (>= max(6, half our strength) within 48 of a townhall) -> all larvae army, research paused, Queens to posts, gather at the approached base.",
+      "Air/cloak tech switch: Spores in every mining base, Hydralisk Den due, Lair prioritised if missing, 2 Overseers (one at home), air composition at >=6 air-to-ground units, two Hydras never morphed.",
+      "Brood Lords >=4: Spire + up to 8 Corruptors (parent).",
+      "After a won home defence (peak >=20 weight) vs Terran/Protoss: counterattack window of 45 s in which gather launches with >=60 army supply when remembered enemy army < 0.5 of ours (corrected weights)."
+    ],
+    "capability_gaps": [
+      {
+        "gap": "Observation has no cloak/detection state and no effect list (Psionic Storm, Disruptor ball shown only as unit 733 when visible).",
+        "fallback": "Infer cloak from seen types (Dark Templar 76, Banshee 55, burrowed Widow Mine 500, Dark Shrine 69); respond with Spores and 2 Overseers. Storm is not dodged; Disruptor balls are dodged only when visible as 733."
+      },
+      {
+        "gap": "No ability availability, cooldown or energy query beyond Queen energy; cast intents are unchecked.",
+        "fallback": "Local timers (bile 7.5 s, lurker recast 2 s, inject 3 s, transfuse lock 3 s) and energy thresholds from the observation."
+      },
+      {
+        "gap": "Enemy race is not given in the observation.",
+        "fallback": "Infer from seen enemy types; until then the opening is identical for all races and the macro branch is chosen at 3:00 without Zerg evidence."
+      },
+      {
+        "gap": "No pathing/creep grid; placement only via find_placement 'near'.",
+        "fallback": "Lateral retry offsets and site blocking after 3 failures (parent)."
+      }
+    ]
+  },
+  "changes": [
+    {
+      "id": "C1",
+      "title": "Enemy race inference and Zerg-only opening inferences",
+      "area": [
+        "scouting",
+        "adaptation",
+        "build_order"
+      ],
+      "requirements": "Add RACE_TYPES tables (Terran/Protoss/Zerg unit and structure IDs from ids.json). infer_enemy_race(state) sets state['enemy_race'] in {'T','P','Z',None} from state['seen_types'] (first race seen wins, never changes). In update_flags: the late-natural rule (no Zerg Hatchery at the enemy natural at 150-210 s, or a natural dated after 125 s) and the army-comparison/early-warren aggression rule set aggression_at only when enemy_race == 'Z'; for Terran/Protoss record flags['pressure_at'] instead (diagnostic, no branch change). early_rush_seen (Zerglings/Roaches) remains (it implies Zerg). Retain everything else.",
+      "parent_behavior": "changed: Zerg-specific inference no longer applies to Terran/Protoss; Zerg games unchanged."
+    },
+    {
+      "id": "C2",
+      "title": "Macro opening branch versus Terran/Protoss",
+      "area": [
+        "build_order",
+        "economy_and_expansion",
+        "construction",
+        "phases"
+      ],
+      "requirements": "update_opening_branch: from 'undecided'/'greedy' choose 'macro' when enemy_race in T/P (any time before 10:00) or at 180 s without Zerg evidence; a Zerg race with aggression <= RUSH_CUTOFF can still switch macro->rush. 'macro' hands over to 'post_push' at MACRO_BRANCH_END (600 s) or once wave_met, or after the first launch. In macro: army_floor uses MACRO_FLOOR [[0,0],[300,0],[330,4],[390,14],[450,34],[480,48],[520,64],[560,80],[900,92]]; drone_target early_game 36/50 (2/3 towns), mid_game 52/66 (<3/>=3 mining bases); fourth_base_hold caps Drones at MACRO_WAVE_DRONES 66 instead of 58; queen_target towns+1 from Pool and towns+2 from 240 s (cap 8); third Hatchery at >=21 Drones and >=140 s; Roach Warren only when >=30 Drones, >=240 s or threat_need>0/incoming; Lair without the 6-Roach condition; threat need before MACRO_LOCAL_THREAT_UNTIL (330 s) from enemy units seen in the last 20 s within 48 of our townhalls; army_share 0 for floor-only need before 300 s. Zerg/undecided behaviour retained.",
+      "parent_behavior": "changed for Terran/Protoss only."
+    },
+    {
+      "id": "C3",
+      "title": "Terran/Protoss unit tables (weights, attack capability, harmless/support, priorities, detectors, static defence)",
+      "area": [
+        "micro",
+        "adaptation",
+        "scouting"
+      ],
+      "requirements": "Extend WEIGHTS with resource-based combat weights for Terran/Protoss units (Marine 1.0, Marauder 2.0, Reaper 1.0, Ghost 2.5, Hellion 1.2, Hellbat 1.5, Widow Mine 1.5, Tank 3.0/sieged 4.0, Cyclone 2.5, Thor 6.0, Viking 2.0/1.5, Medivac 1.0, Liberator 2.5/3.5, Banshee 2.5, Raven 1.5, Battlecruiser 8.0, Zealot 1.8, Adept 1.6, Stalker 2.0, Sentry 1.2, High Templar 3.0, Dark Templar 3.0, Archon 5.0, Immortal 4.0, Colossus 5.0, Disruptor 3.5, Phoenix 2.0, Void Ray 3.0, Oracle 2.5, Tempest 4.0, Carrier 7.0, Mothership 8.0, Warp Prism 0.5) and static defence (Cannon 3, Bunker 3, Planetary Fortress 6, Turret 1, Shield Battery 1). GROUND_ATTACKERS/AIR_ATTACKERS get the T/P lists; KNOWN_TYPES = Zerg+Terran+Protoss so the unknown-type default only applies to unknown IDs. HARMLESS adds Observer (82/1911), Interceptor 85, Adept shade 801. ENEMY_DETECTORS_AIR adds Observer 82/1911 and Raven 56. TARGET_PRIORITY adds T/P casters and siege units. weight() accepts the static-defence structures. ENEMY_TOWNS = [86,100,101,18,36,132,134,130,59] (all races' townhalls) replaces the Zerg-only townhall list in choose_target, raid_actions and base_sites so attack/raid targets and enemy-occupied sites work against Terran/Protoss. weight() keeps the parent's semantics for unfinished structures.",
+      "parent_behavior": "changed: tables extended; Zerg entries unchanged."
+    },
+    {
+      "id": "C4",
+      "title": "Force ratio and air gate without the anti-air collapse",
+      "area": [
+        "micro",
+        "phases"
+      ],
+      "requirements": "force_ratio(allies, enemies) = own weight / (enemy ground weight + air-to-ground air weight + 0.3 x other air weight + uncovered air-to-ground weight), uncovered = max(0, A2G air - own anti-air weight); A2G_AIR = [108,114,499,55,57,734,80,79,496,495,10]. The gather air_blocked gate uses A2G_AIR seen in 60 s instead of only [108,114,499].",
+      "parent_behavior": "changed: the min(own_air/enemy_air) term that retreated 40-51-unit armies from one Liberator is removed."
+    },
+    {
+      "id": "C5",
+      "title": "Air-harass and cloak response",
+      "area": [
+        "construction",
+        "technology",
+        "army_composition",
+        "adaptation"
+      ],
+      "requirements": "update_flags/update_air_and_cloak_flags: flags['air'] also on any A2G air type or Stargate 67/Fleet Beacon 64/Fusion Core 30; flags['air_harass_at'] = last time an A2G air unit was seen within SPORE_HARASS_RADIUS=40 of one of our townhalls (air seen only at the enemy base does not trigger Spores); flags['air_units'] = A2G air units seen in 45 s; heavy_air also when air_units >= 6. flags['cloak'] on Dark Templar 76, Banshee 55, burrowed Widow Mine 500, Dark Shrine 69, Ghost 50; flags['cloak_harass'] only on 76/69/55. static_wanted/harass_spores_wanted: one Spore per mining base when cloak_harass is known or near-base A2G air was seen within SPORE_AIR_MEMORY=90 s (two when air_units >= 6), not blocked by wave_spending_hold; urgent reservation; prerequisites (completed Pool) checked. Widow Mine/Ghost cloak is answered by Overseers only. manage_detection_priority runs before emergency larva spending so Spores/cloak Overseers are reserved first; larva_emergency/air_only_threat: an air-only threat without a Hydralisk Den does not dump larvae into ground units. manage_morphs: Overseer want >= 2 when cloak known (with Lair). lair_due/detection_tech_due: due (after Pool, >= 20 Drones) when cloak or air is known and no Lair. hydra_den_due unchanged (already includes flags['air']). overseer_actions/cloak_guard_town: the second Overseer covers the most threatened/main mineral line whenever cloak is known.",
+      "parent_behavior": "changed: Spores previously only after a Mutalisk; Zerg Mutalisk rule retained."
+    },
+    {
+      "id": "C6",
+      "title": "Micro additions: Disruptor dodge and bile/focus priorities for Terran/Protoss",
+      "area": [
+        "micro",
+        "abilities"
+      ],
+      "requirements": "avoid_splash: every non-Lurker army unit within 4.5 of a visible DisruptorPhased (733) moves 5 away from it (urgent). ravager_bile: rank 0 for static defence [98,99,66,24,130,23]; rank 1 for [503,494,493,32,734,694,75,52,691]; parent ranks otherwise.",
+      "parent_behavior": "changed: extends the parent Baneling dodge and bile list; Zerg targets unchanged."
+    },
+    {
+      "id": "C7",
+      "title": "Counterattack window after a won defence versus Terran/Protoss",
+      "area": [
+        "phases",
+        "micro"
+      ],
+      "requirements": "When a defend mode ends with defend_peak >= WAVE_PEAK at or after LAUNCH_EARLIEST and enemy_race in T/P, set state['counter_until'] = now + 45. In gather mode, while now < counter_until and no home threat: launch 'counter_window' when army supply >= COUNTERATTACK_SUPPLY (60) and remembered enemy army (60 s, queens 0.7) < 0.5 x own strength and the air gate passes. counter_until is a scalar, cleared when it expires or on launch.",
+      "parent_behavior": "changed for Terran/Protoss only; Zerg retains the single end-of-defence check."
+    },
+    {
+      "id": "C8",
+      "title": "Identity and state hygiene",
+      "area": [
+        "robustness"
+      ],
+      "requirements": "root.json name = crossrace-run2-gen1; new state fields are scalars (enemy_race, counter_until, flags pressure_at/air_harass_at/air_units/cloak); no new tag-keyed collections. Verify with multi-tick fixtures and state_growth.py that state stays bounded.",
+      "parent_behavior": "retained: all parent pruning."
+    }
+  ],
+  "area_retention": [
+    {
+      "area": "build_order",
+      "decision": "changed for Terran/Protoss (C1, C2); retained for Zerg",
+      "evidence": "false rush branch 7/16 T/P games; Roaches in minutes 3-5 while the first T/P engagement was never before 7:05"
+    },
+    {
+      "area": "economy_and_expansion",
+      "decision": "changed for Terran/Protoss drone targets/third base/queens (C2); parent gas, saturation, late expansion and worker safety retained",
+      "evidence": "20-24 Drones at 4:00 vs 24-36 for the AI; 0-1 retained failures in gas/expansion mechanics"
+    },
+    {
+      "area": "construction",
+      "decision": "retained except Spores (C5) and macro Warren timing (C2)",
+      "evidence": "builds_failed small; seed 03 Banshee loss"
+    },
+    {
+      "area": "technology",
+      "decision": "retained (path and upgrades), Lair/Overseer priority on cloak/air (C5)",
+      "evidence": "upgrades completed 3-11 by 10:00 in surviving games; seed 03 had no detection"
+    },
+    {
+      "area": "army_composition",
+      "decision": "retained shares; air key extended to T/P air (C5)",
+      "evidence": "Roach/Hydra/Lurker won the trades in 04, 09, 14, 17 first fights and the wins; no composition-specific failure isolated"
+    },
+    {
+      "area": "scouting",
+      "decision": "retained routes; race inference added (C1); overlords flee T/P anti-air through C3",
+      "evidence": "first enemy sighting 143-302 s; Overlords lost in fights (02, 07, 09)"
+    },
+    {
+      "area": "micro",
+      "decision": "force ratio fixed (C4), Disruptor/bile additions (C6), unit tables (C3); formation, defence batching, Lurker, Queen micro retained",
+      "evidence": "seed 06/08 retreats from Liberators; Disruptors in 04, 09, 14, 17"
+    },
+    {
+      "area": "abilities",
+      "decision": "retained (inject, transfuse, tumors, bile, lurker burrow, morphs); bile priority list extended (C6)",
+      "evidence": "abilities emitted with 0 rejected intents"
+    },
+    {
+      "area": "phases",
+      "decision": "retained phase selection; macro branch and counter window added (C2, C7)",
+      "evidence": "T/P losses 0-1 attacks"
+    },
+    {
+      "area": "robustness",
+      "decision": "retained (pruning, build reconciliation, cancel, evacuation)",
+      "evidence": "state 8-27 KB, p95 <= 5.2 ms, 0 rejected intents"
+    }
+  ],
+  "measurable_predictions": [
+    {
+      "metric": "ready_drones_at_300",
+      "prediction": "Terran/Protoss games: >= 34 Drones at 5:00 (parent 25-32); Zerg games unchanged within +-3.",
+      "check": "feedback metrics per match"
+    },
+    {
+      "metric": "opening_branch",
+      "prediction": "No Terran/Protoss game enters the 'rush' branch; T/P games show 'macro' from <= 180 s (or from the first T/P sighting).",
+      "check": "policy_state opening_branch / enemy_race"
+    },
+    {
+      "metric": "first Roach timing",
+      "prediction": "T/P games: first Roach trained after 4:00 unless an enemy unit was within 48 of a townhall before; Roach Warren started at 30 Drones/4:00.",
+      "check": "train intents for 110 and build intents for 97"
+    },
+    {
+      "metric": "army supply at 7:30",
+      "prediction": "T/P: >= 34 army supply at 7:30 with >= 60 Drones; first big wave held more often (fights at P1 base/side with P1 losing less value than P2 in >= half of T/P games).",
+      "check": "replay_report fights and timeline"
+    },
+    {
+      "metric": "retreat reasons",
+      "prediction": "No retreat 'unfavorable_local_force' with own local weight > 3x the enemy ground weight; attack->retreat cycles per game fall below the parent's 8/10 (seed 06).",
+      "check": "policy_state army_mode transitions plus local enemy composition"
+    },
+    {
+      "metric": "Spores/Overseers",
+      "prediction": "When a Banshee, Oracle, Liberator, Void Ray, Battlecruiser or other air-to-ground unit is seen within 40 of one of our townhalls, or a Dark Templar/Dark Shrine/Banshee is seen anywhere, a Spore is requested in every mining base within 2 s (after Pool); any cloak sighting (incl. Widow Mine/Ghost) produces an Overseer pair once Lair exists; air seen only at the enemy base does not build Spores.",
+      "check": "build intents 99 and Overseer count after the first sighting"
+    },
+    {
+      "metric": "counterattacks",
+      "prediction": "T/P games that hold the first wave launch an attack (counter_window or counterattack_after_defense) within 60 s in most such games; peak_army_in_enemy_half increases.",
+      "check": "army_mode transitions and army_activity"
+    }
+  ],
+  "regression_risks": [
+    "An early Terran/Protoss all-in (proxy Reapers/Hellions, 2-gate Zealots, cannon rush) meets fewer Roaches; mitigated by Queens, local threat_need and the Warren on threat, but unobserved in the 16 games.",
+    "A pool-first Zerg could be labelled macro at 3:00 if its Zerglings were not seen before; the rush branch can still be selected by early_rush_seen until 3:42.",
+    "Corrected weights change enemy estimates: Zealot/Marine-heavy armies now count less and Archons/Tanks/Colossi more, which changes attack gates and army need; more or fewer launches are possible.",
+    "The force ratio no longer retreats from unanswered air on its own; a large Battlecruiser/Carrier force is handled through the uncovered-air term, so attacks into heavy air could last longer.",
+    "Spores cost 75 minerals and a Drone per base and could be bought for a single Oracle or Liberator; capped at one per base unless >=6 air units.",
+    "More Drones before 5:30 means the army is smaller if the AI attacks at 6:00-7:00; the macro floor reaches 14 at 6:30 and 34 at 7:30."
+  ],
+  "boundaries": [
+    "Single policy plays Terran, Protoss and Zerg CheatInsane on Acropolis LE; race is inferred during the game.",
+    "No API capabilities beyond API.md; cloak/storm/ability cooldown information is not available.",
+    "Zerg-specific parent branches (mirror, rush) and their calibrations are retained unchanged.",
+    "Timings and thresholds marked as calibration (MACRO_FLOOR, macro drone targets, Spore window 90 s, counter window 45 s, weights) are reasoned estimates, not measured on games of this candidate.",
+    "No game was played for this plan; all predictions are untested."
+  ],
+  "feedback_response": [],
+  "priorities": [
+    {
+      "id": "P1",
+      "problem": "Terran/Protoss games are played with the anti-Zerg opening: false rush branch and early Roach floor starve the economy before the 7:05-10:00 wave.",
+      "evidence": [
+        "aggression_at=150.36 s without enemy sighting in 01,11,12,18",
+        "T/P rush-branch games 0/8 won, greedy 3/8",
+        "Roaches in minutes 3-5, 20-24 Drones at 4:00",
+        "first T/P engagement never before 7:05"
+      ],
+      "expected_win_impact": "high: 16 of 20 games are Terran/Protoss and 13 of them were lost, most in the first big defence",
+      "confidence": "medium: the economy gap is measured, but holding the wave with a later army is untested",
+      "reason": "Largest measured gap and the root of the decisive defensive losses."
+    },
+    {
+      "id": "P2",
+      "problem": "Zerg-only unit tables mis-rate Terran/Protoss units and the anti-air term retreats dominant armies.",
+      "evidence": [
+        "retreats with 40-51 units vs 1-3 Liberators in seed 06",
+        "8/10 and 10/16 attacks retreated in seeds 06/08",
+        "Marine = Roach = Archon = 2.0"
+      ],
+      "expected_win_impact": "medium: affects every T/P attack and defence decision",
+      "confidence": "high: mechanism reproduced from traces with the parent functions",
+      "reason": "Clear bug with direct trace evidence."
+    },
+    {
+      "id": "P3",
+      "problem": "No answer to air harass and cloak (Banshee, Dark Templar).",
+      "evidence": [
+        "seed 03 Banshees killed Queen, Hatchery and 19 Drones while P2 lost nothing",
+        "Dark Templar in seed 12"
+      ],
+      "expected_win_impact": "medium: decided 1 of 20 games directly",
+      "confidence": "high: Spores/Overseers are the standard answer",
+      "reason": "Cheap insurance against a game-ending harass."
+    },
+    {
+      "id": "P4",
+      "problem": "After holding a wave the army rarely counterattacks versus Terran/Protoss.",
+      "evidence": [
+        "T/P losses had 0-1 attacks",
+        "counterattack checked only on one tick"
+      ],
+      "expected_win_impact": "low: only matters once the wave is held",
+      "confidence": "low: timing of AI rebuild uncertain",
+      "reason": "Supports the user's priority on actually attacking."
+    }
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "P1 explains the decisive first-wave losses in most Terran/Protoss games and is the root economic gap; P2-P4 are implemented together because they act in the same games and are low-risk table/logic fixes.",
+  "success_criteria": [
+    {
+      "metric": "ready_drones_at_300",
+      "direction": "increase",
+      "min_delta": 5
+    },
+    {
+      "metric": "ready_drones_at_600",
+      "direction": "increase",
+      "min_delta": 4
+    },
+    {
+      "metric": "peak_army_in_enemy_half",
+      "direction": "increase",
+      "min_delta": 4
+    }
+  ]
+}

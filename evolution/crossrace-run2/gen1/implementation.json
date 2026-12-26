@@ -1,0 +1,167 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "evidence": [
+    "Parent stage3-run1-gen4: 6/20 wins (Zerg 3/4, Terran 2/8, Protoss 1/8) on AcropolisLE vs CheatInsane.",
+    "False 'rush' branch from the late_natural rule at ~150 s in T/P seeds 01,04,09,11,12,16,18 (no Zerg Hatchery exists at a T/P natural); seed 02 rush from Adepts; T/P rush-branch games 0/8 wins.",
+    "T/P first engagement never before 7:05 while Roaches were trained in minutes 3-5 and Drones stood at 20-24 at 4:00.",
+    "Non-Zerg unit types fell to the default weight 2.0 / attacks_air False; force_ratio's min(own_air/enemy_air) retreated 40-51 unit armies from 1-3 Liberators (seed 06: 8/10 retreats, seed 08: 10/16).",
+    "Seed 03 lost to Banshees with no Spores/detection; Spores were only built after Mutalisks."
+  ],
+  "primary_hypothesis": "Against Terran/Protoss the parent lost by under-droning for a phantom rush and by retreating strong armies from small air counts; a race-aware macro opening (no false rush), T/P unit tables, a corrected force ratio, base-local air/cloak defence and a counterattack window after a held wave convert the CheatInsane T/P games without changing the working Zerg-vs-Zerg play.",
+  "predicted_observable_change": "T/P games: opening_branch 'macro' from <=180 s (never 'rush'), >=34 Drones at 5:00, Roach Warren at ~30 Drones/4:00 unless threatened, Spores in every mining base within 2 s of near-base air-to-ground air or DT/Banshee, Overseer pair on cloak, no retreat of large armies from 1-3 Liberators, counter_window launches after held waves. Zerg games: identical intents to the parent before 10:00 in all four recorded traces.",
+  "possible_regressions": [
+    "A real T/P proxy/early all-in may punish the lower army floor before 5:30 (local-threat army need is the only early defence).",
+    "Fewer early units may lose map control; counterattack window may launch into a reinforced army.",
+    "Spores may be over-built if air-to-ground air loiters near a base; heavy-air (BC/Carrier) still depends on Hydras.",
+    "Force ratio now discounts non-A2G air at 0.3 and may engage into Vikings/Phoenix support more readily.",
+    "Zerg games diverge after ~12 min only from Overseer re-order suppression and later counter-logic; not game-tested."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(OUTPUT) loads; name crossrace-run2-gen1, 42 UNIT_TYPES.",
+    "replay_all over all 20 recorded traces (observations replayed through the candidate, counterfactual): 0 exceptions; p95 1.31-6.11 ms, max 16.6 ms per tick; final state 9-30 KB, sampled max 36 KB",
+    "Replay branch summary: all 16 T/P games 'macro' (decided 143-180 s), none 'rush'; Zerg 05/20 greedy->rush at 193 s, 10 rush at 172 s, 15 greedy (parent-like).",
+    "Seed 03 replay: first near-base Banshee 293 s -> 6 Spore build intents 296-314 s, cloak flag set.",
+    "Seed 06 replay: modes threshold_met x4 with no retreat (parent retreated 8/10 attacks there).",
+    "behavior_tests.py synthetic fixtures: 40 assertions, 0 failed (T1 race inference, T2 macro branch/floor/drone targets, T3 local Adept threat, T4 force ratio values and weights, T5 Banshee spores/lair, T6 disruptor dodge/no targeting of the ball, T7 counter window open/launch/expire/Zerg none, T10 branch transitions, T11 cloak Overseer morphs, T12 Overseer guard, T13 air-only threat vs larva emergency).",
+    "zerg_retention.py: parent vs candidate intents on Zerg traces 05/10/15/20: 0 of 1680 ticks differ before 10:00 in each; 05 fully identical; first later divergence ~708-745 s (Overseer already on spot no longer re-ordered).",
+    "state_growth.py --match seed-701000008 --policy output (5492 ticks, 32 min): mean 2.6 ms, worst 12.1 ms, total state 5->31 KB, every key bounded.",
+    "No live SC2 game was run; all checks are offline replays of recorded observations or synthetic fixtures."
+  ],
+  "changed_files": [
+    "policy.py",
+    "root.json"
+  ],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": [
+        "infer_enemy_race",
+        "zerg_opponent",
+        "non_zerg_opponent",
+        "update_flags",
+        "initial_state"
+      ],
+      "checks": [
+        "T1 race inference assertions",
+        "replay: no T/P game enters rush; Zerg branches parent-like"
+      ]
+    },
+    {
+      "change_id": "C2",
+      "functions": [
+        "macro_branch",
+        "macro_branch_progress",
+        "macro_wanted",
+        "update_opening_branch",
+        "army_floor",
+        "drone_target",
+        "compute_army_need",
+        "local_enemy_strength",
+        "army_share",
+        "queen_target",
+        "manage_queens",
+        "structure_plan",
+        "warren_due"
+      ],
+      "checks": [
+        "T2 macro branch/floor 0/drone target 50/queen target",
+        "T3 local Adept threat need 3.36 with warren request",
+        "T10 branch transitions",
+        "replay train counts before 330 s"
+      ]
+    },
+    {
+      "change_id": "C3",
+      "functions": [
+        "weight",
+        "choose_target",
+        "raid_actions",
+        "base_sites"
+      ],
+      "checks": [
+        "T4 T/P weights and attack flags",
+        "replay all 20 traces without exceptions"
+      ]
+    },
+    {
+      "change_id": "C4",
+      "functions": [
+        "force_ratio",
+        "update_army_mode"
+      ],
+      "checks": [
+        "T4 force ratio: 40 Roaches vs 1 LiberatorAG 11.4, vs 10 BC 0.5, Hydras vs BC 69/91",
+        "seed 06 replay: no retreats"
+      ]
+    },
+    {
+      "change_id": "C5",
+      "functions": [
+        "update_air_and_cloak_flags",
+        "harass_spores_wanted",
+        "static_wanted",
+        "manage_static_defense",
+        "detection_tech_due",
+        "lair_due",
+        "manage_morphs",
+        "overseer_actions",
+        "cloak_guard_town",
+        "manage_detection_priority",
+        "air_only_threat",
+        "larva_emergency",
+        "manage_larva",
+        "macro_actions"
+      ],
+      "checks": [
+        "T5 Banshee near main -> 2 Spore intents, Lair due",
+        "T11 cloak -> 2 Overseer morphs",
+        "T12 Overseer guards mineral line",
+        "T13 air-only threat not larva emergency",
+        "seed 03 replay Spores 296-314 s"
+      ]
+    },
+    {
+      "change_id": "C6",
+      "functions": [
+        "dodge_disruptor",
+        "ravager_bile",
+        "focus_target",
+        "queen_fight",
+        "queen_fall_back"
+      ],
+      "checks": [
+        "T6 disruptor dodge move away; ball never targeted"
+      ]
+    },
+    {
+      "change_id": "C7",
+      "functions": [
+        "open_counter_window",
+        "counter_window_ready",
+        "update_army_mode"
+      ],
+      "checks": [
+        "T7 counter window open/launch/no launch/expire/Zerg none",
+        "replay seeds 08/11/13/14 counter_window launches"
+      ]
+    },
+    {
+      "change_id": "C8",
+      "functions": [
+        "initial_state",
+        "observe_world"
+      ],
+      "checks": [
+        "loader name check",
+        "state_growth.py seed-701000008 bounded",
+        "replay state sizes <= 36 KB"
+      ]
+    }
+  ],
+  "unresolved_limitations": [
+    "Not validated in live SC2; replays use observations generated by the parent's own actions.",
+    "No cloak observation field: cloak is inferred from unit types; Widow Mine/Ghost answered with Overseers only.",
+    "No pathing/ability-availability queries (python_sc2_reference capability_limits); bile/dodge use distance heuristics."
+  ]
+}

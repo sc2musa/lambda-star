@@ -1,0 +1,88 @@
+{
+  "agent_name": "critic_agent",
+  "task": "review",
+  "candidate_id": "stage1-multi-gen4",
+  "editing_parent_id": "stage1-multi-gen1",
+  "review_gate": "high_only",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "plan_alignment_note": "Every C1-C7 requirement maps to code in input/candidate/policy.py (diff against input/parent/policy.py, 968 changed lines). The one behavioral surprise, AD11 moving the Infestation Pit to about 8:00, is what plan T5/AD11 literally specify. It contradicts the plan's own T10 rationale and MP5 expectation, so it is a Planner calibration issue (CR-11), not a Coding deviation.",
+  "summary": "Pre-game review only; no new game performance is claimed. The candidate loads, keeps the parent macro core and adds the HIGH Drone-floor ledger, a per-tick post-hold counter window, a 50-supply dominance floor until 15:00, an earlier Pit/Hive path, the late gas ladder with a 12:00 mineral filler, and launch logging. I replayed 14 recorded traces open loop through the candidate. Results: 0 exceptions and 0 intents that would be rejected. Counter requests and launches occurred on the same tick at 301.1/315.4 s (seed 5), 390.0 s (seed 6), and 327.5/381.8 s (seed 7). The dominance floor waited at 419-477 s on seeds 1/2/3/8 while seed 4 still launched at 460 s with 53 supply. State stayed bounded through 40:00. No critical or high issue was found. Three nonblocking issues (one medium, two low) are recorded for later rounds.",
+  "checks": [
+    {"id": "K1", "name": "identity and integrity", "result": "pass", "evidence": "root.json name = request.json candidate_id = stage1-multi-gen4. sha256 policy.py 70b402b7...dcf85 and root.json 6cd5f6da...a035 match candidate/static_validation.json. The parent hash aa7253b9 equals evidence/policies/stage1-multi-gen1. UNIT_TYPES is unchanged from the parent. The root is the same 7-leaf parallel tree."},
+    {"id": "K2", "name": "loader / API", "result": "pass", "evidence": "code_policy.PolicyInstance.from_directory(input/candidate) loaded and ticked 46k+ recorded observations without exception. Every emitted intent passed validate_intent. My adapter-rule approximation (actor is a current own unit, unit target is own or visible, point is on the map) counted 0 bad intents in 14 traces."},
+    {"id": "K3", "name": "C1 HIGH ledger port", "result": "pass (open loop)", "evidence": "high_threat_ledger (policy.py:2296) runs FIRST items after the Pool step and SECOND items at the end of execute_opening (2149-2166). The parent ling/Roach/Spine steps are skipped only while the ledger is active. worker_target applies the 18 + builders floor after the caps. gas_demand holds 1 extractor below 20 Drones. The extractor cancel never removes the only extractor. HIGH can only be set before 390 s (update_threat_level:1074-1077) and is stale-cleared by about 480 s, so the ledger/gas pull cannot re-arm late. Drone counts under HIGH cannot be verified open loop because the recorded production is from the old policies."},
+    {"id": "K4", "name": "C2 counter window", "result": "pass (open loop)", "evidence": "Replays through the candidate: 04-1 soft clear and request at 301.1 s (16 supply, rule A_own_ge_1_3_enemy, trace L905); 04-3 opened 282.1 s, 94 evaluations, request at 315.4 s (16 supply, L948); 05-1/05-3 at 390.0 s (40/36 supply, L1171); 06-3 at 327.5 s (22 supply, L984); 06-1 opened 333.6 s, paused on a re-arm at 345.4 s, resumed, request at 381.8 s (16 supply, L1147). Each request launched threat_clear_counter on the same tick toward enemy_natural, and the window closed as 'launched'. There is no counter_evals_done latch; the parent's one-shot test in clear_threat was removed."},
+    {"id": "K5", "name": "C3 dominance floor", "result": "pass (open loop)", "evidence": "03-1: dominance at 460.0 s with 53 supply (unchanged). awaiting_supply_floor first at 418.9 s (00-1, 41 supply), 437.1 s (01-1, 40), 473.2 s (02-1, 46), 435.0 s (07-1, 40), 458.2/477.5 s (03-3/01-3). There was no dominance launch below 50 supply before 900 s in any replay. Counterattack, max_timing and stalled_home are untouched, so the army still has launch paths without intel."},
+    {"id": "K6", "name": "C4 late tech", "result": "pass with plan concern CR-11", "evidence": "hive_path_item (2681) and enemy_late_tech_seen (2667) implement T5/AD11 exactly. pit_due fired with reason ad11_enemy_late_tech at 480.0-480.4 s in 00-1/01-1/02-1/03-1/01-3/03-3/07-3 and at 517.1 s in 07-1. The trigger was a first enemy Infestor sighting at 454.3 s (00-1), 407.9 s (02-1) and 464.6 s (07-1). K7 keeps Queens and Overlord speed off the Lair once the Pit is planned."},
+    {"id": "K7", "name": "C5 gas ladder / filler", "result": "pass (open loop)", "evidence": "On the 07-1 trace (seed 8 parent, 6920 bank), the candidate emits Zergling-pair filler only from 720 s. filler.lings_5min stayed 74-218 and was pruned to 300 s. It also requests extractors toward the 7/8 target where the parent issued 1-3 builds per 2 min. The thousands of train:105 intents per 2 min are an open-loop artifact: the recorded larvae never become eggs. Drones still have priority over the filler in army_production."},
+    {"id": "K8", "name": "state lifecycle / growth", "result": "pass", "evidence": "state_growth.py --match 04-stage1-multi-gen3 (40:00, 6721 ticks): total 41 -> 162 -> 146 KB, with no key rising while own_units falls (enemy_army_memory 1-8 KB). For 07-stage1-multi-gen1 (35:48): total 42 -> 183 -> 134 KB. New collections each have a removal path: enemy_army_memory (120 s age and kill pop), filler.samples (300 s), gas_pull.toggles (120 s), counter_window/high_ledger/hold_rescout/launch_inputs (single records overwritten or set to None), launches (last 20)."},
+    {"id": "K9", "name": "runtime cost", "result": "pass", "evidence": "Candidate p95/max per tick in my replays: 8.5-24.3 ms / 12.4-58.8 ms. Coding's paired figures (+0% to +14% over the parent) are consistent; the seed-8 candidate p95 was 24.3 ms here vs 26.0 ms in Coding's run. Hardware-dependent; not an acceptance cap."},
+    {"id": "K10", "name": "attack-transition sanity", "result": "pass (decision level only)", "evidence": "Open-loop launches leave gather/regroup toward enemy_natural (counter) or select_target (dominance/max_timing), with regroup and relaunch afterwards, e.g. 04-3: counter 315 s, retreat 506 s, dominance 767 s, max_timing 944 s. Actual departure, arrival and structure kills can only be verified in the next postmortem."},
+    {"id": "K11", "name": "prior issues", "result": "pass", "evidence": "No open prior issues (strategy_context prior_open_issue_ids = []). The CR-1/CR-2/CR-4 code is retained. manage_squads, economic_depletion, enter_or_leave_end_game, select_phase and end_game_sweep_ready have function bodies identical to the parent. update_threat_level only gained the update_soft_clear call. CR-8/CR-9 target gen3 code (concentrated defense, natural_due reservation) that is not present in the candidate."}
+  ],
+  "issues": [
+    {
+      "id": "CR-11",
+      "severity": "medium",
+      "category": "plan",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "planner/plan.json T5/AD11 (line 87, 153) vs T10 (line 92), C4 acceptance (line 239), MP5 (line 309); candidate policy.py enemy_late_tech_seen:2667, hive_path_item:2681, casters_ever:898",
+      "explanation": "Expected (plan T10/C4/MP5): Pit/Hive is gated after 10:00 so it never competes with the 7:00-10:00 launch army; Pit starts 10:00-11:00. Actual: the AD11 early trigger (any Infestor/Viper ever seen, workers >=44, now >=480 s) is met by the Harder AI's routine Infestors at 6:48-7:45. So the Pit is due at 8:00 in every macro trace replayed. A Hive about 9:00-9:30 then makes the Cavern (3 bases), level-3 rows and Ultralisks eligible inside the same window where C3 asks for a 50-supply army. Coding implemented the plan literally and flagged it. Effect on wins is uncertain: the cost is moderate (Pit+Hive 300/250, then Cavern 150/200), and an earlier Hive was a stated goal. It is not likely to lose games by itself, hence medium and nonblocking. Repair: Planner should either accept an 8:00 Pit explicitly and update T10/MP5, or narrow AD11, e.g. enemy Hive/Greater Spire, or >=2 casters with now >=600 s.",
+      "evidence": [
+        "Open-loop candidate replays: milestone pit_due reason ad11_enemy_late_tech at 480.0 s (00-1, 01-1, 02-1, 01-3, 03-3), 480.4 s (03-1, 07-3), 517.1 s (07-1)",
+        "First enemy Infestor (111) visible: 454.3 s at (40,124) in 00-1, 407.9 s at (136,73) in 02-1, 464.6 s at (131,72) in 07-1; intel.tech had no 101/102 at 482 s",
+        "plan.json:92 T10: 'it is gated after 10:00 so it never competes with the 7:00-10:00 launch army'",
+        "candidate/response.md 'For Planner and Critic': AD11 moves the Pit to about 8:00"
+      ],
+      "verification": "Next batch: Infestation Pit start and Hive completion times, and army supply at 9:00 and 10:00 vs the parent on the same seeds."
+    },
+    {
+      "id": "CR-12",
+      "severity": "low",
+      "category": "risk",
+      "owner": "coding_agent",
+      "blocking": false,
+      "location": "candidate policy.py open_counter_window:1255-1261 (terminal 'requested'), update_counter_window:1315, launch_readiness:4054",
+      "explanation": "Expected (R2: no permanent hold decision from a single tick): the counter stays available until it launches or the window expires. Actual: a passing evaluation sets status 'requested', which is terminal. If the 45 s request is not consumed, the window never re-evaluates before 600 s. That can happen if the army stays in 'defend' because home_threat re-activates, or if symmetric launching supply drops below 16 through casualties or a Ravager morph. This is a narrower residue of the one-shot latch. It did not occur in any replay: all six requests launched on the same tick. Repair: when a request expires without a launch and now < closes_at/600 s, set status back to 'open' (or 'paused') instead of leaving it 'requested'.",
+      "evidence": [
+        "open_counter_window returns early for status in ['requested','expired','launched'] (policy.py:1261); update_counter_window only evaluates status open/paused",
+        "Open-loop: request and threat_clear_counter launch occurred on the same tick in 04-1 (301.1 s), 04-3 (315.4 s), 05-1/05-3 (390.0 s), 06-1 (381.8 s), 06-3 (327.5 s)"
+      ],
+      "verification": "Fixture: request the counter while army.mode='defend' with home_threat re-activated for >45 s. The window should reopen and request again after the threat clears."
+    },
+    {
+      "id": "CR-13",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "planner/plan.json C2 (16-supply counter) and C3 (DOMINANCE_EARLY_SUPPLY 50 until 900 s), marked calibrate",
+      "explanation": "These are untested launch calibrations, not defects. (1) Seed-5-like counters now leave with exactly 16 supply (8 Roaches): own 14.8-15.6 vs 60 s memory 6.9-12.0. The parent's winning seed-5 counter had 18 supply. A thinner counter may meet the returning enemy army. (2) The floor removes the 40-47-supply hits at 419-477 s on seeds 1/2/3/8. In open loop the next launch is dominance at 520-777 s or max_timing at 709-753 s. That gives the Harder AI time for the Infestor/Lair tech it already showed at 6:48-7:45. Either effect could falsify the plan (its falsification list already covers both). Watch rather than repair.",
+      "evidence": [
+        "Open-loop launch inputs: 04-1 counter supply 16 own 14.82 enemy 6.93; 04-3 counter supply 16 own 15.61 enemy 12.0",
+        "Open-loop first non-counter launch: 00-1 dominance 520.4 s (53.5 supply); 01-1 600.4 s (69.5); 02-1 max_timing 709.6 s; 07-1 max_timing 753.2 s",
+        "postmortem F04: the parent's seed-5 counter at 316 s had 18 supply"
+      ],
+      "verification": "Next postmortem: counter lost/killed within 40 s of contact in the HIGH seeds; first non-counter launch time, supply and outcome; macro-seed win times vs the parent."
+    }
+  ],
+  "resolved_issues": [
+    {"id": "CR-1", "evidence": "Retained: economic_depletion (policy.py:3252, depleted_since latch at 3270-3271), enter_or_leave_end_game (3294), select_phase (3325) and end_game_sweep_ready (4089) are identical to the parent (CR-normalized function-body hash comparison)."},
+    {"id": "CR-2", "evidence": "Retained: update_threat_level (policy.py:1064-1101) still returns from 'cleared' only and lets 'macro' escalate to HIGH before 390 s; the only addition is the update_soft_clear call under HIGH."},
+    {"id": "CR-4", "evidence": "Retained: manage_squads is byte-identical to the parent. Squads form only in late_game/end_game with >=100 supply, so the C2 counter release (which clears squad_recalled only during a threat_clear_counter attack before 600 s) cannot strip a recalled squad from home defense."},
+    {"id": "CR-8", "evidence": "Not applicable / remains resolved: gen3 concentrated defense (update_defense_concentration, M11) is not ported; no such function exists in candidate/policy.py."},
+    {"id": "CR-9", "evidence": "Not applicable / remains resolved: gen3's natural_due departure reservation is not ported; expansion_actions is the parent's."}
+  ],
+  "historical_notes": [
+    "CR-3 (low, planner; medium threat clears at 4:30) was retained as accepted risk in round 1 and is cited by the plan as RB10. It is not in allowed_resolution_ids or prior_open_issue_ids, so it is neither closed nor reopened here.",
+    "CR-5, CR-6 and CR-7 were raised against gen2's peak-hold estimate, parity and dominance freshness. The plan C7 explicitly does not port those gen2 parts.",
+    "CR-10 (low, planner; AD12 behind state + M11) concerns gen3 C7/AD12, which is not ported.",
+    "Postmortem labels R1-R5 are recommendations, not review issues. The plan dispositions R1-R4 as implement and R5 as defer, with C6 logging contact points."
+  ],
+  "evidence_limits": [
+    "All replays are open loop. The candidate sees recorded observations from the parent or gen3 games; its own commands do not change units, production, positions or fights. Drone floors, army sizes at launch, and fight outcomes are therefore not verified.",
+    "No game was launched. Nothing here measures win rate or engagement quality."
+  ]
+}

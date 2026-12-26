@@ -1,0 +1,46 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run2-gen1",
+  "editing_parent_id": "scratch1-run2-gen8",
+  "evidence": [
+    "Parent 10-14 over 24 games vs CheatInsane Zerg; 12 losses end at 10:16-15:25 after the 8:45-10:30 enemy push (DIGEST.md, replay fights).",
+    "Forced wave 0 launched at 7:10-7:30 in 23/24 games while posture was defensive in 21, followed by a retreat (policy_state army/posture).",
+    "Enemy estimate collapsed when memory expired after 90 s or own units passed the spot (seed 01: 32 -> 8 at 8:02, wave 2 lost roaches, ravager, lurker egg).",
+    "Gas deadlock in seed 21: gas_off for 805 s, vespene frozen at 185, 8 extractors with 0 workers, 1866 Zerglings.",
+    "41 drones killed at overrun bases in seed 02; mutas in 8/12 macro-build losses with spores only after they arrived; opening supply block 35-43 s at 5:00 in 21/24 games."
+  ],
+  "primary_hypothesis": "Keeping the army out of losing 7:10-8:30 attacks (persistent enemy estimate + gated waves), preparing spores, earlier lurkers and drone evacuation for the 8:45-10:30 CheatInsane push, and fixing the gas deadlock converts more macro-build games into held defenses followed by counterattacks, without changing the roach-timing games the parent already wins.",
+  "predicted_observable_change": "Defensive-posture games: no army.wave before a counterattack window (reason 'counter'), 185 supply, real superiority, stall-break or 15:00; len(enemy_army) no longer halves within 20 s without fights; Hydra Den intent ~6:00-6:15 and Lurker Den at Den completion; spores requested 7:00-7:30 at 8+ harvester bases; gas_off episodes <= 60 s; drone evacuation (state.evac) when a base is overrun; third overlord at 18 supply (supply_blocked_seconds_at_300 lower). Offline replay of the parent traces: seed 14 first wave becomes a counterattack at 10:31 instead of the forced 7:09 wave; seed 21 has no gas_off episode; seed 02 evacuates 16 drones at 9:03.",
+  "possible_regressions": [
+    "More passive mid game if the persistent estimate stays high; fallbacks are counterattack/maxed/15:00.",
+    "Kill heuristic miscounts deaths outside vision.",
+    "Roach-timing games lose their forced 6:00 wave when posture is defensive (04, 12, 18, 22, 24 were defensive at 6:00).",
+    "Pre-emptive spores and earlier dens cost ~500 minerals and ~250 gas before 7:30.",
+    "Evacuated drones may path past enemies; the spire scout may lose the only early overseer."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads; root name scratch2-run2-gen1; UNIT_TYPES unchanged (21 ids).",
+    "tmp_tests.py (removed after use): 62 assertions on real seed-14 observations, 62 passed, 0 failed - C1 kill confirmation/stale/240 s expiry/60 s kill window/estimate persistence; C2 no forced wave in defensive posture, forced wave kept in normal posture, counter window (>=16 killed supply, 3 s clear, >=24 supply, 25 s after retreat), maxed, late fallback; C3 seed-21 deadlock resumes, 500 threshold with Lair, 60 s max off, 20 s min on; C4 pre-emptive spores at 7:05/7:35 vs build mode, 2 spores vs 4 mutas, spire scout start/route/abort; C5 dens not deferrable, lurker shares 0.40/0.30/0.10; C6 danger hall, evacuation to a distant mineral, no re-commands for 20 s, construction pick excludes evacuees, expiry/death pruning, 80-tick moving/congested drones re-evacuating only drones still inside the radius, idle assignment avoids danger halls; C7 B10 overlord at 18 supply (reserve without larva, train with larva); C8 defend point 3 vs banelings, 9 otherwise.",
+    "tmp_all.py (removed): all 24 recorded traces replayed through the full tree - 0 exceptions, 0 intents with non-own actor / non-visible unit target / off-map point, p95 tick 0.77-5.49 ms, max 17.6 ms, final state 7.7-47.6 KB.",
+    "state_growth.py --match seed-701200009 and seed-701200022 --policy output: mean 1.6-1.7 ms, worst 10.9-16.3 ms; state peaks at 41 KB / 31 KB with no key growing with elapsed time (enemy_army bounded by the 240 s window, kills by 60 s, evac/danger_halls by live tags and 20 s expiry).",
+    "tmp_replay.py (removed) counterfactual decision logs on seeds 01,02,04,10,14,21,23 compared with the parent: forced wave removed in defensive posture, counter waves after held defenses, no counter within 25 s of a retreat (fixed after the first replay showed a 6 s retreat->counter flap in seed 21), estimate stable, gas_off once vs 7 times (seed 14), Hydra Den 6:12 vs 6:36 in seed 02.",
+    "Not run: live SC2 games (forbidden in this call); synthetic replays do not execute the candidate's own commands, so trajectory effects are untested."
+  ],
+  "changed_files": ["policy.py", "root.json", "plan.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["update_enemy_memory", "enemy_record_killed", "recent_kill_supply", "incoming_supply", "choose_expansion_site", "enemy_estimate", "initial_state"], "checks": ["tmp_tests C1 (11 assertions)", "24-trace replay est stability", "state_growth seed 09/22"]},
+    {"change_id": "C2", "functions": ["counter_window", "wave_ready", "wave_ready_parent", "army_strategy"], "checks": ["tmp_tests C2 (11 assertions)", "counterfactual replay seeds 02/04/10/14/21"]},
+    {"change_id": "C3", "functions": ["update_gas_float"], "checks": ["tmp_tests C3 (5 assertions)", "seed 21 replay: no gas_off episode"]},
+    {"change_id": "C4", "functions": ["remembered_air_attackers", "remembered_spire", "spore_target", "spore_spot", "spore_intents", "spire_scout_route", "spire_scout", "overseer_control"], "checks": ["tmp_tests C4 (8 assertions)", "replay spore request times seeds 01/02/04/10/14"]},
+    {"change_id": "C5", "functions": ["structure_plan", "composition_targets"], "checks": ["tmp_tests C5 (5 assertions)", "replay den request times"]},
+    {"change_id": "C6", "functions": ["hall_local_danger", "update_danger_halls", "safest_hall", "is_building_drone", "drone_evacuation", "worker_management", "pick_drone", "assign_idle_drone", "transfer_workers", "build_context"], "checks": ["tmp_tests C6 single-tick (7) and 80-tick multi-tick (7)", "seed 02 replay evacuation at 9:03"]},
+    {"change_id": "C7", "functions": ["opening_build_order", "opening_step_status", "opening_act"], "checks": ["tmp_tests C7 (3 assertions)", "replay overlord request 121 s vs parent 130 s (seed 02)"]},
+    {"change_id": "C8", "functions": ["emergency_defense", "defense_plan"], "checks": ["tmp_tests C8 (2 assertions)", "seed 23 replay requests a third spine"]},
+    {"change_id": "C9", "functions": ["root.json name", "module docstring"], "checks": ["PolicyInstance name == scratch2-run2-gen1"]}
+  ],
+  "unresolved_limitations": [
+    "Strength effects are unverified until games are played; offline replays use the parent's trajectories.",
+    "Kill confirmation is heuristic (no death events in the observation)."
+  ]
+}

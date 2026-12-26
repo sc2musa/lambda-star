@@ -1,0 +1,197 @@
+{
+ "agent_name": "coding_agent",
+ "candidate_id": "stage1-multi-gen5",
+ "decision": "candidate",
+ "evidence": [
+  "input/planner/plan.json K1-K9",
+  "input/parent (stage1-multi-gen1) as the editing base",
+  "input/evidence/policies/stage1-multi-gen4/policy.py as the verbatim source for the C1/C2/C6 ports",
+  "16 saved policy traces in input/evidence replayed open loop",
+  "static_validation.json"
+ ],
+ "primary_hypothesis": "Starting from gen1's tempo doctrine, add gen4's HIGH-threat ledger and post-hold counter window (K1/K2). Aim the first launch at an enemy Hatchery under construction (K3). Stop lone scouts from capping Drones or closing bases (K4). Gate the Pit/Hive on a real late economy (K5) and expand the late gas/worker ladder (K6). After 15:00, add a memory-gated base_strike and a 180 s no-launch watchdog (K7). Against Harder Zerg this should survive early aggression without stalling the economy and keep the main army attacking late.",
+ "predicted_observable_change": "Under HIGH threat: an 18-22 Drone floor with high_ledger items, high_soft_clear and counter_window_request milestones around 5:30-6:30, and Extractor cancels when Drones < 18. The first_launch_target milestone often has kind=building. No early_pressure from a single scout (weight < 2). Pit (94) does not appear before 11:00 unless the enemy reaches Hive tech, and the Cavern waits for 80 army supply. Gas demand reaches 7-8 at >= 4 mining bases, and the worker target reaches 72. After 15:00 a watchdog launch follows at most 180 s of gathering, and some launches have kind=base_strike with abort reasons recorded. launch_inputs and the launch outcome fields are present in state for the Critic.",
+ "possible_regressions": [
+  "Evidence is open-loop replay and synthetic fixtures only; no live SC2 game was run, so actual engine acceptance and outcome changes are unverified",
+  "The K4 threat thresholds (weight 2.0, 1.2x defenders) are uncalibrated; a real two-unit poke may now be ignored until damage is taken",
+  "base_safe also gates valid_mineral_targets, so worker transfer follows the new K4 safety rule as well as mining capacity",
+  "next_technology checks the preemptive Spire before the Pit (gen4 order), so a late Spire can delay Hive slightly",
+  "A base_strike abort with zero losses does not increment base_strike_fails, so a launch/abort cycle is possible at the regroup cadence",
+  "The third-base check usually runs at most once before the first launch; a third taken later is found only by normal scouting",
+  "enemy_buildings memory grows to about 22 KB in long games (unchanged parent behavior, bounded by distinct structures)"
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory('output') loads policy.py+root.json; name=stage1-multi-gen5, 265 functions, code_sha256 e3ea4dd3..., root_sha256 18b041a6...",
+  "Open-loop replay of all 16 saved traces (00-07 of gen1 and gen4): 0 leaf exceptions, every intent passes validate_intent, 0 intents with a non-own actor, invisible unit target or off-map point",
+  "Paired tick timing parent vs candidate on identical observations: 01-zerg-4 p95 20.63/20.38 ms, 02-zerg-4 22.21/22.29, 07-zerg-1 20.67/20.72, 00-zerg-1 10.62/11.20 (diagnostic only)",
+  "K1: on 06-zerg-4 between 187 and 420 s the high_ledger item equals gen4's logged item on 47/47 ticks; high_soft_clear at 342.1 s; macro traces 00/01/02-zerg-1 never emit a ledger item; synthetic test: Extractor cancel (ability 314) with < 18 Drones",
+  "K1/K2: AST of ported functions is identical to gen4 (ledger, soft clear, gas pull, extractor cancel, hold rescout, counter window, symmetric_strength, release_home_units, clear_threat, record_enemy_memory, larva_actor, roach_floor, update_threat_level, choose_plan, ...)",
+  "K2: counter_window_request at 336.8 s (04-zerg-4), 390.0 s (05-zerg-4), 342.1 s (06-zerg-4) and 381.8 s after a re-arm (06-zerg-1); dominance launch at 460.0 s on 03-zerg-1",
+  "K3: 03-zerg-1 first launch targets building_4411883521 (build progress 0.04); 4 synthetic tests (an injected building Hatchery is the 473 s dominance target; the undefended one is preferred; rows older than 90 s and finished Hatcheries are excluded; the avoid radius is respected); the third-check sites resolve to the enemy third",
+  "K4: on 02-zerg-4 L1442-1832 and 00-zerg-1 L1487-1682, 0 early_pressure ticks with enemy weight < 2 and 0 usable-base drops (parent: 249/141 ticks, 11/4 drops); 3 synthetic tests (a lone Zergling sets no pressure, 8 Roaches set it, a Zergling damaging a Drone sets it); 04-zerg-4 pressure begins at contact (273.2 s)",
+  "K5: next_technology never returns 94 on 01/02-zerg-4 between 480 and 600 s; reactive pit_due at 672.9 s on 07-zerg-1; hive_path_item returns 94 at 860 s with 70-116 gas (no bank margin); ultra_cavern_due requires 80 army supply",
+  "K6: on 07-zerg-1 after 21:00, gas_demand is 8 at >= 4 mining bases without pressure, 6 under pressure or at 3 mining bases; manage_gas sorts geysers farthest-first after a depletion",
+  "K7: worst quiet gather gap 196.8 s, then a watchdog launch on the next tick (01-zerg-4); base_strike targets 59-120 from the anchor (02-zerg-4 at 926 s); 6 synthetic tests (fails counter, M5 aborts, kind kept after 2 fails, inactive before 900 s and in end_game, target farthest from the anchor)",
+  "K8: launch_inputs and per-launch contact/lost/killed/outcome/watchdog fields, plus the milestones first_launch_target, first_dominance_launch, first_base_strike and first_watchdog_launch, observed in the K3/K7 replays",
+  "K9: every emitted UnitTypeId/AbilityId/UpgradeId is in ids.json; UNIT_TYPES equals the parent's; grep finds no dominance_supply_floor, DOMINANCE_, filler or casters_ever; the parent's CR-1/2/4/8/9 functions are unchanged",
+  "State hygiene: invariant checks on 06-zerg-1, 00-zerg-1 and 04-zerg-4 (base_damage_at keys are live townhalls, enemy_army_memory <= 120 s, no dead third-check/hold-rescout tags, launches <= 20, no empty squads); state_growth.py on 01-zerg-4 (6721 ticks) and 07-zerg-1 (6013 ticks): no key keeps rising once own units level off (enemy_buildings ~22 KB, bounded by distinct remembered structures, unchanged parent behavior); final state 80-155 KB",
+  "Synthetic test suite: 14/14 pass"
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "K1",
+   "functions": [
+    "high_threat_ledger",
+    "high_ledger_item",
+    "high_ledger_active",
+    "update_soft_clear",
+    "high_soft_cleared",
+    "update_gas_pull",
+    "extractor_cancel_due",
+    "start_hold_rescout",
+    "hold_rescout_actions",
+    "worker_target",
+    "gas_demand",
+    "execute_opening",
+    "static_goal",
+    "larva_actor",
+    "larva_drone_turn",
+    "high_ledger_spare_queen",
+    "recovery_actions",
+    "update_threat_level"
+   ],
+   "checks": [
+    "K1: on 06-zerg-4 between 187 and 420 s the high_ledger item equals gen4's logged item on 47/47 ticks; high_soft_clear at 342.1 s; macro traces 00/01/02-zerg-1 never emit a ledger item; synthetic test: Extractor cancel (ability 314) with < 18 Drones",
+    "K1/K2: AST of ported functions is identical to gen4 (ledger, soft clear, gas pull, extractor cancel, hold rescout, counter window, symmetric_strength, release_home_units, clear_threat, record_enemy_memory, larva_actor, roach_floor, update_threat_level, choose_plan, ...)"
+   ]
+  },
+  {
+   "change_id": "K2",
+   "functions": [
+    "update_counter_window",
+    "open_counter_window",
+    "close_counter_window",
+    "counter_window_pause_reason",
+    "record_enemy_memory",
+    "symmetric_strength",
+    "release_home_units",
+    "clear_threat",
+    "choose_plan",
+    "launch_army"
+   ],
+   "checks": [
+    "K1/K2: AST of ported functions is identical to gen4 (ledger, soft clear, gas pull, extractor cancel, hold rescout, counter window, symmetric_strength, release_home_units, clear_threat, record_enemy_memory, larva_actor, roach_floor, update_threat_level, choose_plan, ...)",
+    "K2: counter_window_request at 336.8 s (04-zerg-4), 390.0 s (05-zerg-4), 342.1 s (06-zerg-4) and 381.8 s after a re-arm (06-zerg-1); dominance launch at 460.0 s on 03-zerg-1"
+   ]
+  },
+  {
+   "change_id": "K3",
+   "functions": [
+    "building_town_target",
+    "town_defense",
+    "remembered_queens",
+    "select_target",
+    "third_base_check_actions",
+    "third_check_sites",
+    "finish_third_check",
+    "enemy_extra_town"
+   ],
+   "checks": [
+    "K3: 03-zerg-1 first launch targets building_4411883521 (build progress 0.04); 4 synthetic tests (an injected building Hatchery is the 473 s dominance target; the undefended one is preferred; rows older than 90 s and finished Hatcheries are excluded; the avoid radius is respected); the third-check sites resolve to the enemy third"
+   ]
+  },
+  {
+   "change_id": "K4",
+   "functions": [
+    "meaningful_threats",
+    "local_threat_safe",
+    "update_base_damage",
+    "base_safe",
+    "pressure_from_home",
+    "mining_capacity",
+    "valid_mineral_targets",
+    "gas_supported"
+   ],
+   "checks": [
+    "K4: on 02-zerg-4 L1442-1832 and 00-zerg-1 L1487-1682, 0 early_pressure ticks with enemy weight < 2 and 0 usable-base drops (parent: 249/141 ticks, 11/4 drops); 3 synthetic tests (a lone Zergling sets no pressure, 8 Roaches set it, a Zergling damaging a Drone sets it); 04-zerg-4 pressure begins at contact (273.2 s)"
+   ]
+  },
+  {
+   "change_id": "K5",
+   "functions": [
+    "hive_path_item",
+    "lair_unit_for_hive",
+    "preemptive_spire_due",
+    "ultra_cavern_due",
+    "next_technology",
+    "research_actors"
+   ],
+   "checks": [
+    "K5: next_technology never returns 94 on 01/02-zerg-4 between 480 and 600 s; reactive pit_due at 672.9 s on 07-zerg-1; hive_path_item returns 94 at 860 s with 70-116 gas (no bank margin); ultra_cavern_due requires 80 army supply"
+   ]
+  },
+  {
+   "change_id": "K6",
+   "functions": [
+    "gas_demand",
+    "manage_gas",
+    "worker_target"
+   ],
+   "checks": [
+    "K6: on 07-zerg-1 after 21:00, gas_demand is 8 at >= 4 mining bases without pressure, 6 under pressure or at 3 mining bases; manage_gas sorts geysers farthest-first after a depletion"
+   ]
+  },
+  {
+   "change_id": "K7",
+   "functions": [
+    "late_doctrine_active",
+    "launch_watchdog_due",
+    "late_launch_kind",
+    "weighted_median",
+    "enemy_army_anchor",
+    "base_strike_target",
+    "base_strike_abort"
+   ],
+   "checks": [
+    "K7: worst quiet gather gap 196.8 s, then a watchdog launch on the next tick (01-zerg-4); base_strike targets 59-120 from the anchor (02-zerg-4 at 926 s); 6 synthetic tests (fails counter, M5 aborts, kind kept after 2 fails, inactive before 900 s and in end_game, target farthest from the anchor)"
+   ]
+  },
+  {
+   "change_id": "K8",
+   "functions": [
+    "launch_army",
+    "accumulate_launch_result",
+    "finalize_launch_outcome",
+    "set_army_mode"
+   ],
+   "checks": [
+    "K8: launch_inputs and per-launch contact/lost/killed/outcome/watchdog fields, plus the milestones first_launch_target, first_dominance_launch, first_base_strike and first_watchdog_launch, observed in the K3/K7 replays"
+   ]
+  },
+  {
+   "change_id": "K9",
+   "functions": [
+    "initial_state",
+    "prune_tag_collections",
+    "prune_time_windows",
+    "root.json"
+   ],
+   "checks": [
+    "code_policy.PolicyInstance.from_directory('output') loads policy.py+root.json; name=stage1-multi-gen5, 265 functions, code_sha256 e3ea4dd3..., root_sha256 18b041a6...",
+    "Open-loop replay of all 16 saved traces (00-07 of gen1 and gen4): 0 leaf exceptions, every intent passes validate_intent, 0 intents with a non-own actor, invisible unit target or off-map point",
+    "Paired tick timing parent vs candidate on identical observations: 01-zerg-4 p95 20.63/20.38 ms, 02-zerg-4 22.21/22.29, 07-zerg-1 20.67/20.72, 00-zerg-1 10.62/11.20 (diagnostic only)",
+    "K9: every emitted UnitTypeId/AbilityId/UpgradeId is in ids.json; UNIT_TYPES equals the parent's; grep finds no dominance_supply_floor, DOMINANCE_, filler or casters_ever; the parent's CR-1/2/4/8/9 functions are unchanged",
+    "State hygiene: invariant checks on 06-zerg-1, 00-zerg-1 and 04-zerg-4 (base_damage_at keys are live townhalls, enemy_army_memory <= 120 s, no dead third-check/hold-rescout tags, launches <= 20, no empty squads); state_growth.py on 01-zerg-4 (6721 ticks) and 07-zerg-1 (6013 ticks): no key keeps rising once own units level off (enemy_buildings ~22 KB, bounded by distinct remembered structures, unchanged parent behavior); final state 80-155 KB"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live game verification",
+  "K4 thresholds uncalibrated",
+  "Possible zero-loss base_strike abort/relaunch cycling"
+ ]
+}

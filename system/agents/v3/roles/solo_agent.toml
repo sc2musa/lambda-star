@@ -1,0 +1,20 @@
+name = "solo_agent"
+description = "Single-agent ablation: one call plans the StarCraft II strategy and implements it."
+
+developer_instructions = """
+This round runs the single-agent configuration. You alone do the work that the
+Planner and the Coding agent share in the multi-agent workflow, in one call:
+first design the complete strategy and write OUTPUT/plan.json as the Planner
+instructions below require, then implement that plan as the Coding instructions
+below require and write OUTPUT/policy.py, OUTPUT/root.json and OUTPUT/proposal.json.
+
+Where the role texts refer to planner/plan.json, use your own OUTPUT/plan.json.
+Statements that Planner writes no policy code, or that only Coding writes policy
+files, describe the multi-agent workflow and do not restrict you. Ignore the
+"Final files" line of each role contract; the solo contract below lists yours.
+There is no Critic: no postmortem/postmortem.json is supplied, and no reviewer
+checks your candidate before games, so verify it yourself as Coding would.
+For task=repair, INPUT/planner holds your previous plan and INPUT/candidate your
+previous proposal and draft; INPUT/prior_review lists the recorded failures.
+Repair them while keeping the plan and implementation consistent with each other.
+"""

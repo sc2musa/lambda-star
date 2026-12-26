@@ -1,0 +1,147 @@
+{
+  "agent_name": "critic_agent",
+  "candidate_id": "stage1-multi-nopostmortem-gen2",
+  "editing_parent_id": "stage1-multi-nopostmortem-gen1",
+  "task": "review",
+  "revision": 0,
+  "review_gate": "high_only",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "plan_alignment_note": "policy.py implements plan C1-C9 as written. Declared interpretations are listed in proposal.json and are consistent with the plan's intent: (1) the roach schedule aims at the next milestone, so the deficit check is stricter between 230 and 300 s; (2) recovery entry uses the stage goal rather than worker_target, which collapses with capacity; (3) injured units count as defenders. The two medium issues (CR-07, CR-08) come from the plan's C1 rules, which the code reproduces faithfully. They are not code deviations.",
+  "checks": [
+    {
+      "id": "K1_loader_identity",
+      "result": "pass",
+      "detail": "code_policy.PolicyInstance.from_directory loads candidate/policy.py and root.json; the API validation passes. root.json name is stage1-multi-nopostmortem-gen2, which matches request.json candidate_id. The tree is identical to the parent except the name. 43 UNIT_TYPES are retained."
+    },
+    {
+      "id": "K2_state_growth_long_games",
+      "result": "pass",
+      "detail": "state_growth.py --policy candidate on 00-initial (40:00, 6721 ticks): mean 10.3 ms, worst 30.1 ms, state 42 -> 159 -> 97 KB. On 03-initial (38:25, 6453 ticks): mean 8.6 ms, worst 27.3 ms, state 41 -> 140 -> 99 KB. No key rises while own_units levels off. milestones grows 1 -> 8 KB (bounded labels plus log_event recent lists capped at 20). The new collections are pruned: town_losses (60 s), drone_deaths (60 s), drone_vanished (popped when the drone reappears or after 3 s), recent_damage (3 s). approach, recovery and expansion_reserve are single records. None appears in the top-12 keys."
+    },
+    {
+      "id": "K3_intent_legality_runtime",
+      "result": "pass",
+      "detail": "Open-loop replays through the candidate: 03 (4684 ticks, 47914 intents), 05 (1473 ticks), 06 (2613 ticks) and 01-initial (3058 ticks). 0 intents had a non-own actor, a non-visible unit target or an off-map point. Mean 2.4-9.3 ms per tick, worst 43.7 ms."
+    },
+    {
+      "id": "K4_defence_hold_no_flipflop_game05_06",
+      "result": "pass",
+      "detail": "Game 05 replay 314-343 s: the decision stays hold_fight while full_ratio is 1.0-1.3 (group_ratio 0.0-0.19). Combat intents are attack/fight only, with no move-to-main alternation. fall_back starts at 344.3 s, after the parent world's army is already dead (full_ratio 0.29). Game 06 replay 286-317 s: natural_hold, then defend at 299.6 s when full_ratio falls below 1.2. Every order is an attack toward the natural anchor, with no move to the main. This is open-loop: positions follow the parent's world."
+    },
+    {
+      "id": "K5_army_only_trigger_CR05_history",
+      "result": "pass",
+      "detail": "Game 00 replay 0-600 s: the parent switched to army_only five times on single scouting Zerglings (231.8, 315.7, 378.9, 442.5 and 472.5 s, about 100 s in total). The candidate stays balanced throughout. Lone Zerglings within 25 no longer recall the army: full_ratio 4-338 and recall false, while the home Zerglings handle them."
+    },
+    {
+      "id": "K6_recovery_false_positive_standard_games",
+      "result": "pass",
+      "detail": "Open-loop 0-900 s on standard wins 00, 01, 02, 03 and 07: recovery never enters, and the C5 recovery spines never fire. expansion_reserved first fires at 267-285 s in every game, with 3-8 reserve/release cycles caused by deferred_home_pressure."
+    },
+    {
+      "id": "K7_latch_exit_gate_and_deadline",
+      "result": "pass",
+      "detail": "Game 05 replay: the latch enters at 120.0 s and the exit is gated while the wave is present. It ends at 450.0 s through X3_deadline_7_30 (policy.py:2005-2008), so the CR-01 guarantee is kept. Drone scout milestones drone_scout_point_0..3 fire once each (113.9-128.6 s); the waypoint spam is gone."
+    },
+    {
+      "id": "K8_ling_runby_fixture_main",
+      "result": "fail_nonblocking",
+      "detail": "Fixture: game 00 observation at 450 s (army in natural_hold, about 46 tiles from the main mineral line), with 8 static enemy Zerglings injected between the main Hatchery and its minerals and held for 40 ticks. Candidate: recall is false (full_ratio 1.25, because one Queen and one unit within 35 of the anchor count as defenders). Mode stays natural_hold, 20 drones evacuate, 1 Queen attacks, and no army unit is ordered toward the Zerglings. The parent on the same fixture recalls and enters defend with 14 attack orders. With 12 Zerglings the candidate does recall (full_ratio 0.83). See CR-07."
+    },
+    {
+      "id": "K9_first_launch_open_loop",
+      "result": "info",
+      "detail": "First advance in open-loop replays, parent vs candidate: 00 387.1 -> 485.7 s, 03 310.0 -> 469.3 s, 07 357.9 -> 453.9 s. This matches Coding's K12. The world does not react to the candidate's commands, so this is not a game result. See CR-09."
+    },
+    {
+      "id": "K10_plan_alignment_C1_C9",
+      "result": "pass",
+      "detail": "Function-by-function diff of the parent and candidate (40 new functions, 32 changed, none removed). Each plan requirement maps to code: full_force_assessment and update_defense_decision (C1); defense_anchor, update_preposition, perimeter_engageable, defense_leash, spine_direction and spine_point_contested (C2); latch_roach_floor, latch_drone_choice, queen_target and latch_spine_goal (C3); latch_exit_gate and gas_demand (C4); update_recovery and the update_production_mode trigger (C5); counter_window_earned and launch_check (C6); reserve_expansion_if_due, floor_honours_reservation and fund_production (C7); drone_scout and EARLY_ARMY_RADIUS 30 (C8). The emit fix (a reservation only withholds the resource it reserves) and the per-tick idle-producer cache are correct, local bug fixes."
+    }
+  ],
+  "issues": [
+    {
+      "id": "CR-07",
+      "severity": "medium",
+      "category": "plan",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json C1 (home['recall'] uses full_ratio < 1.2; defenders = army within 35 of the anchor); policy.py home_assessment 1749-1752, full_force_assessment 1811-1836, select_army_mode 4480-4492, main_army_orders gather/natural_hold 5021-5033",
+      "explanation": "Recall into defend mode now depends on full_ratio. That ratio counts army units, Queens and static defence within 35 of the anchor whatever the army mode. Outside defend mode, the counted army only fights enemies within 10 of each unit (gather/natural_hold); the home Zerglings respond within 30 of themselves. A mid-size raid on a base 10-35 tiles from the idle army can therefore count as 'sufficiently defended' while no counted army unit is ordered to it. Losses are self-limiting: once the Queen dies the ratio falls and recall fires. The cost is drones, mining time and Queens in exactly the run-by case that game 04 showed.",
+      "evidence": [
+        "Fixture from the game 00 observation at 450 s with 8 Zerglings injected at the main mineral line: candidate recall false, full_ratio 1.25, mode natural_hold for 40 ticks. Intents: 20 drones move (evacuate) and 1 Queen attacks; 0 army orders toward the Zerglings.",
+        "Same fixture with the parent: recall true, defend, 14 army attack orders on the first tick.",
+        "Same fixture with 12 Zerglings: the candidate recalls (full_ratio 0.83), so the gap covers raids that are small relative to the Queens and stragglers near the anchor."
+      ],
+      "expected_behavior": "When home enemies are present and the defenders that make up full_ratio are not in defend mode, either those defenders are actually ordered to the threat, or recall uses only defenders that will engage.",
+      "actual_behavior": "full_ratio counts idle army units 10-35 tiles away and suppresses recall, so a run-by into a mineral line is answered only by a Queen and evacuating drones.",
+      "repair_requirement": "Planner: specify one of two fixes. (a) When home enemies have >= 2 combat supply and full_ratio < 2.0 (or own drones/structures were damaged in the last 3 s), counted army units within 35 of the anchor engage the threat in hold_fight-style orders without a full army recall. (b) Count only defenders already in defend mode or within 12 of the threat for the recall test. Verify with a run-by fixture (8 Zerglings at the main mineral line, army at the natural): at least 4 army units receive attack orders toward the Zerglings within 2 s. Verify again in live traces from home damage events."
+    },
+    {
+      "id": "CR-08",
+      "severity": "medium",
+      "category": "plan",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json C1 fall_back (natural anchor -> main ramp top -> main Hatchery); policy.py inner_anchor 1792-1808, fall_back_orders 5121-5135",
+      "explanation": "The fall_back chain has no last-stand step. When the threatened base is the main, inner_anchor returns a point 2 tiles behind the main Hatchery. fall_back_orders then gives every defender a 'move' there on each tick, including newly hatched units. command() re-issues the same move whenever the unit is idle and every 5 s while it is auto-attacking. Units therefore run behind the Hatchery, into the mineral line, while the enemy attacks the Hatchery, instead of fighting beside the Queens and the main spine. The parent's 'hopeless' fallback still let units with local enemies fight.",
+      "evidence": [
+        "Game 05 replay 344.3-377.5 s: decision fall_back, threat centroid at (36,133)-(38,128) on the main Hatchery (33.5,138.5). Combat intents are move-only (1-4 per tick) to (31.2,140.4). At 360 s a Roach at (31,136) gets 'move' with 15 Zerglings and 4 Roaches within 5.",
+        "policy.py:5134 commands 'move' for every row except during the first 2 s after the decision."
+      ],
+      "expected_behavior": "Falling back to the last anchor (the main Hatchery) turns into a stand: units there fight perimeter enemies with Queens, spines and new reinforcements, as hold_fight does.",
+      "actual_behavior": "Defenders and reinforcements at the main keep receiving move orders while the main is attacked.",
+      "repair_requirement": "Planner: add a terminal rule. When the threatened base is the main, or a unit has reached the inner anchor (within 4), or there is no further inner anchor, the decision becomes hold_fight at the main anchor regardless of full_ratio. Coding then routes fall_back at the main through hold_fight_orders. Verify on the game 05 replay 344-377 s: units within 12 of perimeter enemies get attack/fight orders, not move."
+    },
+    {
+      "id": "CR-09",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json C6 / MP7; policy.py counter_window_earned 4474-4476, launch_check 4220-4236",
+      "explanation": "The stricter counter rule removes the parent's early counter launches. In open-loop replays, the candidate's first advance is 96-159 s later than the parent's in three standard games, beyond MP7's '+60 s' prediction. The world does not react to the candidate in these replays. Its stronger economy might bring the ratio launch forward, or the delay might reduce early structure damage. AGENTS.md makes leaving home and hitting structures the primary concern, so this needs explicit tracking.",
+      "evidence": [
+        "Open-loop first advance, parent -> candidate: 00 387.1 -> 485.7 s, 03 310.0 -> 469.3 s, 07 357.9 -> 453.9 s (this review). This matches Coding K12: 00 387 -> 486, 03 310 -> 469, 07 358 -> 454.",
+        "Parent first_twelve_army_in_enemy_half was 372-493 s (plan evidence)."
+      ],
+      "expected_behavior": "First launch within +60 s of the parent in paired standard games (MP7), with enemy structures still destroyed by P1 in every win.",
+      "actual_behavior": "Untested in games. Open loop predicts +96 to +159 s.",
+      "repair_requirement": "No pre-game change. After games, compare first_twelve_army_in_enemy_half and the first P1 structure kill per seed. If MP7 fails while losses do not fall, Planner should lower the C6 supply gate (for example 12 supply at ratio 1.3) or add a timed ratio launch at about 6:30."
+    },
+    {
+      "id": "CR-10",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json C7 (overlords honour the expansion reservation unless supply_left <= 2); policy.py fund_production 2413-2415, reserve_expansion_if_due 2737-2769, macro_actions 3630",
+      "explanation": "While the 300-mineral third/fourth reservation is held (from 285 s while home is quiet, up to 45 s per cycle, and immediately re-reserved), an overlord is only protected at supply_left <= 2. Otherwise it needs 400 banked minerals. An overlord takes about 18 s, so a short supply block during the 4:45-6:00 window is possible. The open-loop replays cannot measure this, because the parent's minerals drive the world.",
+      "evidence": [
+        "policy.py:2415 owned = purpose == 'supply' and obs['supply_left'] <= 2 ...",
+        "expansion_reserved first at 267-285 s with 3-8 cycles in the 00/01/02/03/07 replays (this review)."
+      ],
+      "expected_behavior": "No added supply block from the reservation: supply_blocked_seconds_at_600 is not above the parent's paired values.",
+      "actual_behavior": "Unverified before games.",
+      "repair_requirement": "No pre-game change. After games, compare supply_blocked_seconds_at_600 and the third-base foundation time per seed. If blocks rise, protect overlords at supply_left <= 6 (the parent's lead rule) while the expansion reservation is held."
+    }
+  ],
+  "resolved_issues": [
+    {
+      "id": "CR-01",
+      "evidence": "Still resolved in the candidate. The latch always ends: update_safety_latch exits unconditionally at now >= 450 (policy.py:2005-2008, X3_deadline_7_30), and the C4 gate only delays exits before then. In the game 05 replay the latch enters at 120.0 s and exits at 450.0 s with X3_deadline_7_30. exit_safety_latch still sets exited_at, so the latch is never re-entered."
+    },
+    {
+      "id": "CR-02",
+      "evidence": "Still resolved. update_attack_ledger and record_enemy_losses are unchanged from the parent, where CR-02 was verified: each tag counted once per latch through safety.counted, and kills by spines, Queens and army credited. The new C4 gate does not use entered/killed values."
+    }
+  ],
+  "historical_notes": [
+    "Registered issues for this round: allowed_resolution_ids CR-01 and CR-02 (both previously resolved, re-confirmed above); prior_open_issue_ids is empty. New issues use fresh IDs CR-07 to CR-10.",
+    "Labels CR-03 to CR-06 come from the previous round's review of stage1-multi-nopostmortem-gen1. They are not registered in this round's review_issue_context, so they are recorded here and not closed. CR-03 (max/bank relaunch cycling): the Planner deferred it, and the launch code is unchanged apart from the C6 counter gate. CR-04 (latch entry untested): the parent games showed the latch entering at 120 s in 05/06 and 216 s in 04. CR-05 (single Zergling triggers army-only): the C5 trigger change removes it in the game 00 replay (K5). CR-06 (early-army radius 22 vs 30): implemented as EARLY_ARMY_RADIUS = 30 (policy.py:45, 900-905).",
+    "Plan labels C1-C9, MP1-MP7, P1-P3, BO*, X1-X4 and A8 are plan identifiers, not review issues.",
+    "Gate high_only: no critical or high issue was found, so the verdict is approve. CR-07 and CR-08 are medium, CR-09 and CR-10 are low; all are nonblocking feedback for the next round.",
+    "This is a pre-game review in the no_postmortem ablation and claims no game performance. Every replay feeds the parent's recorded observations to the candidate, so the candidate's commands never change the world. Fight outcomes, the latch economy (MP1), the third-base timing (MP4) and the win rate are unverified. After games, per AGENTS.md, real attacks must be confirmed from replay records: leaving base, advancing, contact and enemy structures destroyed."
+  ]
+}

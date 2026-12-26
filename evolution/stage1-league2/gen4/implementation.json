@@ -1,0 +1,58 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage1-league2-gen4",
+  "editing_parent_id": "stage1-league2-gen3",
+  "evidence": [
+    "Open-loop replays of the parent on 06-zerg-3 (computer loss): engage=True at 284 s against a ling vanguard 21 from the natural while 9 Roaches had been seen at the enemy natural. Recovery was blocked until 484 s by the 150 s rush window.",
+    "Open-loop replays of the parent on sp03-zerg-3-p1 (self-play loss): attacks at 589/655 s and a counter at 737 s were all against a parity enemy. They lost 2150 vs 1450, 3800 vs 3300 and 4000 vs 2550 (replay L78/L79/L81).",
+    "Self-play and league fight table: the side that attacks at parity into Queens and Spines loses.",
+    "Candidate replays: 0 exceptions on all 48 evidence traces (both slots). Policy p95 is 1.6-4.1 ms, the same as the parent on the same harness (04-zerg-2 3.2-3.5 ms parent vs 3.2-3.5 ms candidate). Final state is 4.9-25 KB."
+  ],
+  "primary_hypothesis": "A defender-first, verified-advantage doctrine wins the mirror without costing computer games. Its parts: a target-aware enemy force (remembered army, Queens, Spines at the target, discounted by inferred kills) with the parent's margins; a one-shot staging regroup; counter-attacks only after inferred enemy losses; home defense anchored on Spines and Queens against remembered threats; and recovery once the enemy leaves our half.",
+  "predicted_observable_change": "Against the Harder AI, first attacks happen at the parent's time. On the recorded observations the open-loop first attack was 581/588/599/440/735/611/577 s, against the parent's 581/589/586/427/645/594/568 s. On seed 7 the army holds at the Spine anchor at 285 s instead of engaging 21 out, extra Queens stand at the natural, a third Spine is ordered under the roach timing, and recovery starts at 410 s instead of 484 s. In self-play and league traces the first attacks move from 586-649 s to 643-851 s unless inferred kills justify them. Approach holds and anchored defenses replace field fights. army['stage'] appears on each launch and is released within 50 s.",
+  "possible_regressions": [
+    "A later attack in computer seed 04 (open-loop 735 s vs 645 s) and slightly later attacks in 02/05 could let the AI tech further.",
+    "Holding at the main when the natural is overrun below 0.8x can concede natural structures that the parent fought for at 0.6x.",
+    "Extra Queens stop spreading creep before 7:00 under the rush flag (seeds 01/03/05 in the opening diff).",
+    "A third natural Spine (100 minerals plus a Drone) also triggers in computer seed 05, where the AI massed Roaches but did not attack.",
+    "Inferred kills may over-count burrowed or fast-escaping units, lowering the enemy estimate. They are capped at a 0.5 discount on the prior and expire after 180 s.",
+    "Mirror passivity could lengthen games. Supply 180, army 110 and the 25:00 anti-draw fallbacks remain."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads policy.py and root.json (name stage1-league2-gen4, 41 UNIT_TYPES retained); every emitted intent passed validate_intent during the replays.",
+    "Full-tree replay over all 48 evidence traces (16 computer, 16 self-play slots, 16 league slots): 0 exceptions; p95 1.6-4.1 ms, max 12.5 ms; final state 4.9-25.2 KB.",
+    "state_growth.py --match 04-stage1-league2-gen2 --policy output: 5950 ticks, mean 2.0 ms, worst 8.4 ms, total state 3-26 KB, with no key growing while units level off. On lg00-zerg-1-p2 slot 2 (40-min draw), the kills key stays at 0-1 KB.",
+    "Synthetic fixtures (27/27 pass): C01 kill inference (2.2 counted beside an own Roach, none at 7 away, pruned after 180 s), prior discount, and Spine/Queen target defense.",
+    "Synthetic fixtures: C02 trigger (49 vs 39.8 attacks; with 3 Spines + 2 towns no attack; maxed, army_cap and anti_draw reasons).",
+    "Synthetic fixtures: C04 counter gate, multi-tick (no kills -> gather; kills -> attack/counter).",
+    "Synthetic fixtures: C03 staging, multi-tick with delayed, congested movement. The stage is set 24 from the target and units are commanded toward it; release on cohesion, on the dwell/timeout, and on contact.",
+    "Synthetic fixtures: C05 defense (inside the base with 3 Roaches vs 6 holds; with 2 Spines + 3 Queens engages; a vanguard with remembered Roaches holds, without memory engages; hold-mode reaction at 8.5).",
+    "Synthetic fixtures: C06 roach timing (3 Spines; ends at 330 s), early Queen post, and recovery on/off.",
+    "Trace replays: 06-zerg-3 gives defense engage=False with the anchor (114.6,62.8) at 285 s and engage=True at 290 s inside the natural; recovery True from 410 s (parent 484 s); roach_timing 236-330 s. Recovery never fires in computer traces 00-04 and 07, and only at 426-428 s in 05.",
+    "Opening diff against the parent on the 7 computer-win traces up to 300 s: identical in 00/02/07. Differences start at 239-251 s in 01/03/04/05 and come only from the new Queen post and early defense reference under the rush flag.",
+    "Open-loop first-attack comparison against the parent on all computer and self-play traces (see predicted_observable_change)."
+  ],
+  "changed_files": ["policy.py", "root.json", "plan.json"],
+  "implementation_map": [
+    {"change_id": "C01", "functions": ["record_inferred_kill", "kills_recent", "remember_enemies", "prune_state", "non_queen_army_strength", "enemy_estimate", "remembered_enemy_towns", "queen_allowance", "target_defense", "enemy_force_at"],
+     "checks": ["fixture: vanish beside own Roach adds 2.2, far vanish adds 0, pruned after 180 s", "fixture: prior 55.7 at 600 s minus 0.5 x kills", "fixture: Spine within 18 adds 3.5, queen allowance 4.2", "state_growth kills key bounded"]},
+    {"change_id": "C02", "functions": ["prospective_force", "attack_trigger", "select_army_mode", "set_mode"],
+     "checks": ["fixture: trigger vs plain / defended target, maxed, army_cap, anti_draw", "open-loop first-attack times on 7 computer traces: 00 +0, 01 -1, 02 +13, 03 +13, 07 +9, 05 +17, 04 +90 s relative to the parent"]},
+    {"change_id": "C03", "functions": ["update_stage", "stage_cohesion", "army_actions", "set_mode"],
+     "checks": ["multi-tick fixture: stage 24 from target, units commanded toward it", "release on cohesion / 12 s dwell / 50 s timeout", "release on harmful contact"]},
+    {"change_id": "C04", "functions": ["counter_attack_ready", "select_army_mode", "kills_recent"],
+     "checks": ["multi-tick fixture: defended push without kills -> gather", "with kills >= 0.4 x peak -> attack/counter"]},
+    {"change_id": "C05", "functions": ["remembered_ground_on_our_half", "defense_plan", "control_group", "approach_hold_point", "early_queen_post", "queen_actions"],
+     "checks": ["06-zerg-3 replay: hold at anchor at 285 s, engage at 290 s", "fixtures: inside-base hold/engage, vanguard hold with remembered Roaches, hold reaction at 8.5, Queen post"]},
+    {"change_id": "C06", "functions": ["economy_recovery_active", "roach_timing", "planned_natural_spine_count"],
+     "checks": ["06-zerg-3 replay: recovery from 410 s, roach_timing 236-330 s", "computer traces 00-04/07: recovery never; 05: 426-428 s", "fixtures: recovery with a 90 s old rush flag; off with 10 remembered Roaches"]},
+    {"change_id": "C07", "functions": ["initial_state", "prune_state", "update_stage"],
+     "checks": ["state_growth.py on 04-zerg-2 and lg00-zerg-1-p2", "full-tree replay of 48 traces without exceptions", "tick-time comparison with the parent on the same harness"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 games were run (not permitted in this call). Every check is a synthetic fixture or an open-loop replay of recorded observations, so the effect on engagement outcomes is untested.",
+    "Thresholds 1.3 (outside), 0.8 (inside), 24 (stage distance), 0.7 cohesion, 0.5 kill discount and the Queen allowance are calibration values.",
+    "Inferred kills are an inference from vanishing units, not observed deaths."
+  ]
+}

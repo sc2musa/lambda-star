@@ -1,0 +1,42 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage2-run2-gen3",
+  "parent_id": "stage2-run2-gen1",
+  "evidence": [
+    "Seed 2 parent trace 305-375 s: front Roaches fought at (124-131,70-75) while others were ordered back to the strung-out army centre ((91.99,84.71), (106.59,78.85)); the wave retreated 'army_depleted' at 375 s with Roaches in the enemy mineral line.",
+    "Spread scans (own Roach/Ravager within 12 of the lead): seeds 0/2/5 parent 50-65% at contact vs seed 1 (the crippling wave) 70-80%.",
+    "Replay army tables seeds 2 and 5: AI army 5 Roach + 2 Queen at 5:30 while 9-10 Roach + 2-3 Ravager of ours were alive; only 4-6 drones were killed.",
+    "Compared candidate gen2 (post-wave consolidation) lost all roach seeds; its falsification rule points to strengthening the first wave."
+  ],
+  "primary_hypothesis": "Executing the parent's first wave (and every later attack) as one cohesive body - anchored on the densest cluster, leaders waiting for the body, stragglers and forward-rallied reinforcement packets catching up, a bounded pre-contact regroup, and no global 'army_depleted' retreat while winning locally next to workers - converts the won 5:30 army fight in CheatInsane roach-build games into drone/townhall kills, while the unchanged opening keeps the ling/bane wins.",
+  "predicted_observable_change": "In roach-build seeds the first wave keeps >=75% of its Roach/Ravager within 12 of the lead at contact, stays in attack past 6:15 when it wins locally, and kills >=12 drones or the natural Hatchery in at least 2 of 5 such seeds; no first-wave 'army_depleted' retreat while notes show harvesting=true; seeds 3/4/7 remain wins; policy p95 tick time similar to the parent (measured 1.56-5.03 ms on replayed traces vs parent 1.62-4.94 ms).",
+  "possible_regressions": [
+    "A small body may linger in an enemy base while AI reinforcements arrive (hard 0.4 and unfavourable 0.5/0.65 local retreats are unchanged).",
+    "Pre-contact regroup delays contact up to 8 s once per target.",
+    "Forward-rallied reinforcement packets can be intercepted mid-map; the rally falls back to home staging when contested.",
+    "C6 keeps a gathered army fighting among our own bases instead of retreating; against a much larger push it may lose units that previously walked away (defend mode was entered anyway in the parent)."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads, name stage2-run2-gen3, 41 UNIT_TYPES (parent metadata retained).",
+    "Full-tree replay of all 16 evidence traces (candidate): no exception; 0 intents with stale actors or non-visible unit targets; 0 off-map points; p95 1.56-5.03 ms, max 12.8 ms; final state 9.9-32.2 KB (parent on the same observations: p95 1.62-4.94 ms, max 11.3 ms, state 9.8-32.1 KB).",
+    "state_growth.py --match 01-stage2-run2-gen1 (40:00 game) --policy output: state 7/28/26/32 KB at loops 11992/23992/35992/47992 (identical to parent), mean 2.6 ms, worst 12.1 ms; new state record 'regroup' is a fixed 3-key scalar.",
+    "Command replay seed 2 parent observations 280-420 s: point attack/move orders to Roach/Ravager within 60 of the target that point >5 farther from it: candidate 0 of 464, parent 10 of 397.",
+    "Behaviour checks (21/21 pass): army_body picks the dense cluster (6 body, 2 stragglers, centre x=132), share 0.75, empty input -> None; control_attack sends no front unit backwards and both stragglers to the body centre; regroup starts once remembered enemies age out, lasts 23 ticks (~8.2 s), never re-triggers for the same target; depleted army next to 8 drones with a stronger remembered enemy elsewhere stays in attack (harvesting=true, depleted_suppressed) and orders all 4 Roaches onto drones; the same army away from workers retreats 'army_depleted'; 10 enemy Roaches next to the workers still force a retreat (engagement_unfavorable); near_own_base true at home / false mid-map; gather-mode contested rally at home -> defend (no 'rally_threatened'), mid-map -> retreat 'rally_threatened'; reinforce rally = forward rally in attack, gather rally otherwise and when contested.",
+    "Kinematic multi-tick simulation from seed-2 state (280 s and the live strung-out state at 318 s; delayed unit moves every 15th tick, reinforcements every 6 s, static AI blob firing back): candidate and parent both advance, kill the blob and all 16 drones without stalls or retreat loops; candidate body share 0.66-1.0 throughout. Idealized straight-line movement does not reproduce the live stringing, so this is a no-stall/no-oscillation check, not proof of cohesion in SC2."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["army_body", "attack_center", "attack_goal_hint", "control_attack", "control_army", "army_actions"], "checks": ["body_dense_cluster", "body_share", "body_empty", "front_not_sent_back", "stragglers_to_body", "seed-2 command replay (0 vs 10 backward orders)", "kinematic sim open/blob/live"]},
+    {"change_id": "C2", "functions": ["regroup_due", "control_attack", "launch_attack", "initial_state"], "checks": ["regroup_starts_once_memory_clears", "regroup_bounded_8s", "regroup_once_per_target", "regroup_record_bounded"]},
+    {"change_id": "C3", "functions": ["attack_should_retreat", "harvesting_now"], "checks": ["depleted_suppressed_when_harvesting", "depleted_retreats_without_harvest", "hard_retreat_kept"]},
+    {"change_id": "C4", "functions": ["reinforce_rally", "assign_army_roles", "control_attack", "army_actions"], "checks": ["reinforce_rally_forward", "reinforce_rally_gather_mode", "reinforce_rally_contested_falls_back"]},
+    {"change_id": "C5", "functions": ["harvest_point", "ground_threats_near", "control_attack"], "checks": ["harvest_orders_target_drones", "kinematic sim drones 16 -> 0"]},
+    {"change_id": "C6", "functions": ["near_own_base", "update_army_mode"], "checks": ["near_own_base_true_at_home", "near_own_base_false_midmap", "c6_home_no_rally_retreat", "c6_midmap_rally_retreat"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run in this call; all checks are offline (replayed observations, synthetic fixtures, idealized kinematics).",
+    "Without a pathing query, cohesion relies on straight-line catch-up to the body centre; chokes and ramps may still split the army.",
+    "Post-wave re-attack benchmark (stale memory) is unchanged (plan priority P3 deferred)."
+  ]
+}

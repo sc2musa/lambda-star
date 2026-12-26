@@ -1,0 +1,40 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run2-gen2",
+  "editing_parent_id": "scratch1-run2-gen8",
+  "evidence": [
+    "Parent 10/24 vs CheatInsane Zerg; previous candidate scratch2-run2-gen1 2/24 (passive doctrine, earlier lurkers did not help).",
+    "Parent gas parked 60-95 s from 4:25-5:45 in 14/24 games; match 20 gas frozen at 185 for 810 s with a 100-182 Zergling army.",
+    "Parent wave 2 launched in defensive posture at 8:05-8:26 into the maxing enemy in matches 00/02/05.",
+    "Mutalisks in the decisive push in 01/02/05/14 while spores were reactive."
+  ],
+  "primary_hypothesis": "Restoring gas flow (C1), spending it on earlier Hydra Den/Lurker Den/+1 missile (C2), gating post-first waves on a 150 s peak estimate with a counterattack after a held defense (C3) and pre-emptive spores (C4) make the ~9:30 CheatInsane max push hold more often, while the opening, wave 1 and the late game that already win are retained.",
+  "predicted_observable_change": "Shadow replays on recorded parent observations (not live games): longest gas-off run 64 s -> 22 s (match 00), 810 s -> under 20 s (match 20); +1 missile research first issued 7:23 vs 8:16 (00), 6:52 vs 8:25 (20), 6:46 vs 7:49 (02), 6:40 vs 9:25 (05); parent wave 2 at 8:05/8:26/8:09 in defensive posture (00/02/05) is not launched; a 'counter' wave launches after the held defense (13 at 10:32, 20 at 12:31); pre-emptive spores ordered from 9:03-9:12. In live games expect gas rate > 300/min through 5:00-7:30, Lurker Den by ~7:40, +1 missile by ~9:00, fewer gas-starved Zerglings, and army['reason'] in the policy state for every wave.",
+  "possible_regressions": [
+    "Fewer mineral drones 5:00-7:00 (gas mined instead): wave-1 size or drone schedule may slip.",
+    "Earlier Evo/dens cost ~375 minerals before 6:30.",
+    "Peak-estimate gating could keep the army home longer; maxed and counter triggers must still fire (verified in fixtures/replays, not in live games).",
+    "Counterattack may hit a strong enemy whose army only left vision; retreat logic retained.",
+    "Pre-emptive spores cost ~225-375 minerals in games without mutalisks."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output') loads policy.py + root.json (literal registries, no forbidden syntax).",
+    "state_growth.py --match 08-scratch1-run2-gen8 --policy output: 6708 ticks, no exception, mean 1.6 ms, worst 14.5 ms, total state 9-26 KB, est_hist ~1 KB constant.",
+    "state_growth.py --match 20-scratch1-run2-gen8 --policy output: 5365 ticks, mean 2.0 ms (parent 2.0), worst 15.0 ms (parent 16.7), state bounded.",
+    "Shadow replay parent vs candidate on recorded observations of matches 00, 02, 05, 12, 13 (to 15:00) and 20 (to 25:00): 0 intents with stale actor or invisible unit target; gas-off runs and wave/tech/spore timings as listed in predicted_observable_change; match 12 early builds identical to the parent.",
+    "43/43 behaviour fixtures (derived from match-00 observations): C1 hysteresis (off at 300 pre-Lair after 20 s on, resume after 45 s, resume when minerals catch up, 600 with Lair, match-20 deadlock state resumes at once, extractor target not clamped by gas_off but clamped by hard float); C2 Hydra Den/Evo build intents at Lair ready, Evo not deferrable from 5:00, +1 missile researched in build mode; C3 wave 2 blocked by peak, wave 1 superior/forced unchanged, maxed always, counterattack positive case and 6 negative cases, army_strategy launches 'counter' and resets def_peak, new defense resets the peak, est_hist <= 31 rows and expiry; C4 one spore per busy mineral line, en-route spore drone suppresses its hall, no spores before 8:45/below 100 supply/normal posture with small peak; 60-tick full-tree run with army and hatchery loss: no stale actors, roles pruned."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["gas_off_threshold", "update_gas_float", "extractor_target", "initial_state"], "checks": ["fixtures C1 x11", "shadow replay gas-off runs matches 00/02/05/12/13/20"]},
+    {"change_id": "C2", "functions": ["structure_plan", "research_upgrades"], "checks": ["fixtures C2 Hydra Den/Evo build intents, Evo deferral boundary, +1 missile in build mode", "shadow replay first research_59 / build_90 timings"]},
+    {"change_id": "C3", "functions": ["update_estimate_history", "update_world", "update_posture", "wave_ready", "track_home_defense", "counterattack_ready", "army_strategy"], "checks": ["fixtures C3 x16 (gating, counterattack, est_hist bounds)", "shadow replay waves/reasons matches 00/02/05/13/20"]},
+    {"change_id": "C4", "functions": ["preemptive_spores_due", "spore_intents"], "checks": ["fixtures C4 x7", "shadow replay spore build timings"]},
+    {"change_id": "C5", "functions": ["root.json name", "module docstring"], "checks": ["PolicyInstance.name == scratch2-run2-gen2"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run; all checks are synthetic fixtures or shadow replays of recorded parent observations, which do not react to the candidate's commands.",
+    "Early ling/baneling defense (matches 12, 22) is deferred and unchanged."
+  ]
+}

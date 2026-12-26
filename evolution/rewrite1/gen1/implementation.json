@@ -1,0 +1,142 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "rewrite1-gen1",
+ "editing_parent_id": "stage2-run1-gen5",
+ "evidence": [
+  "Parent vs CheatInsane Zerg: 7/8 wins against the standard opener, 1 win/1 time limit/6 losses when aggression was inferred <= 240 s (digests + policy_state).",
+  "Pressure-game traces: 15-25 drones to 8:00 with 350-700 gas banked and 0-100 minerals; per-tick larva alternation always began with army; aggression hold capped drones at 22.",
+  "Counterattacks at 6:30-6:45 and pushes at ~9:00 lost 9-17 Roaches each; seed 09 third-base fight at ratio ~0.75 lost 27 Roaches for 10; 0 upgrades by 10:00 in every pressure loss."
+ ],
+ "primary_hypothesis": "Under an inferred pressure opener, mining minerals instead of banking gas, droning across ticks behind the defence, refusing non-decisive counterattacks/pushes before 12:00, bracing at the natural against stronger upgraded armies and starting +1 missile early let pressure games reach the parent's winning macro game; standard games are unchanged.",
+ "predicted_observable_change": "Pressure games: one extractor before the Lair, vespene at 300 s <= 250, ready drones at 600 s >= 38, >= 1 missile/carapace upgrade by 10:00, no army departure before 12:00 unless maxed/stale-forced/decisive, earlier brace at non-core bases. Standard games: same intents as the parent.",
+ "possible_regressions": [
+  "Natural or drones lost to the 6:15 ling/bane wave because more larvae became drones.",
+  "Third bases abandoned more often under pressure (brace 0.9).",
+  "Army held home until 12:00 lets the AI out-scale us in pressure games.",
+  "Upgrade/army time priors mis-calibrated for some CheatInsane builds."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory('output'): loads, root name == request.json candidate_id, parent UNIT_TYPES retained, bundle_sha256 720282a2...",
+  "Shadow replay of all 16 recorded traces (full length) through parent and candidate: 0 exceptions; 0 differing intents in standard games 01,03,05,06,10,11,15,16; divergence begins at the aggression inference (163-209 s) in 02,04,07,08,09,12,13,14.",
+  "Behaviour checks (output/tmp/behavior_tests.py, removed after use): 36/36 passed - A1 loader accepts candidate bundle; A2 root name equals frozen candidate_id; A3 parent UNIT_TYPES retained; A4 larva_turn initial scalar; B1 parent requested an extra extractor after aggression (baseline); B2 candidate requests no extractor 176-420 s under pressure; B3 candidate gas target 1 and 0 workers per extractor with >200 gas banked; B4 band: 40 gas -> 3 per extractor; B5 band: 150 gas, 50 minerals -> 1; B6 band: 250 gas, 50 minerals -> 0; B7 band: 80 gas keeps previous (hysteresis); C1 threat need: drone/army alternate across ticks; C2 floor-only need: two drones per army unit; C3 enemy >= 2x our defence: army only; C4 drones at target: army; C5 no need below target: drone; C6 no need at target with only Zerglings: none; C7 seed-700900002 fixture: candidate makes more drones than parent and still army; C8 seed-700900002 fixture: candidate banks less gas; C7 seed-700900008 fixture: candidate makes more drones than parent and still army; C8 seed-700900008 fixture: candidate banks less gas; D1 four Zerglings at the natural without banes: drones pulled; D2 same with two banelings: no drone pulled; E1 seed-700900002: parent counterattacked or pushed before 9:30 (baseline); E2 seed-700900002: candidate holds (no attack before 11:40); E1 seed-700900013: parent counterattacked or pushed before 9:30 (baseline); E2 seed-700900013: candidate holds (no attack before 11:40); E1 seed-700900014: parent counterattacked or pushed before 9:30 (baseline); E2 seed-700900014: candidate holds (no attack before 11:40); G1 seed-09 third-base fight: candidate braces before the parent; G2 without pressure the parent 0.5 brace ratio applies (no brace at ratio ~0.84); H1 pressure: evo due at >=300 s with Warren and 28 drones; H2 no pressure: evo not due through the pressure rule; H3 research not blocked under pressure without home fight; H4 pressure ends at PRESSURE_END; I1 seed-07 safe branch hands over to post_push at PRESSURE_END",
+  "Closed-loop economy fixture (real 02@300 s and 08@330 s observations, simulated larva/egg/income/supply for 120 s): parent 17 drones/0 drones made/572 and 543 gas; candidate 27 and 21 drones, 11 and 17 Roaches, 310 and 181 gas.",
+  "Recorded failure-state replay of army modes: counterattack_after_defense blocked in 02/04/07/13/14; 9:00 threshold pushes blocked in 13/14 (after removing the stale-gather discount under pressure); seed 09 brace at 477.9 s vs parent 486.1 s; safe branch hands over to post_push at 720 s in 07.",
+  "state_growth.py --match seed-700900007 and seed-700900005: state 7-39 KB following own unit count, mean tick 2.5-3.0 ms, worst 10.7-12.2 ms; no new keyed collections (only scalar larva_turn).",
+  "Not run: live SC2 games (not permitted in this call); combat outcomes of the changes are untested."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "P8",
+   "functions": [
+    "pressure_opener",
+    "pressure_active",
+    "plan_strategy",
+    "initial_state"
+   ],
+   "checks": [
+    "A1-A4 load/identity/UNIT_TYPES/larva_turn",
+    "H4 pressure ends at PRESSURE_END",
+    "Shadow replay: 0 differing intents in 8 standard games"
+   ]
+  },
+  {
+   "change_id": "P1",
+   "functions": [
+    "pressure_gas_schedule",
+    "gas_target",
+    "gas_bank_band",
+    "update_gas_staffing"
+   ],
+   "checks": [
+    "B1-B3 seed-08 replay: no extractor request 176-420 s, gas target 1, 0 workers per extractor above 200 gas",
+    "B4-B7 band hysteresis",
+    "C8 fixture gas bank lower than parent"
+   ]
+  },
+  {
+   "change_id": "P2",
+   "functions": [
+    "pressure_larva_choice",
+    "pressure_larva",
+    "manage_larva",
+    "drone_target",
+    "compute_army_need"
+   ],
+   "checks": [
+    "C1-C6 cross-tick alternation and army-only/at-target cases",
+    "C7 closed-loop fixtures 02/08: more drones than parent with >= 70% of its Roaches"
+   ]
+  },
+  {
+   "change_id": "P3",
+   "functions": [
+    "banelings_near",
+    "worker_defense"
+   ],
+   "checks": [
+    "D1 four Zerglings at the natural: drones pulled",
+    "D2 with two Banelings: no pull"
+   ]
+  },
+  {
+   "change_id": "P4",
+   "functions": [
+    "pressure_counterattack_ok",
+    "pressure_benchmark",
+    "enemy_army_prior",
+    "update_army_mode"
+   ],
+   "checks": [
+    "E2 seeds 02/13/14 replay: no attack before 11:40",
+    "mode replay: counterattack blocked in 02/04/07/13/14"
+   ]
+  },
+  {
+   "change_id": "P5",
+   "functions": [
+    "late_attack_gate",
+    "pressure_benchmark",
+    "update_opening_branch"
+   ],
+   "checks": [
+    "E1/E2 seeds 13/14 9:00 threshold pushes blocked",
+    "I1 seed-07 safe branch -> post_push at 720 s"
+   ]
+  },
+  {
+   "change_id": "P6",
+   "functions": [
+    "enemy_upgrade_factor",
+    "own_upgrade_levels",
+    "plan_defense"
+   ],
+   "checks": [
+    "G1 seed-09 brace 477.9 s vs parent 486.1 s",
+    "G2 non-pressure keeps the parent 0.5 brace ratio"
+   ]
+  },
+  {
+   "change_id": "P7",
+   "functions": [
+    "pressure_evo_due",
+    "structure_plan",
+    "research_blocked"
+   ],
+   "checks": [
+    "H1 evo due under pressure at >= 300 s, Warren, 28 drones",
+    "H2 not due without pressure",
+    "H3 research not blocked without an unfavorable home fight"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live SC2 validation; combat effects of P2/P4/P5/P6 are untested.",
+  "Calibration priors (army, upgrades, brace ratios) come from 16 parent games.",
+  "Late-game losses (seeds 06, 07) are not addressed."
+ ]
+}

@@ -1,0 +1,94 @@
+{
+  "schema": "strategy-context-v1",
+  "strategy_contract": "sc2-strategy-v1",
+  "objective": "Improve complete-game winning chances; diagnostic metrics do not select the parent.",
+  "candidate_id": "stage3-run1-gen1",
+  "editing_parent_id": "stage2-run1-gen5",
+  "next_match": {
+    "scheduled": true,
+    "game_version": "5.0.16",
+    "map_name": "AcropolisLE.SC2Map",
+    "opponent": {
+      "id": "builtin_zerg_cheatinsane",
+      "race": "Zerg",
+      "difficulty": "CheatInsane",
+      "ai_build": null
+    },
+    "game_step": 8,
+    "game_time_limit_seconds": 2400
+  },
+  "match_policy": {
+    "opponent_race": "Zerg",
+    "difficulty": "CheatInsane",
+    "build_selection": "game_default",
+    "scope": "Current matches specify difficulty only. Historical fixed-build games remain historical evidence."
+  },
+  "selection_rule": {
+    "min_pairs": 4,
+    "min_improved_pairs": 2,
+    "max_regressed_pairs": null,
+    "require_all_terminal": false,
+    "tie_action": "retain_parent",
+    "time_limit_score": 0.5,
+    "min_net_improved_pairs": 2
+  },
+  "metric_definitions": {
+    "peak_army_in_enemy_half": "Maximum observed count of completed mobile Zerg combat units nearer a public enemy start than our start; tracked types are listed in army_activity. Position is not combat success.",
+    "final_policy_state_bytes": "Serialized size of the explicit policy state at the last tick; growth across a game means state is not being pruned, which slows every tick.",
+    "policy_tick_ms_p95": "95th percentile wall time of one policy tree tick in milliseconds (policy code only, no SC2 or observation building); rising late-game values usually mean unpruned state or repeated linear scans. Hardware-dependent; compare paired games only.",
+    "policy_tick_ms_max": "Slowest single policy tree tick in milliseconds; same scope and caveats as policy_tick_ms_p95.",
+    "rejected_intents": "Intents the adapter dropped for the whole game because the actor was not a current own unit, a unit target was not own or strictly visible, or a point was off the map; usually stale tags kept in state.",
+    "policy_state_bytes_at_300": "Serialized size of the explicit policy state at the first observation at/after 300s",
+    "policy_state_bytes_at_600": "Serialized size of the explicit policy state at the first observation at/after 600s",
+    "first_twelve_army_in_enemy_half_seconds": "First observed game time with at least twelve tracked mobile combat units in the enemy half; missing if never observed, not substituted with the game time limit.",
+    "ready_zerglings_at_300": "Count of completed living Zerglings at the first observation at/after 300s; missing if the game ended earlier",
+    "ready_queens_at_300": "Count of completed living Queens at the first observation at/after 300s; missing if the game ended earlier",
+    "ready_larvae_at_300": "Count of living Larvae at the first observation at/after 300s; missing if the game ended earlier",
+    "ready_drones_at_300": "Count of completed living Drones, including burrowed Drones at the first observation at/after 300s; missing if the game ended earlier",
+    "ready_townhalls_at_300": "Count of completed Hatcheries, Lairs and Hives; home macro Hatcheries are not proof of new resource bases at the first observation at/after 300s; missing if the game ended earlier",
+    "ready_extractors_at_300": "Count of completed Extractors; completion does not prove gas mining at the first observation at/after 300s; missing if the game ended earlier",
+    "completed_upgrades_at_300": "Number of observed completed upgrade IDs; count does not measure upgrade value at the first observation at/after 300s; missing if the game ended earlier",
+    "zerglings_seen_at_300": "Distinct completed Zergling tags observed so far, including later losses at the first observation at/after 300s; missing if the game ended earlier",
+    "minerals_at_300": "Unspent mineral inventory at the first observation at/after 300s; missing if the game ended earlier",
+    "vespene_at_300": "Unspent vespene inventory; inventory does not measure gas income at the first observation at/after 300s; missing if the game ended earlier",
+    "supply_blocked_seconds_at_300": "Observed seconds with no free supply up to this time at the first observation at/after 300s; missing if the game ended earlier",
+    "larva_starved_seconds_at_300": "Observed seconds with a ready Hatchery/Lair/Hive and Pool, >=150 minerals and no Larvae up to this time at the first observation at/after 300s; missing if the game ended earlier",
+    "ready_zerglings_at_600": "Count of completed living Zerglings at the first observation at/after 600s; missing if the game ended earlier",
+    "ready_queens_at_600": "Count of completed living Queens at the first observation at/after 600s; missing if the game ended earlier",
+    "ready_larvae_at_600": "Count of living Larvae at the first observation at/after 600s; missing if the game ended earlier",
+    "ready_drones_at_600": "Count of completed living Drones, including burrowed Drones at the first observation at/after 600s; missing if the game ended earlier",
+    "ready_townhalls_at_600": "Count of completed Hatcheries, Lairs and Hives; home macro Hatcheries are not proof of new resource bases at the first observation at/after 600s; missing if the game ended earlier",
+    "ready_extractors_at_600": "Count of completed Extractors; completion does not prove gas mining at the first observation at/after 600s; missing if the game ended earlier",
+    "completed_upgrades_at_600": "Number of observed completed upgrade IDs; count does not measure upgrade value at the first observation at/after 600s; missing if the game ended earlier",
+    "zerglings_seen_at_600": "Distinct completed Zergling tags observed so far, including later losses at the first observation at/after 600s; missing if the game ended earlier",
+    "minerals_at_600": "Unspent mineral inventory at the first observation at/after 600s; missing if the game ended earlier",
+    "vespene_at_600": "Unspent vespene inventory; inventory does not measure gas income at the first observation at/after 600s; missing if the game ended earlier",
+    "supply_blocked_seconds_at_600": "Observed seconds with no free supply up to this time at the first observation at/after 600s; missing if the game ended earlier",
+    "larva_starved_seconds_at_600": "Observed seconds with a ready Hatchery/Lair/Hive and Pool, >=150 minerals and no Larvae up to this time at the first observation at/after 600s; missing if the game ended earlier"
+  },
+  "policy_execution": {
+    "resource_limits": "none",
+    "validation": "Check the policy API, runtime correctness and planned behavior. Do not impose source, AST, tree, JSON/state, instruction or intent-count caps."
+  },
+  "review_issue_context": {
+    "allowed_resolution_ids": [],
+    "prior_open_issue_ids": [],
+    "previously_resolved_issue_ids": [],
+    "unregistered_history_labels": [],
+    "rule": "Only allowed_resolution_ids may appear in resolved_issues. Preserve unregistered history labels and their evidence in historical_notes, never as issue closures. New concrete defects belong in issues with fresh IDs. This context does not resolve any open issue."
+  },
+  "workflow": {
+    "ablation": "single_agent",
+    "agents": [
+      "solo_agent"
+    ],
+    "scope": "One agent plans and implements in the same call. There is no Critic; a candidate that loads and passes the mechanical checks enters games without review."
+  },
+  "protocol": {
+    "review_gate": "high_only",
+    "lenient_empty_lists": true,
+    "game_time_limit_seconds": 2400,
+    "retain_parent": true,
+    "scope": "Frozen round protocol. review_gate=high_only: only critical/high Critic issues block admission; medium/low issues are recorded as nonblocking feedback for later rounds. lenient_empty_lists: null is accepted where an optional list may be empty (prefer []). game_time_limit_seconds: comparison and held-out games end at this game time; a game still running then is a time limit. retain_parent: the plan keeps parent behavior the evidence shows working and changes what it shows failing (see the Planner instructions)."
+  }
+}

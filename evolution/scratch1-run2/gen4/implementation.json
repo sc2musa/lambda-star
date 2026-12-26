@@ -1,0 +1,199 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch1-run2-gen4",
+ "editing_parent_id": "scratch1-run2-gen2",
+ "evidence": [
+  "plan.json E1-E11 (parent 18/24; all 6 losses at CheatVision/CheatMoney/CheatInsane decided by one home fight lost at 2.5-3.5x value; worker gap opens 3:00-6:00; 27 lings on 20 drones in game 03 from the estimate floor; 972 gather orders to returning drones in game 14; end-game extractor found only at 33:34 in game 06).",
+  "Offline replay of all 48 recorded traces (parent and gen3) through the new policy: 0 exceptions, 0 actors with two intents in one tick, 0 gather intents to RETURN drones (parent: 972 in game 14), mean tick 0.71 ms, worst 17.1 ms, final state <= 16 KB.",
+  "Closed-loop synthetic toy economy (not SC2) from the real game-14 start observation: hatch-first opening completes; the natural starts 19 s earlier and the pool 33 s later than the parent; Hydra Den, Lurker Den, lurker morphs (16 by ~10:00) and +1/+2/Glial chain fire."
+ ],
+ "primary_hypothesis": "Hatchery-first economy plus lurkers, a defensive posture (anchor at the forward hatchery, 3+2 spines, up to 8 queens) and no feeding into lost home fights convert some CheatVision/CheatMoney games while the retained 6:00 forced wave and attack-when-maxed keep Medium..VeryHard wins and keep the army leaving home.",
+ "predicted_observable_change": "Natural Hatchery before ~1:15 game time; more drones and fewer lings at 5:00; Hydra Den ~6:00 and Lurker Den ~6:45-7:30 with lurkers (502/503) and burrow casts (2108) in fights from ~8:00; state posture 'defensive' in cheat-level games with spines at the forward hall; uncontacted units regroup at the main instead of feeding when a home fight is hopeless; 0 gather orders to returning drones; the first wave still launches by ~6:05.",
+ "possible_regressions": [
+  "Pool ~30 s later than the parent: early ling floods (CheatInsane game 23 style) may do more damage.",
+  "Lurker morph/burrow rely on the train/cast path verified only offline; if morphs fail 4 times they are disabled for 180 s and hydras continue.",
+  "Defensive posture spends ~500 minerals on spines and more on queens in Harder games where it activates briefly (03, 11, 19 replays).",
+  "The anti-feeding fallback may concede a base the parent would have contested."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output) loads: API v1, 22 leaves registered, 21 UNIT_TYPES (parent 19 + 502, 504), root.json validated.",
+  "Trace replay of 48 games (24 parent + 24 gen3) with validate_intent on every emitted intent: 0 exceptions, 0 duplicate actors per tick, 0 gather-to-RETURN-drone intents, mean tick 0.71 ms, max 17.1 ms, final state <= 16 KB.",
+  "state_growth.py --match 06-scratch1-run2-gen2 (33:54) : 5696 ticks, mean 1.4-1.5 ms, worst 8.7-16 ms, total state 8->12->16 KB; --match 19-scratch1-run2-gen3 (25:55): 4353 ticks, 4->15 KB, only tumors (live tumor count) grow.",
+  "Posture replay: defensive posture never activates in Medium/Hard traces (00,01,02,08,09,10,16,17,18,20); activates in cheat-level losses at 375-567 s; hopeless first triggers only after the main army has collapsed (e.g. game 14 at 612 s with 2 units left).",
+  "Negative-gas budget blocking ticks (larvae + >= 50 minerals + supply but gas budget < 0): 0 in real traces 14/22/03/06 for parent and candidate; the toy model reproduced the defect (gas budget -330, 56 idle larvae) before C10 and not after.",
+  "Fixture PASS: T1 floor capped before Warren",
+  "Fixture PASS: T1b estimate floor applies once Warren ready",
+  "Fixture PASS: T2 recovery trains drones",
+  "Fixture PASS: T3 posture defensive vs larger remembered army",
+  "Fixture PASS: T3b rally is anchor 4.5 from forward hall",
+  "Fixture PASS: T3c forward spine build near forward hall",
+  "Fixture PASS: T3d queen target raised in defensive posture",
+  "Fixture PASS: T4 hopeless: uncontacted units regroup at fallback (all hopeless ticks 590-780 s)",
+  "Fixture PASS: T5 lurker morph intents on hydras (max 2)",
+  "Fixture PASS: T5b morph failures disable lurker morphs",
+  "Fixture PASS: T5c egg confirms morph and clears record",
+  "Fixture PASS: T6a far lurker moves to hold spot",
+  "Fixture PASS: T6b lurker beside enemy burrows",
+  "Fixture PASS: T6c burrowed lurker with enemy in 11 stays",
+  "Fixture PASS: T6d each lurker at most one intent",
+  "Fixture PASS: T6e lurker at hold spot burrows",
+  "Fixture PASS: T6f burrowed lurker at its spot stays burrowed",
+  "Fixture PASS: T6g burrowed lurker unburrows to follow the wave",
+  "Fixture PASS: T6h dead lurker records pruned",
+  "Fixture PASS: T7 end-game overlord net sends overlords to distinct sites",
+  "Fixture PASS: T7b unit 9 from site does not mark it visited",
+  "Fixture PASS: T7c unit 5 from site marks seen",
+  "Fixture PASS: T8 prepare without pressure caps emergency lings at 8",
+  "Closed-loop toy model (synthetic, not SC2): opening events natural 69.6 s, pool 91.1 s, extractor 100.4 s, queens 144.6/158.2 s; drones 34 at 300 s (parent 30 under the same model); Hydra Den 308 s, Lurker Den 348 s, first lurker morph 407 s, 16 lurkers by ~600 s; lurker morph failure path disabled morphs for 180 s when the toy dropped morph commands."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "OPENING (constant)",
+    "opening_build_order",
+    "opening_act",
+    "opening_step_status",
+    "expansion_intents"
+   ],
+   "checks": [
+    "Closed-loop toy model opening events: natural build before pool, all steps complete, opening complete before 180 s"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "army_floor",
+    "emergency_defense",
+    "queen_target",
+    "economy_recovery"
+   ],
+   "checks": [
+    "Fixture T1 floor capped before Warren",
+    "Fixture T1b estimate floor applies once Warren ready",
+    "Fixture T2 recovery trains drones (game 23 at 540 s)",
+    "Fixture T8 prepare without pressure caps emergency lings at 8"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "structure_plan",
+    "tech_construction",
+    "build_tech_structure",
+    "research_upgrades",
+    "RESEARCH (constant)"
+   ],
+   "checks": [
+    "Trace replay: Hydra Den build intents from 361-482 s and Lurker Den from 462-571 s",
+    "Closed-loop toy model: Den 308 s, Lurker Den 348 s"
+   ]
+  },
+  {
+   "change_id": "C4",
+   "functions": [
+    "composition_targets",
+    "army_line_supply",
+    "choose_army_unit",
+    "lurker_morph_intents",
+    "update_lurker_morphs",
+    "lurkers_available",
+    "lurker_count",
+    "army_supply_total"
+   ],
+   "checks": [
+    "Fixture T5 lurker morph intents on hydras (max 2)",
+    "Fixture T5b morph failures disable lurker morphs",
+    "Fixture T5c egg confirms morph and clears record",
+    "Closed-loop toy model: 16 lurkers by ~600 s"
+   ]
+  },
+  {
+   "change_id": "C5",
+   "functions": [
+    "lurker_control",
+    "lurker_goal",
+    "lurker_hold_spots",
+    "lurker_enemies",
+    "prune_state"
+   ],
+   "checks": [
+    "Fixtures T6a-T6h (move to hold spot, burrow beside enemy, stay burrowed with enemy in 11, one intent per lurker, burrow at hold spot, stay burrowed at spot, unburrow to follow wave, dead lurker records pruned)"
+   ]
+  },
+  {
+   "change_id": "C6",
+   "functions": [
+    "update_posture",
+    "rally_point",
+    "wave_ready",
+    "defense_plan",
+    "army_strategy",
+    "army_control"
+   ],
+   "checks": [
+    "Fixture T3 posture defensive vs larger remembered army (game 14 at 585 s)",
+    "Fixture T3b rally is anchor 4.5 from forward hall",
+    "Fixture T4 hopeless: uncontacted units regroup at fallback over all hopeless ticks 590-780 s of game 14",
+    "Posture/hopeless replay over 24 parent traces"
+   ]
+  },
+  {
+   "change_id": "C7",
+   "functions": [
+    "forward_spine_intents",
+    "spines_near",
+    "queen_target",
+    "prune_state"
+   ],
+   "checks": [
+    "Fixture T3c forward spine build near forward hall",
+    "Fixture T3d queen target raised in defensive posture"
+   ]
+  },
+  {
+   "change_id": "C8",
+   "functions": [
+    "is_returning",
+    "pick_drone",
+    "worker_defense"
+   ],
+   "checks": [
+    "Trace replay of 48 games: 0 gather intents to RETURN drones (parent 972 in game 14)"
+   ]
+  },
+  {
+   "change_id": "C9",
+   "functions": [
+    "site_seen",
+    "choose_attack_target",
+    "overlord_control"
+   ],
+   "checks": [
+    "Fixture T7 end-game overlord net sends overlords to distinct sites",
+    "Fixture T7b unit 9 from site does not mark it visited",
+    "Fixture T7c unit 5 from site marks seen"
+   ]
+  },
+  {
+   "change_id": "C10",
+   "functions": [
+    "can_pay"
+   ],
+   "checks": [
+    "Closed-loop toy model: lings/drones trained with negative gas budget",
+    "Negative-gas blocking ticks = 0 on real traces 14/22/03/06"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live SC2 run in this call: lurker morph (train 502 on a hydra) and burrow casts (2108/2110) are verified only against the adapter source and offline fixtures; the morph-failure fallback covers a rejected morph.",
+  "Toy-model timings are synthetic (simplified mining/larva/travel); real timings with this 8-drone start will differ.",
+  "Posture, hopeless and spine thresholds (1.25, 1.15, 0.6/0.75, 3+2 spines) are calibration values, not measured optima."
+ ]
+}

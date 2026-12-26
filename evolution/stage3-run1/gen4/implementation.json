@@ -1,0 +1,190 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage3-run1-gen4",
+ "evidence": [
+  "gen3 won 15 of 15 finished games, parent 14 of 16; games 07 and 09 turned from defeat to win.",
+  "Game 00 of gen3 stopped with a websocket timeout before the first policy tick.",
+  "New finding (replay of the gen3 policy on its 15 traces): raids start in every army mode except defend. Raids begun outside an attack: 41, lost 17900, killed 11975. Begun in the first 60 s of an attack: 43, lost 13200, killed 18125. Begun later in an attack: 60, lost 9500, killed 60625. Kills are attributed to replay fights near the raid in which only Roaches of ours died, so they are estimates.",
+  "Ten of these raids left at 9:06-10:21 in nine of the 15 games (01, 02, 04, 05, 09, 10 twice, 11, 14, 15) with 12 of 69-75 army supply (17%). They lost 4600 and killed 1275. In six cases a home defence against a force of strength 20 or more followed within 2 minutes (after 4-110 s). The parent had one such raid in 16 games because its army reached 70 supply later. This breaks the plan's own rule of no attack before 11:30."
+ ],
+ "primary_hypothesis": "The parent loses only when an early wave meets part of the available force; the nine changes of gen3 remove this and won every finished game. One gap of the same kind is left in gen3: while the army gathers, six Roaches leave for a raid, often minutes or seconds before the big wave, and nearly all die. Letting raids start only when the main army has held the enemy for a minute keeps these Roaches for the wave and the launches, and keeps the raids that pay.",
+ "predicted_observable_change": "Against the parent: Queens stand and heal with the army from 6:40, all Drone and larva income goes into the army before the 8:20-9:45 wave, no Corruptors, regrouped late defence. Against gen3: no raid outside attack mode or in the first 60 s of an attack; six more Roaches at home at the big wave and at most launches.",
+ "possible_regressions": [
+  "F10 has not been played live; its benefit is inferred from raids in recorded games, not from a controlled comparison.",
+  "Without early raids the AI keeps a few more Drones before 12:30 (raids begun outside an attack killed about 800 value per game) and we lose their sight of the enemy army.",
+  "Fifteen wins do not prove a win rate of 100%; unseen seeds may bring builds outside the two recorded classes.",
+  "The second and later attacks trade badly while the enemy army is at 200 supply.",
+  "Four or more Brood Lords at once would meet an army without a Spire for about 70 s.",
+  "An outlying base that a small group could have saved may be given up.",
+  "State is about 5.6 KB larger than in the parent at the end of a game, bounded by live units."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(OUTPUT) loads policy.py and root.json; root name equals the frozen candidate; all parent UNIT_TYPES kept; no new unit, ability or upgrade ID.",
+  "Function hashes: 226 of 228 functions equal gen3; raid_start_allowed is new, raid_actions changed; the only other constant is RAID_ATTACK_SECONDS. Against the parent 61 functions are changed or new and rush_guard_point is removed.",
+  "Replay of the 15 recorded gen3 games beside the gen3 policy: in all 15 games the first different order falls on the tick of that version's first raid; before it every order is equal.",
+  "Replay of 31 recorded games and 12 perturbed ones (no enemy sight, flickering sight, lost units, no Roaches), 192537 ticks: no exception, no unknown actor or target, no point off the map, no actor used twice in a tick.",
+  "All 164 raids started in these replays began in attack mode, 60 s or more after the launch; the earliest at 775 s.",
+  "raid_start_allowed: 7 of 7 assertions (gather, defend, retreat, 59 s, 60 s, pause active, pause over). Synthetic tree tick: raid of six at 61 s of an attack, none at 30 s, none from gather, none with 40 army supply.",
+  "No enemy observation in games 05, 07, 09: the army still attacks, first at 697, 851 and 748 s.",
+  "state_growth.py: 09-zerg-3 mean 2.6 ms, worst 10.2 ms, 34 KB at most in the samples; 02-zerg-1 mean 2.9 ms, worst 11.4 ms, 36 KB at most. Largest state sampled in all replays 47 KB. F10 adds no state.",
+  "Not rerun in this call: the 14 behavior assertions for F1-F9. They passed in the previous call on functions whose hashes are unchanged.",
+  "No StarCraft II game was run; replays do not react to the policy's orders."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "F1",
+   "functions": [
+    "queen_actions",
+    "queen_duties",
+    "queen_guard_active",
+    "queen_guard_point",
+    "guarded_base",
+    "keeper_queen",
+    "queen_post",
+    "queen_support_goal",
+    "queen_energy_reserve",
+    "inject_wanted"
+   ],
+   "checks": [
+    "At 500 s of game 05 the guard is active without a rush (previous call; function hashes unchanged)",
+    "A Queen with 60 energy casts 1664 on a hurt Roach beside her (previous call; function hashes unchanged)"
+   ]
+  },
+  {
+   "change_id": "F2",
+   "functions": [
+    "build_context",
+    "queen_creep",
+    "creep_limit",
+    "queen_duties"
+   ],
+   "checks": [
+    "A tumor placeholder with tag 0 is not in by_tag (previous call; function hashes unchanged)"
+   ]
+  },
+  {
+   "change_id": "F3",
+   "functions": [
+    "army_floor",
+    "pre_wave",
+    "army_share",
+    "cheaper_roach_ok",
+    "mineral_dump_ok",
+    "supply_margin",
+    "queen_target"
+   ],
+   "checks": [
+    "pre_wave true at 500 s, false after wave_met and at 631 s (previous call; function hashes unchanged)",
+    "army share 0.85 before the wave while army is needed (previous call; function hashes unchanged)"
+   ]
+  },
+  {
+   "change_id": "F4",
+   "functions": [
+    "wave_spending_hold",
+    "fourth_base_hold",
+    "note_wave_met",
+    "structure_plan",
+    "research_ready",
+    "attack_threshold",
+    "update_army_mode"
+   ],
+   "checks": [
+    "Spending and fourth base held at 500 s; no launch threshold before 690 s, 84 from then on (previous call; function hashes unchanged)",
+    "wave_met only after a defence with peak strength 20 (previous call; function hashes unchanged)"
+   ]
+  },
+  {
+   "change_id": "F5",
+   "functions": [
+    "saving_for_roaches",
+    "pull_enemies",
+    "pull_size",
+    "worker_defense",
+    "queen_outnumbered",
+    "queen_fall_back"
+   ],
+   "checks": [
+    "Six Zerglings at a base: at least five Drones attack; with a Baneling among them none do (previous call; function hashes unchanged)",
+    "pull_size is 0 when the army suffices or the fight is hopeless (previous call; function hashes unchanged)"
+   ]
+  },
+  {
+   "change_id": "F6",
+   "functions": [
+    "incoming_attack",
+    "staging_point"
+   ],
+   "checks": [
+    "45 Roaches approaching the farthest base at 700 s move the gathering point to that base (previous call; function hashes unchanged)"
+   ]
+  },
+  {
+   "change_id": "F7",
+   "functions": [
+    "corruptors_wanted",
+    "choose_army_unit",
+    "structure_plan",
+    "update_flags",
+    "escort_army"
+   ],
+   "checks": [
+    "corruptors_wanted is 0, 0, 6, 8 for 0, 3, 4, 20 Brood Lords (previous call; function hashes unchanged)"
+   ]
+  },
+  {
+   "change_id": "F8",
+   "functions": [
+    "update_regroup",
+    "regroup_base",
+    "remembered_threat",
+    "largest_group_weight",
+    "plan_defense",
+    "leaves_lost_fight",
+    "fallback_base",
+    "maxed_launch_supply"
+   ],
+   "checks": [
+    "160-tick movement fixture: a scattered weak army regroups against 45 Roaches and is released when 12 remain (previous call; function hashes unchanged)"
+   ]
+  },
+  {
+   "change_id": "F9",
+   "functions": [
+    "extra_gas_due",
+    "gas_target"
+   ],
+   "checks": [
+    "Extra extractors only with bank, low gas, six bases, 66 Drones and after 780 s (previous call; function hashes unchanged)"
+   ]
+  },
+  {
+   "change_id": "F10",
+   "functions": [
+    "raid_start_allowed",
+    "raid_actions"
+   ],
+   "checks": [
+    "7 assertions on army mode, attack age and pause",
+    "Synthetic tree tick: six raiders at 61 s of an attack, none at 30 s or from gather",
+    "All 164 raids in 43 replays start 60 s or more into an attack"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "Launches into a larger enemy army between 11:00 and 18:00 trade at about 0.68; deferred in the plan.",
+  "wave_met stayed false in game 08 and was set after 10:30 in 01, 02, 07 and 09; the holds end at 10:30 in any case.",
+  "A raid that is called off still loses most of its Roaches; walking home instead was no clear gain in simulation and was not adopted."
+ ],
+ "resolved_issues": [
+  {
+   "id": "mechanical-r0",
+   "how": "raid_start_allowed is new and raid_actions changed, so the executable policy differs from gen3; orders differ from each game's first gen3 raid on."
+  }
+ ]
+}

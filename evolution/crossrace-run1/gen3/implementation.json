@@ -1,0 +1,96 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "crossrace-run1-gen3",
+ "parent_id": "crossrace-run1-gen2",
+ "evidence": [
+  "Parent crossrace-run1-gen2 went 11/20 vs CheatInsane: Zerg 4/4, Protoss 4/8 (losses 01, 03, 06, time limit 16), Terran 3/8 (losses 02, 05, 10, 15, 17).",
+  "Protoss 01/06: a Zealot/Adept raid at ~4:05 killed the third while the Roach Warren only started at ~4:05-4:08; 31/15 Zerglings were lost and Drones stayed at 27-28 from 240 to 360 s.",
+  "Terran 05 (10:20) and 15 (9:45): defend mode attack-moved Roach/Hydra into 3-4 sieged Tanks while 7-8 burrowed Lurkers 11-13 away never engaged.",
+  "vespene_at_300 was 356-396 in T/P games: gas was banked before Lair."
+ ],
+ "primary_hypothesis": "Against Protoss, an earlier Roach Warren (about 150 s), Queens instead of Zerglings before 6:00, and a smaller gas bank before Lair hold the first raid without Drone freezes. Against Terran, holding out of sieged-Tank range at the Lurker line, instead of attack-moving into the Tanks, saves the army that was lost at 9:45-10:20.",
+ "predicted_observable_change": "Open-loop replays of all 20 parent traces predict the following. Protoss: the Roach Warren build intent moves from about 241-246 s to 150-154 s in all 8 games. Terran: siege holds trigger in 7 of 8 games (2-5 episodes, each at most 25 s), with move intents to a point 17 from the Tanks where the parent issued attack-moves; gather intents first diverge from the parent at about 240-254 s (R4 gas band before Lair). Zerg: intents are identical to the parent on every tick. In live games, look for fewer Zerglings and more Queens before 6:00 vs Protoss, lower vespene_at_300, and Roach/Hydra supply surviving the first Terran Tank push.",
+ "possible_regressions": [
+  "Protoss: the earlier Warren (about 150 s) delays the third Hatchery or drone count slightly. Without Zerglings before 6:00, a fast Adept shade into the mineral line meets only Queens.",
+  "Terran: holding for up to 25 s while Tanks shell from outside structure range concedes map space. Units on the far side back off radially and can split from the main group. If the 2.0 dive ratio is wrong, it may skip good dives.",
+  "R4: a smaller pre-Lair gas bank pulls drones off gas and could delay Lair-timed tech if the band is too tight.",
+  "Open-loop replays cannot show closed-loop consequences. For example, in game 01 the earlier Warren never appears in the recorded world, so its reservation persists."
+ ],
+ "offline_checks": [
+  "Load: code_policy.PolicyInstance.from_directory(output) loads policy.py and root.json (name crossrace-run1-gen3) and ticks with no exception on all 20 parent traces (open-loop, both policies fed identical observations).",
+  "Zerg regression: games 04, 09, 14 and 19 have diff_ticks 0 against the parent.",
+  "R1: in Protoss games 01, 03, 06, 08, 11, 13, 16 and 18 the first Warren build intent is at 150.0-153.6 s (parent 241.8-246.0 s). In Terran and Zerg games the Warren timing equals the parent's.",
+  "R2: in the game 01 replay the candidate emitted 0 Zergling train intents in 235-295 s (parent 15), and queen_target rose to 6-7.",
+  "R3, final code, Terran games 00/05/07/10/15: siege holds 3/4/2/5/5, siege back-offs 46/121/49/156/93; the first hold is at 557.5/621.8/571.1/596.8/582.5 s. Game 15 at 583.6 s: move intents to the hold point where the parent issued attacks. Games 02 and 17 (earlier code run) had holds 4 and 5; game 12 had none.",
+  "R3 closed-loop fixture (game-15 state at 582 s; recorded own units and enemy army; moves applied each tick): 16/16 assertions pass. They cover: hold active with ratio 1.15; hold point 17.0 from every Tank; all 8 units placed inside Tank range leave it; zero command churn over the last 6 ticks; one hold episode counted; 21 attack intents once bio reaches the hold line; timeout ends the hold with no back-offs afterwards; leaving defend clears the timer; an own structure within 14 of a Tank blocks the hold; remembered Tanks continue the hold; unsieged Tanks continue a running hold; unsieged Tanks alone (sieged memory older than 4 s) start no hold.",
+  "The fixture first failed 2 checks, which were fixed as follows. (a) Units on the far side of the Tanks were sent to a hold point through Tank fire. The policy now backs them off radially through siege_path_clear. (b) The 'unsieged only' check was hit by a legitimate sieged-Tank memory under 4 s old. The fixture now ages that memory.",
+  "Performance: across the 20 traces the candidate's p95 tick time is 2.27-8.79 ms against the parent's 2.23-8.90 ms; the maximum is 15.5 ms.",
+  "State: final state is 13-30 KB across the 20 traces. state_growth.py --match 00-crossrace-run1-gen2 --policy output (4858 ticks) gives total 24-27 KB while own_units rises from 42 to 399; no key grows with time. Mean tick 2.5 ms, worst 11.4 ms.",
+  "Not run: live SC2 games (forbidden in this call)."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "R1",
+   "functions": [
+    "tp_warren_due",
+    "structure_plan"
+   ],
+   "checks": [
+    "20-trace open-loop regression: Protoss Warren intent at 150-154 s vs parent ~242-246 s; Terran/Zerg unchanged"
+   ]
+  },
+  {
+   "change_id": "R2",
+   "functions": [
+    "tp_early_raid",
+    "queen_target",
+    "choose_army_unit"
+   ],
+   "checks": [
+    "game 01 replay 235-295 s: 0 Zergling intents (parent 15), queen_target 6-7",
+    "Zerg games diff_ticks 0"
+   ]
+  },
+  {
+   "change_id": "R3",
+   "functions": [
+    "plan_siege_hold",
+    "siege_tanks_near",
+    "structures_under_siege",
+    "siege_hold_point",
+    "siege_hold_unit",
+    "siege_path_clear",
+    "control_defense",
+    "lurker_goal",
+    "lurker_actions",
+    "army_actions",
+    "enter_mode",
+    "initial_state"
+   ],
+   "checks": [
+    "closed-loop siege fixture 16/16 PASS",
+    "Terran traces 00/05/07/10/15 rerun with final code: holds and back-offs counted, no exceptions",
+    "state_growth on 00-crossrace-run1-gen2 bounded"
+   ]
+  },
+  {
+   "change_id": "R4",
+   "functions": [
+    "gas_bank_band"
+   ],
+   "checks": [
+    "Terran traces first diverge from the parent at 239-254 s on gather intents that only the parent emits (the R4 pre-Lair band [175,75] replaces [400,200]); Zerg games identical. The gas amounts themselves are not checked open-loop."
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live games were run, so every effect is open-loop or fixture evidence.",
+  "Calibration values: SIEGE_* thresholds, TP_P_WARREN_* timings, the TP_EARLY_RAID window and the [175,75] gas band.",
+  "Terran late-game maxed-army loss (games 10/17 at ~630 s attack) is not addressed this round, as stated in plan boundaries."
+ ]
+}

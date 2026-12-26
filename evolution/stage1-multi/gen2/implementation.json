@@ -1,0 +1,56 @@
+{
+ "agent_name": "coding_agent",
+ "task": "implement",
+ "candidate_id": "stage1-multi-gen2",
+ "editing_parent_id": "stage1-multi-gen1",
+ "decision": "candidate",
+ "evidence": [
+  "planner/plan.json C1-C8 implemented on parent stage1-multi-gen1 (policy.py + root.json; root.json changes only name).",
+  "Seed-7 replay (06-opus observations 200-470 s): candidate emitted Drone train intents on 71 of 272 ticks with Drones <18, no home fight, a larva and >=50 minerals; parent on the same observations: 8 (R2 validation). No extractor build intent while the HIGH ledger was active with Drones <20.",
+  "Seed-1 macro shadow (00-opus to 390 s): candidate and parent produced identical train/build/research/cast intent sets on every tick except one extractor intent at 300.7 s deferred by the E3b staffing gate.",
+  "All 8 parent traces (23,760 observations) replayed through the full tree with code_policy.PolicyInstance: no exception; final state 55-151 KB; seed-8 p95 24.0 ms, max 44.4 ms, final state 144.9 KB (parent mean 13.0 ms vs candidate 15.1 ms on the same trace).",
+  "Behavior suites: 18/18 HIGH-ledger checks (seed-7 fixtures) and 41/41 late-game checks (seed-8 fixtures) pass; see offline_checks."
+ ],
+ "primary_hypothesis": "With the HIGH ledger (Drone floor 18, ordered funding, soft clear, gas pull, extractor/staffing coupling), seed-7-type games keep >=16-18 Drones through the timing. The shared peak-hold estimate E drives parity, the army-supply floor and the launch margins. Gas-blocked larvae become mineral filler. Earlier Hive and an 8/10 extractor ladder turn long games into faster wins while macro openings stay unchanged.",
+ "predicted_observable_change": "HIGH games: Drone train intents and >=16 Drones at 3:30-6:00; no 2nd extractor below 20 Drones; <=2 natural Spines unless >=8 enemy Roaches; milestones high_soft_clear/high_soft_clear_rearmed; state.high_ledger and state.gas_pull show the funded/blocked item. Mid/late: state.parity, state.army_floor and state.enemy_estimate are recorded every tick; launches carry form normal|raid with the centroid and estimate; opportunistic_raid and raid-form max_timing appear; Zergling filler and Spores/Queens versus Mutalisks appear when gas blocks production; 8-10 extractors and 72/76 Drones on wide bases; Queens <=8 (10 only under the anti-air gas-blocked exception). Macro openings: identical intents to the parent through 6:30 except the E3b extractor deferral.",
+ "possible_regressions": [
+  "Offline seed-6 replay (parent observations): at the 6:30 formal clear the BO15 decision is ratio 1.2 vs needed 1.3 (E peak-hold 33.3 vs visible ~20), so no threat_clear_counter fires and no other launch triggers before the recorded 10:33 end; the parent won that game with this counter. Plan prediction 'seeds 5/6 still Victory by ~11:00' is at risk.",
+  "Offline seed-8 replay: parity active in 45% of post-6:30 ticks (4 entries) in a game the parent won; parity freezes expansion at 4 bases, caps Drones at max(living,44) and defers Pit/Hive/Cavern without a 600/300 bank.",
+  "Offline seed-1 replay: below the E13 floor from ~10:00 to ~13:00 (e.g. 48 vs 38.5, 76 vs 66), which limits Drones to 1 of 3 larvae in that window.",
+  "E3b staffing gate delays the 3rd extractor by about one Drone in macro games (300.7 s on seed 1) and moves the medium-threat 2nd extractor from 'Warren ready' to >=24 workers.",
+  "Fewer Roaches before a ~4:56 HIGH timing (Drones before Roaches 7+); K7 cancels a 2nd extractor under the floor.",
+  "Raid-form launches may expose home to counters (M3 recall retained)."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output): loads; name stage1-multi-gen2; 42 UNIT_TYPES (parent list unchanged).",
+  "AST scan: no undefined names and no call-arity mismatches across module functions.",
+  "Full-tree replay of 00..07-opus traces via input/state_growth.py: 2277/3060/2593/1777/1536/1773/4731/6013 ticks, no exception; state levels with own unit count.",
+  "Seed-8 full replay timing: p95 24.0 ms, max 44.4 ms, final state 144.9 KB; enemy_estimate.samples <=37, gas_pull.toggles <=5, filler.lings <=11 buckets, launches <=20; no dead tags in roles/commands.",
+  "Seed-7 R2 replay 200-470 s: Drone intents on 71/272 eligible ticks (parent 8); extractor builds under ledger with Drones <20: none; HIGH at 187.5 s; soft clear 333.6 s then re-armed.",
+  "Seed-1 macro shadow to 390 s: 1 differing tick (extractor at 300.7 s deferred by E3b).",
+  "HIGH suite 18/18: Roach 1-6 before Drones; Drones before Spines and Roaches 7+; waiting_larva hold; Spine (near placement) after the floor; home fight sends larvae to Roaches; worker target >=18 despite the early_pressure cap; gas demand 1 then 2 after soft clear; E3b staffable 18 no / 26 yes; K7 cancel and cast 314 intent, only extractor kept; gas pull 20 s dwell, restaff and lock after >4 toggles; soft clear and re-arm; soft clear Roach floor 8 and no new Spines; HIGH Lair soft+45 s; BO15 1.0x after a >=1000 favorable defense, 1.3x otherwise; spare Queen at Roaches >=8.",
+  "Late suite 41/41: E13 schedule values; SC8 peak-hold, kill subtraction, staleness, 180 s expiry, centroid; E14 Zergling filler when only gas blocks; filler counted only on observed egg; anti-air Queens then Spores then Zerglings; Queen cap 8/10; gas demand 8/10; worker target 72/76; parity entry after 10 s, Drone cap, base freeze, share 1/3 then 0, exit after 20 s below 1.1x, stale E cannot trigger; parity valve raid max_timing; E13 share; max_timing normal/raid/stale-normal; dominance only with fresh E; raid target farthest from centroid; opportunistic raid and its 30 s freshness gate; launch record form/centroid; end_game time rule; pre-emptive Spire; SC9 premax rescout started and launch not blocked.",
+  "grid_any vs brute force: 0 mismatches in 9000 random queries (performance change is exact).",
+  "Diagnostic replays (not games): parity fraction / floor-below fraction / launches per seed recorded in response.md."
+ ],
+ "implementation_map": [
+  {"change_id": "C1", "functions": ["high_threat_ledger", "high_ledger_item", "ledger_fill", "ledger_fund_unit", "ledger_hold_allowed", "high_ledger_spare_queen", "high_ledger_active", "living_drones", "home_fight_active", "update_soft_clear", "roach_floor", "natural_spine_goal", "natural_spines", "worker_target", "gas_demand", "extractor_staffable", "manage_gas", "extractor_cancel_due", "recovery_actions", "update_gas_pull", "selected_gas_targets", "lair_allowed", "next_technology", "army_production", "static_goal", "execute_opening"], "checks": ["Seed-7 R2 replay 200-470 s", "HIGH suite 18/18", "Seed-1 macro shadow"]},
+  {"change_id": "C2", "functions": ["update_enemy_estimate", "enemy_army_estimate", "own_strength", "track_casualties", "update_intel", "threat_clear_counter_decision", "launch_readiness", "enemy_army_broken", "end_game_sweep_ready"], "checks": ["Late suite: SC8 peak-hold/kills/stale/expiry/centroid", "HIGH suite: BO15 1.0x/1.3x", "Seed-8 boundedness (samples <=37)"]},
+  {"change_id": "C3", "functions": ["update_parity", "forward_base_threat", "army_supply_floor", "update_army_floor", "army_supply_total", "army_balance_share", "worker_target", "desired_resource_bases", "expansion_candidates", "record_site_failure", "static_goal", "bank_allows_deferred_tech", "next_army_type", "choose_plan"], "checks": ["Late suite: E13 schedule and share, parity entry/effects/exit/stale", "Diagnostic parity/floor fractions per seed"]},
+  {"change_id": "C4", "functions": ["gas_blocked_only", "mineral_filler", "filler_spore", "record_filler_packet", "filler_lings_recent", "reconcile_requests", "mutalisk_dominant", "queen_cap", "queen_target", "assign_roles", "research_eligible", "melee_upgrades_wanted", "army_production"], "checks": ["Late suite: filler Zerglings, egg-acknowledged count, anti-air Queens/Spores/Zerglings, Queen cap 8/10"]},
+  {"change_id": "C5", "functions": ["operating_extractors", "extractors_with_gas", "gas_demand", "manage_gas", "gas_starved", "worker_target", "hive_economy_ready", "next_technology", "ultra_cavern_due", "composition_choice"], "checks": ["Late suite: gas demand 8/10, worker target 72/76", "Seed-1 macro shadow"]},
+  {"change_id": "C6", "functions": ["launch_readiness", "opportunistic_raid_ready", "raid_target", "select_launch_target", "launch_army", "select_army_mode", "squad_target", "time_and_strength_ready", "enter_or_leave_end_game", "select_phase", "premax_rescout_due", "start_premax_rescout", "rescout_actions", "threat_clear_counter_decision"], "checks": ["Late suite: max_timing normal/raid/stale, dominance freshness, raid target, opportunistic raid, launch record, end_game time rule, SC9 non-blocking", "Seed-6 diagnostic counter decision"]},
+  {"change_id": "C7", "functions": ["preemptive_spire_due", "next_technology", "assign_roles", "zerglings_trail_front", "army_unit_actions"], "checks": ["Late suite: pre-emptive Spire on Greater Spire / Hive+Spire after 10:00", "Final: M11 trail flag on swarm"]},
+  {"change_id": "C8", "functions": ["initial_state", "prune_tag_collections", "prune_time_windows", "observe_world", "make_grid", "grid_any", "watcher_grid", "effective_workers", "root.json"], "checks": ["Loader check", "All 8 full replays", "Seed-8 boundedness and timing", "grid_any equivalence"]}
+ ],
+ "unresolved_limitations": [
+  "E3b mineral floor counts mining bases up to 3 (12 x min(mining_bases,3)); the literal 12 x mining_bases blocks the plan's own 8/10 extractor ladder (66 - 24 < 60). The first (Roach) extractor is exempt, and the parent staffing floors also gate creation.",
+  "E12 ('structures that would take Drones below 18 wait') is implemented as the BO12a order: Spines are reached only after the Drone item funds, yields or has no larva, with the 30 s low-mineral skip. Pool and Warren are not gated by the floor.",
+  "After the soft clear the worker target returns to the parent ladder (the parent's HIGH 20-26 cap is removed), keeping the 18 floor.",
+  "In parity mode max_timing launches only in raid form after 300 s of parity at >=185 supply (AD11 valve); stalled_home uses raid form (M4d).",
+  "K7 never cancels the only extractor. The enemy centroid excludes Queens. Replacement extractors prefer the base farthest from our start when any extractor is depleted ('newest base' proxy).",
+  "Filler Zerglings are counted when the larva is observed as an egg; proposals are not counted.",
+  "Threshold calibration risks found in offline replays (seed 6 counter, seed 8 parity, seed 1 floor) are reported for Planner/Critic, not changed."
+ ],
+ "changed_files": ["policy.py", "root.json"]
+}

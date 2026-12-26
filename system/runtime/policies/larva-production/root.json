@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "name": "larva-production",
+  "root": {
+    "id": "root",
+    "type": "parallel",
+    "children": [
+      {
+        "id": "observe_production_hatch",
+        "type": "action",
+        "function": "observe_production_hatch"
+      },
+      {
+        "id": "harvest",
+        "type": "action",
+        "function": "harvest"
+      },
+      {
+        "id": "macro",
+        "type": "selector",
+        "children": [
+          {
+            "id": "supply",
+            "type": "sequence",
+            "children": [
+              {
+                "id": "supply_needed",
+                "type": "condition",
+                "function": "needs_supply"
+              },
+              {
+                "id": "supply_order",
+                "type": "action",
+                "function": "supply"
+              }
+            ]
+          },
+          {
+            "id": "pool",
+            "type": "sequence",
+            "children": [
+              {
+                "id": "pool_needed",
+                "type": "condition",
+                "function": "needs_pool"
+              },
+              {
+                "id": "pool_order",
+                "type": "action",
+                "function": "pool"
+              }
+            ]
+          },
+          {
+            "id": "workers",
+            "type": "sequence",
+            "children": [
+              {
+                "id": "workers_needed",
+                "type": "condition",
+                "function": "needs_workers"
+              },
+              {
+                "id": "workers_order",
+                "type": "action",
+                "function": "workers"
+              }
+            ]
+          },
+          {
+            "id": "macro_hatch",
+            "type": "action",
+            "function": "macro_hatch"
+          },
+          {
+            "id": "production_hatch",
+            "type": "action",
+            "function": "production_hatch"
+          },
+          {
+            "id": "lings",
+            "type": "sequence",
+            "children": [
+              {
+                "id": "lings_possible",
+                "type": "condition",
+                "function": "can_make_lings"
+              },
+              {
+                "id": "lings_order",
+                "type": "action",
+                "function": "lings"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "combat",
+        "type": "action",
+        "function": "combat"
+      }
+    ]
+  }
+}

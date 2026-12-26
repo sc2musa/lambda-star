@@ -1,0 +1,85 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "evidence": [
+    "Parent gen2 won 8/8 vs Harder Zerg (evidence/DIGEST.md) and tied 8/8 against gen3 and gen4 earlier, so its macro, tech, composition, scouting and defense are kept byte-identical.",
+    "pending_army_supply at the parent's own launch ticks (offline replay of all 8 parent traces): 12-23 army supply in eggs at every first launch (21-34% of the launched army). Game 06 relaunched at 828 s with 58 ready + 27 in eggs into an enemy army estimated at 6375 (policy_state), losing 4650 vs 5850 after the first attack lost 3725 vs 1950.",
+    "Kill-radius calibration on traces 05/06: radius 7 gave 8075/24040 reappearing 'kills' in 05; radius 5 gave 3925/18920; radius 4 undercounted (9200 in 06)."
+  ],
+  "primary_hypothesis": "Launching with the hatched army (latched parent trigger, at most 25 s wait) and gating only maxed relaunches on a kill-adjusted 150 s enemy memory (>= 0.75x, at most 75 s, full-bank override) makes the thin rush-seed fights favorable without making the army passive.",
+  "predicted_observable_change": "army.last_launch / diag.first_launch show pending <= max(6, 0.2 x supply) or a reason ending in '_egg_wait_timeout'. First launches come 0-25 s after the parent's trigger, with larger ready supply: open-loop replay 56-88 vs the parent's 56-70. In game-06-like states, no maxed relaunch occurs below 0.75x the remembered enemy army unless the reason is maxed_supply_bank or maxed_supply_gate_timeout. All other behavior is identical to the parent; the intent counts per kind in the open-loop replays differ from the parent only in move/attack.",
+  "possible_regressions": [
+    "The 25 s egg wait could let a macro AI strike first or grow more (watch macro seeds 00-03 and 07 for worse first-fight trades).",
+    "An overcounting memory could idle a maxed army for up to 75 s (watch for 'gate_timeout' reasons and large banks while maxed).",
+    "Live interaction is untested: the replays are open-loop, so the enemy's reaction to a later, larger push is unknown."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads; name stage1-single1-gen5; UNIT_TYPES identical to the parent (41 IDs); bundle_sha256 d0e8a6a694ecb9e7d52083f53effa91ccc44976694adab3726c3d8026d877fbb.",
+    "Synthetic fixtures (_unit.py, built on a real 598 s observation from trace 00), 27/27 PASS. Pending counts Roach eggs x2. With eggs pending the trigger waits; it launches 'maxed_supply' once hatched; the latched decision survives a trigger flicker (supply_used 185 -> 170) and times out at 25 s with 'maxed_supply_egg_wait_timeout'. set_mode clears the timers. Gate: closed when value < 0.75x known, still closed at 60 s, 'maxed_supply_gate_timeout' at 75.5 s, 'maxed_supply_bank' at 197 supply with 1600 minerals, open at value >= 0.75x known. The pre-max threshold path ignores the 150 s memory. The 30 s retreat lockout is retained. Memory: a vanished-near unit counts as a kill (+100), a vanished-far unit is kept, workers are excluded, rows are kept at 140 s and expire after 150 s, only previous-tick sightings can be counted as killed, and a reappearing unit is refreshed. enemy_seen stays bounded at 186 rows with 6 new tags per 5 s over 2100 s. Full tree tick SUCCESS, with last_launch/first_launch recorded.",
+    "Open-loop full-game replay of all 8 parent traces (_check.py, parent vs candidate on identical observations, every intent passed code_policy.validate_intent, no exceptions). First launches: 00 575->600 (56->63), 01 589->614 (56->77), 02 579->604 (56->77), 03 588->613, 04 662->688 (66->75), 05 774->797 (68->88, hatched), 06 778->778 (70, already hatched), 07 614->639 (57->67). 06 relaunch 828 (58) -> 840 (75). Mean tick 0.97-1.15 ms for both; worst 3.2-5.0 ms vs the parent's 3.2-5.5 ms; final state +0.5-1.6 KB.",
+    "Open-loop full-game replay of all 8 gen4 traces: no exceptions; launches delayed 0-25 s; tick cost equal to the parent (1.01-1.10 ms mean); final state +0.6-1.4 KB.",
+    "A first version reset the egg wait when the trigger flickered, which delayed the first launch in replays 01/03 by 230 s and 133 s. It was fixed by latching the decision, and the replays were rerun (results above).",
+    "input/state_growth.py --match 06-stage1-single1-gen2 --policy output: 3179 ticks, mean 1.1 ms, worst 5.1 ms; total state <= 13 KB; enemy_seen <= 1 KB; no key grows with elapsed time.",
+    "Not run: live SC2 games (forbidden in this call); closed-loop behavior is unverified."
+  ],
+  "changed_files": [
+    "policy.py",
+    "root.json"
+  ],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": [
+        "attack_ready",
+        "launch_trigger",
+        "pending_army_supply",
+        "ready_army_supply_total",
+        "army_hatched",
+        "set_mode",
+        "begin_attack"
+      ],
+      "checks": [
+        "_unit.py: trigger with eggs waits / launch once eggs hatched / latched decision survives trigger flicker / egg wait capped at 25 s / mode change clears launch timers / retreat lockout 30 s retained",
+        "_check.py open-loop replays of 16 traces: first launch 0-25 s after the parent's"
+      ]
+    },
+    {
+      "change_id": "C2",
+      "functions": [
+        "remember_enemy_army",
+        "kill_witnesses",
+        "observe",
+        "initial_state"
+      ],
+      "checks": [
+        "_unit.py: vanished-near unit killed / vanished-far kept / workers excluded / 150 s expiry / previous-tick-only kills / reappearing refreshed / bounded 186 rows over 2100 s",
+        "_kills.py radius calibration on traces 05/06",
+        "state_growth.py on match 06"
+      ]
+    },
+    {
+      "change_id": "C3",
+      "functions": [
+        "maxed_trigger",
+        "launch_trigger",
+        "attack_ready"
+      ],
+      "checks": [
+        "_unit.py: gate closed below 0.75x / still closed at 60 s / opens after 75 s / bank override / open at >= 0.75x / threshold path ignores memory",
+        "_check.py: 06 relaunch with 75 supply instead of 58"
+      ]
+    },
+    {
+      "change_id": "C4",
+      "functions": [
+        "begin_attack",
+        "initial_state"
+      ],
+      "checks": [
+        "_unit.py: root name frozen id / full tree tick SUCCESS / last_launch and first_launch recorded",
+        "loader: UNIT_TYPES identical to the parent",
+        "diff vs parent limited to the C1-C4 functions, docstring and root name"
+      ]
+    }
+  ]
+}

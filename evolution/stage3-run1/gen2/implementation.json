@@ -1,0 +1,133 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage3-run1-gen2",
+ "editing_parent": "stage3-run1-gen1",
+ "evidence": [
+  "plan.json evidence; traces of the parent's 16 games, mainly 07 and 09 (defeats), 01 and 12 (near misses)"
+ ],
+ "primary_hypothesis": "The parent wins almost every game that survives the AI's large wave. Both defeats and the near misses are home fights fought with part of the available force: Queens idle, Drones mining beside a lost natural, and money in buildings that finish after the fight. Bringing all of it to the first wave and to the 8:20-9:45 wave should turn those games into the late game that already wins, without changing that late game.",
+ "predicted_observable_change": "More Drones at 5:00, larger army at 9:00, Queens fighting and healing at the attacked base, real creep tumors, fourth base after the wave, Drones joining against Zerglings. Opening build and late game stay as in the parent.",
+ "possible_regressions": [
+  "A macro opponent that attacks at 5:30-7:30 meets 3-14 fewer army supply than in the parent.",
+  "Queens at the front can die and reduce later injects and creep.",
+  "Drones pulled too long lose mining time; Zerglings may run past them.",
+  "A fourth base, Hive and level 2 upgrades two minutes later could lengthen games toward 40:00.",
+  "The gathering point can be drawn to a feint.",
+  "Evidence for the new behavior is recorded observations and a simplified simulator, not SC2."
+ ],
+ "implementation_map": [
+  {
+   "change_id": "T1",
+   "functions": [
+    "queen_duties",
+    "queen_post",
+    "queen_guard_point",
+    "queen_support_goal",
+    "queen_transfuse",
+    "queen_energy_reserve",
+    "inject_wanted",
+    "keeper_queen",
+    "queen_actions"
+   ],
+   "checks": [
+    "Assertion: reserve 0 / 75 / 50 for unposted, pre-wave, later",
+    "Simulator: 3-10 Transfuses accepted per run",
+    "16 replays: no duplicate actor"
+   ]
+  },
+  {
+   "change_id": "T2",
+   "functions": [
+    "build_context",
+    "queen_creep",
+    "creep_limit",
+    "spread_tumors"
+   ],
+   "checks": [
+    "Assertion: limit 2 before 7:35, 6 later",
+    "Simulator with placement ghosts: 20-25 tumors at 9:35 in macro runs (parent 6)"
+   ]
+  },
+  {
+   "change_id": "T3",
+   "functions": [
+    "pre_wave",
+    "note_wave_met",
+    "army_floor",
+    "army_share",
+    "drone_target",
+    "supply_margin",
+    "cheaper_roach_ok",
+    "mineral_dump_ok",
+    "manage_queens",
+    "manage_larva"
+   ],
+   "checks": [
+    "Assertions on pre_wave window and note_wave_met thresholds",
+    "Simulator macro seeds 1-4: army supply at 9:05 87-94 (parent 59 in seeds 2-4)"
+   ]
+  },
+  {
+   "change_id": "T4",
+   "functions": [
+    "wave_spending_hold",
+    "fourth_base_hold",
+    "static_wanted",
+    "structure_plan",
+    "research_ready",
+    "attack_threshold",
+    "update_army_mode"
+   ],
+   "checks": [
+    "Assertions on both holds and on launch threshold (None at 10:50, 84 at 11:40)",
+    "16 replays: no Spore, Spire or Pit request from 7:35 until wave_met or 10:30; first attack mode at 11:15-13:01 in the 14 won games"
+   ]
+  },
+  {
+   "change_id": "T5",
+   "functions": [
+    "saving_for_roaches",
+    "manage_larva",
+    "pull_enemies",
+    "pull_size",
+    "worker_defense",
+    "worker_actions",
+    "attacking",
+    "queen_outnumbered",
+    "queen_fall_back"
+   ],
+   "checks": [
+    "Assertions: none with Banelings or Roaches near, none when army suffices or hopeless, engaged Drones stay",
+    "Simulator rush seeds 1,2,3,5: natural held, 86-315 Drone attack orders"
+   ]
+  },
+  {
+   "change_id": "T6",
+   "functions": [
+    "incoming_attack",
+    "staging_point"
+   ],
+   "checks": [
+    "Assertion: gathering point moves from the front base to the approached base and stays when the front is approached",
+    "16 replays without exception"
+   ]
+  }
+ ],
+ "offline_checks": [
+  "PASS loader: PolicyInstance.from_directory on the final policy.py and root.json (frozen code_policy.py).",
+  "PASS replay: recorded observations of all 16 parent games, full length (about 70,000 ticks): no exception, all intents valid, no duplicate non-queued actor, no unknown actor. Open loop: commands are not executed.",
+  "PASS replay timing: first attack mode at 11:15-13:01 in the 14 won games, none before the wave; no Spore, Spire or Pit request from 7:35 until wave_met or 10:30.",
+  "PASS state_growth.py on the longest game (02, 39 minutes) with the final file: mean 2.8 ms, worst 10.2 ms (parent 2.7/11.1); state 22-32 KB and level from 20 minutes on. New persistent state is one boolean.",
+  "PASS assertions: pull_size, pull_enemies (no pull with Baneling or Roach), pre_wave, note_wave_met, fourth_base_hold, wave_spending_hold, attack_threshold, creep_limit, queen_energy_reserve, staging_point.",
+  "PASS simplified closed-loop simulator (own code, not SC2; enemy waves scripted from recorded games). Macro wave, seeds 1-4: army supply at 9:05 87-94 and first-wave losses 750-1000, parent 59 and 1250-2025 in seeds 2-4. Mutalisk wave, seeds 2,3: losses 325/225, parent 725/1025.",
+  "PASS simulator rush script, seeds 1,2,3,5: new policy alive at 10:00 with losses 1600/1400/1200/1300; parent dead in seed 1, 3000/2450/3450 in seeds 2,3,5.",
+  "OBSERVED, not fixed: in the rush script both early Queens still die near 3:46-4:05 in seeds 2 and 3, as in the parent; Drones then finish the fight.",
+  "OBSERVED, not fixed: in the macro script a second wave at 12:00 that arrives while our army is away still kills bases and Queens in all seeds, as in the parent.",
+  "NOT RUN: no live SC2 game; engine acceptance of the new Queen, Drone and tumor orders is untested."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ]
+}

@@ -1,0 +1,14 @@
+{
+  "version_id": "hatchery-rebuild",
+  "controller": "policy",
+  "path": "policies/hatchery-rebuild",
+  "identity": {
+    "code_sha256": "4cc86852469fd01cb4d37781e279b47a597cbe6d81c60bfc14a687ca328c846d",
+    "root_sha256": "042e563092f5651a240248d0eaaf7294e79763704c622f4ea3fc89daf59ecead",
+    "bundle_sha256": "984103d7acc5587e4e97cabc4f194683a03ab1b8e162c7ab9c42c014d2f70a4e",
+    "files": {
+      "policy.py": "4cc86852469fd01cb4d37781e279b47a597cbe6d81c60bfc14a687ca328c846d",
+      "root.json": "042e563092f5651a240248d0eaaf7294e79763704c622f4ea3fc89daf59ecead"
+    }
+  }
+}

@@ -1,0 +1,184 @@
+{
+ "schema_version": 1,
+ "name": "scratch1-run1-gen10",
+ "root": {
+  "id": "root",
+  "type": "parallel",
+  "children": [
+   {
+    "id": "observe",
+    "type": "action",
+    "function": "observe"
+   },
+   {
+    "id": "macro",
+    "type": "parallel",
+    "children": [
+     {
+      "id": "supply",
+      "type": "selector",
+      "children": [
+       {
+        "id": "supply_needed",
+        "type": "sequence",
+        "children": [
+         {
+          "id": "needs_overlord",
+          "type": "condition",
+          "function": "needs_overlord"
+         },
+         {
+          "id": "train_overlord",
+          "type": "action",
+          "function": "train_overlord"
+         }
+        ]
+       },
+       {
+        "id": "supply_ok",
+        "type": "condition",
+        "function": "supply_sufficient"
+       }
+      ]
+     },
+     {
+      "id": "construction",
+      "type": "action",
+      "function": "construction"
+     },
+     {
+      "id": "train_queens",
+      "type": "action",
+      "function": "train_queens"
+     },
+     {
+      "id": "technology",
+      "type": "action",
+      "function": "technology"
+     },
+     {
+      "id": "unit_morphs",
+      "type": "action",
+      "function": "unit_morphs"
+     },
+     {
+      "id": "larva_production",
+      "type": "action",
+      "function": "larva_production"
+     }
+    ]
+   },
+   {
+    "id": "abilities",
+    "type": "parallel",
+    "children": [
+     {
+      "id": "queen_abilities",
+      "type": "action",
+      "function": "queen_abilities"
+     },
+     {
+      "id": "ravager_biles",
+      "type": "action",
+      "function": "ravager_biles"
+     },
+     {
+      "id": "tumor_spread",
+      "type": "action",
+      "function": "tumor_spread"
+     }
+    ]
+   },
+   {
+    "id": "scouting",
+    "type": "action",
+    "function": "scouting"
+   },
+   {
+    "id": "army",
+    "type": "sequence",
+    "children": [
+     {
+      "id": "army_strategy",
+      "type": "action",
+      "function": "army_strategy"
+     },
+     {
+      "id": "engagement_micro",
+      "type": "action",
+      "function": "engagement_micro"
+     },
+     {
+      "id": "army_mode",
+      "type": "selector",
+      "children": [
+       {
+        "id": "defend",
+        "type": "sequence",
+        "children": [
+         {
+          "id": "is_defending",
+          "type": "condition",
+          "function": "is_defending"
+         },
+         {
+          "id": "defend_orders",
+          "type": "action",
+          "function": "defend_orders"
+         }
+        ]
+       },
+       {
+        "id": "retreat",
+        "type": "sequence",
+        "children": [
+         {
+          "id": "is_retreating",
+          "type": "condition",
+          "function": "is_retreating"
+         },
+         {
+          "id": "retreat_orders",
+          "type": "action",
+          "function": "retreat_orders"
+         }
+        ]
+       },
+       {
+        "id": "attack",
+        "type": "sequence",
+        "children": [
+         {
+          "id": "is_attacking",
+          "type": "condition",
+          "function": "is_attacking"
+         },
+         {
+          "id": "attack_orders",
+          "type": "action",
+          "function": "attack_orders"
+         }
+        ]
+       },
+       {
+        "id": "gather_orders",
+        "type": "action",
+        "function": "gather_orders"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "overseer_support",
+    "type": "action",
+    "function": "overseer_support"
+   },
+   {
+    "id": "worker_management",
+    "type": "action",
+    "function": "worker_management"
+   }
+  ]
+ }
+}

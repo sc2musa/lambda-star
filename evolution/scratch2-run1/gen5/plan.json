@@ -1,0 +1,441 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "scratch2-run1-gen5",
+  "editing_parent_id": "scratch2-run1-gen4",
+  "evidence": [
+    "feedback.json evaluation (round 4): gen4 won 12/24 vs CheatInsane Zerg on Acropolis (seeds 701200001-24); it improved 2 pairs over b-zerg-8 and regressed none. Wins: matches 03,04,09,10,11,13,16,17,18,20,21,23. Losses: 00,01,02,05,06,07,08,12,14,15,19,22.",
+    "Determinism: recorded parent traces replay intent-for-intent offline (game 08, 2731 ticks, 0 differences), and identical b-zerg-8/gen4 intents produced identical games (DIGEST.md rows 03/04/09/... identical to the value). A change gated on a signature absent from a recorded win therefore cannot change that win on the same seed.",
+    "Signature census (policy state intel at 5:30, all 24 gen4 traces): the gen4 timing doctrine was active in 02,05,07,14,19 (roach_timing, losses), 16 (roach_timing, win) and 08,22 (early_banelings, losses). Game 12 (loss, 12-pool) saw six enemy lings at 131 s; no win saw early lings before 162 s (game 20).",
+    "Economy starvation in every doctrine game (drones/idle larvae from the traces): 02 31/16 at 7:00, 05 36/11 at 7:00, 07 34/8, 14 30/11, 19 31/12, 08 20/17, 22 20/10; signature-free games had 44-50 drones at 7:00. At 10:00 doctrine losses had 24-45 drones vs 59-67 in signature-free wins.",
+    "Cause (budget instrumentation of the parent leaves on recorded observations): with 20-30 drones the ctx budget stayed at -35..-445 minerals because gen4 T3 reservations (two Evolution Chambers from 4:15, Hydra/Lurker Dens, +1/+2 research 150-225 each), the FORT_FLOOR army floor and queens came before drone production (larva_production is the last leaf); 9-45 larvae idled (game 08 6:00-12:00).",
+    "b-zerg-8 (default economy, no doctrine) also lost all of 02,05,07,14,19,08,22: 56-64 drones by 9:00 but 25-40 army supply at the 9:10-9:30 max push and forced waves into the enemy at 7:20-8:00 (losses of 475-1350 value) — neither the default economy nor gen4's starved doctrine holds these pushes.",
+    "Enemy timing (replay digests): in doctrine games the enemy's first push on our bases comes at 8:10-9:30 (bane games 08/22 also at ~4:00 with 10-30 lings + 4-8 banes, then 8:10-8:20); in the class-B games it is maxed at 9:31-10:36 and floats 5-38k minerals afterwards, re-attacking about 2 minutes after a held push (gen4 games 05/07/19: crisis 1-3 minutes after 'held').",
+    "Game 12: five 12-pool lings killed 8 drones at 2:42 (worker_defense pulls only against <= 8 raiders); after that 20-23 drones stalled behind reservations until the 26 ling + 5 roach attack at 5:24 killed the natural.",
+    "Non-signature losses 00/01 share the enemy build of wins 04/10/13/18 (Warren 2:41-2:48, Lair 4:20-4:29); their 9:00-10:30 push fights decided the games with near-identical economies (e.g. 13: lost 5575 vs 8325; 00: lost 10175 incl. 34 drones vs 5500).",
+    "Previous attempts: gen1/gen2 (broad redesigns) regressed 5 and 8 recorded wins; gen3/gen4 (signature-gated) regressed none. Selection needs net >= 2 improved pairs."
+  ],
+  "hypothesis": "Against CheatInsane, the scouted-timing games (roach timing, early banelings, 12-pool) are lost because the parent's doctrine spends the 3:45-6:30 window on tech, research, queens and early army while drones stall at 20-35 with idle larvae, and then meets the 8:10-9:30 max push with neither economy nor army. Spending that window on drones (the parent's default schedule, protected by a small safety army and natural spines, with tech/research deferred until 38 drones) and then converting the larvae to army from 6:30 (ramped hard floor to 68-84 army supply by 9:00-10:00, drones capped at 48-66, +1/+1, lurkers, 4+2 spines, hold stance, drone evacuation, no feeding waves) should field 45-60 drones and a 2x larger army at the push. Keeping that army-first doctrine until maxed or 15:00 should hold the second push too. The parent's macro and waves then play out as in its wins. All behaviour is gated on signatures absent from 11 of the 12 recorded wins, which stay intent-identical.",
+  "strategy": {
+    "win_condition": "Survive CheatInsane's income advantage by cost-efficient defense on our creep and win the trades: on 3-4 bases reach the 8:10-9:30 max push with 45-60 drones, a 60-90 supply roach/ravager/hydra/lurker army with +1/+1, 6-8 queens and a 4+2 spine line. Hold it and the next push at the spine line while drones leave overrun bases. Max out on 4-5 bases, then attack with assessed waves (power >= 1.3x the remembered enemy army, or >= 185 supply) and hunt every remembered structure and unvisited expansion until no enemy building remains. Without a scouted signature, the parent's hatch-first macro, posture, crisis anchor and waves are kept intent-identical, because 11 of its 12 wins come from that path.",
+    "build_order": [
+      {
+        "id": "B1",
+        "trigger": "game start, larva available",
+        "action": "Drones to 13 supply from larvae",
+        "prerequisites": [],
+        "completion": "supply_used >= 13",
+        "recovery": "If supply is blocked, an Overlord is made first; minerals are spent on drones as they arrive."
+      },
+      {
+        "id": "B2",
+        "trigger": "13 supply",
+        "action": "Second Overlord",
+        "prerequisites": [
+          "100 minerals"
+        ],
+        "completion": "overlord count (incl. eggs) >= 2",
+        "recovery": "Minerals are reserved until it is affordable."
+      },
+      {
+        "id": "B3",
+        "trigger": "Overlord started",
+        "action": "Drones to 16 supply",
+        "prerequisites": [],
+        "completion": "supply_used >= 16",
+        "recovery": "Overlord first when projected free supply < 3."
+      },
+      {
+        "id": "B4",
+        "trigger": "16 supply (~0:50-1:00)",
+        "action": "Hatchery at the natural expansion; a drone premoves at >= 180 minerals and builds at 300",
+        "prerequisites": [
+          "300 minerals",
+          "natural site not blocked"
+        ],
+        "completion": "2 townhalls or a hatchery build order exists",
+        "recovery": "Three failed placements block the site for 120 s; the next expansion site is chosen."
+      },
+      {
+        "id": "B5",
+        "trigger": "Hatchery placed",
+        "action": "Drones to 17",
+        "prerequisites": [],
+        "completion": "supply_used >= 17",
+        "recovery": "Filler: drones/Overlord while a later step waits."
+      },
+      {
+        "id": "B6",
+        "trigger": "17 supply",
+        "action": "Spawning Pool beside the main (TECH_SPOT rotation)",
+        "prerequisites": [
+          "200 minerals"
+        ],
+        "completion": "Pool exists or a drone holds its build order",
+        "recovery": "After 4 s without a structure the placement rotates (place_try)."
+      },
+      {
+        "id": "B7",
+        "trigger": "Pool placed",
+        "action": "Drones to 17, then Extractor on the nearest free geyser",
+        "prerequisites": [
+          "25 minerals",
+          "free geyser near a ready hall"
+        ],
+        "completion": "Extractor exists or is ordered",
+        "recovery": "Retry every 4 s; a waiting step falls back to drones."
+      },
+      {
+        "id": "B8",
+        "trigger": "Extractor ordered",
+        "action": "Drones to 19, third Overlord",
+        "prerequisites": [],
+        "completion": "supply_used >= 19 and 3 overlords",
+        "recovery": "Overlord cost is reserved when due."
+      },
+      {
+        "id": "B9",
+        "trigger": "Pool ready (~2:30)",
+        "action": "Queen at the main, 4 Zerglings (2 scouts), Queen at the natural once it is ready",
+        "prerequisites": [
+          "Pool ready",
+          "idle ready hall",
+          "150 minerals per queen"
+        ],
+        "completion": "2 queens and >= 4 lings",
+        "recovery": "The opening ends at 3:00 or on real pressure (enemies at our bases); macro leaves then own every step."
+      },
+      {
+        "id": "B10",
+        "trigger": "Signature: enemy Baneling before 4:00, first Roach at 3:30-4:10 after a seen Warren, or >= 6 enemy lings together before 2:30",
+        "action": "Scouted doctrine econ stage: drones before every reservation up to the default schedule (32 @4:00, 41 @5:00, 48 @6:00) minus 2, once home is held and the hard floor stands; safety army 8 (roach timing) / 12 (banes, lings) supply; 8 emergency Roaches and 2-3 natural spines vs banes/lings; Warren at 3:00/28 drones",
+        "prerequisites": [
+          "signature confirmed by a visible unit/structure",
+          "Pool ready"
+        ],
+        "completion": "army stage at 6:30 with >= 40 drones, 7:30 at the latest, or 58 drones",
+        "recovery": "Rescue drones pause while an enemy at our bases outmatches army + queens, or while the hard floor (incl. threat 1.3x + 4 and incoming terms) is unmet; a missing first two queens or a due Overlord comes first."
+      },
+      {
+        "id": "B11",
+        "trigger": "Doctrine econ stage, 32 drones or 5:30",
+        "action": "Lair; third base at 26 drones (default); Evolution Chamber, Hydralisk Den, Lurker Den and research only from 38 drones",
+        "prerequisites": [
+          "Roach Warren",
+          "2 queens",
+          "150/100"
+        ],
+        "completion": "Lair morph order observed",
+        "recovery": "Tech entries re-evaluate every tick; failed placements rotate."
+      },
+      {
+        "id": "B12",
+        "trigger": "Army stage starts",
+        "action": "Army-first larvae (hard floor 20 at 6:30, 36 at 7:30, 52 at 8:30, 68 at 9:30, 84 at 10:30, max 1.6 x drones), 2 Evolution Chambers, Hydralisk Den then Lurker Den, +1 missile/+1 carapace/Glial not deferred by build mode, +2 queens from 6:00, 4 spines at the forward hall and 2 at the second from 6:30",
+        "prerequisites": [
+          "Lair for dens and Glial"
+        ],
+        "completion": "doctrine released at 185 supply or at 15:00 with no enemy at our bases",
+        "recovery": "Drones only replace losses down to the switch count (>= 40); crisis mode takes over if a hall is lost or a defense stays hopeless 14 s."
+      },
+      {
+        "id": "B13",
+        "trigger": "No signature by the end of the opening",
+        "action": "Parent default macro (retained): drone schedule to 66 by 9:00, Warren 3:00, Lair ~4:15-5:00, Evo 5:15, Hydra Den 6:00, Lurker Den 6:45, forced first wave at 6:00 with >= 20 supply",
+        "prerequisites": [],
+        "completion": "late_game phase at 9:00 or 55 drones on 3 bases",
+        "recovery": "Parent posture, crisis anchor, evacuation and gas-deadlock release."
+      }
+    ],
+    "economy_and_expansion": [
+      "Retained default: drone schedule ECON_MIN (22@3:00, 32@4:00, 41@5:00, 48@6:00, 55@7:00, 61@8:00, 66@9:00), drone target 16 per resource base + 3 per live extractor (max 75), hard/soft army floors, build mode deferral, worker transfers every 8 s, gas hysteresis (off at >= 300 gas with gas >= minerals + 200, on below 150) and the 100 s gas-deadlock release.",
+      "Changed (doctrine econ stage, D3/D4): the default schedule and target replace gen4's FORT_ECON/58 cap; economy_recovery becomes econ_rescue: while home is held (no enemy at our bases or army+queens >= their power) and army supply >= the hard floor, drones up to min(schedule - 2, drone target) (at least 20) are trained before queens, bases, tech and research reserve minerals; the first two queens and a due Overlord precede them; nothing is reserved twice.",
+      "Changed (doctrine army stage, D6): drone target min(default, max(drones at switch, 48), 66); econ minimum = drones at the switch (>= 40), i.e. drones only replace losses after the army floor; no base beyond max(3, active) is reserved while the army trails its floor unless 600 minerals are banked.",
+      "Gas: retained extractor targets (1 opening, 2 at 30 drones/Warren, 3@36, 4@42, 5@50 on 3 bases, 6@56, 2 per base to 10 at 64 drones), live-extractor accounting and mined-out replacement on free geysers of newer bases.",
+      "Expansion site: nearest free expansion weighted away from the enemy; sites with remembered enemy structures within 12 or enemy army seen within 20 s / 15 are skipped; premoved drone at 180 minerals; macro hatchery only with >= 900 minerals and <= 1 larva. A hatchery for larvae is not counted as a resource base (resource_townhalls require an expansion site within 6).",
+      "Depleted bases: a ready base with < 3000 minerals no longer counts as active, so desired_bases replaces it; drones on bases without fields are transferred.",
+      "Queens: inject queen per ready hall (max 3) + creep queen at 30 drones; +1 vs scouted aggression; +2 in the army stage from 6:00 (max 8); up to ready + 4 in crisis; injects every 29 s, confirmed by an energy drop."
+    ],
+    "construction": [
+      "Retained: Spawning Pool, Extractors on geysers (unit target), Roach Warren, Lair, Evolution Chambers, Hydralisk Den, Lurker Den, Infestation Pit, Hive at TECH_SPOT offsets away from the main mineral line with rotation after failed placements (4 s cooldown).",
+      "Changed (D3): in the doctrine econ stage Evolution Chambers, Hydralisk/Lurker Dens and the Infestation Pit are removed from the structure plan below 38 drones; the Lair waits for 32 drones or 5:30.",
+      "Static defense: emergency natural spines (1 default, 2 vs early roaches/lings, 3 vs scouted banelings) before 5:30; doctrine army stage 4 spines at the forward hall and 2 at the second-forward hall from 6:30 (not deferred from 7:00); crisis 4-8 spines + spore at the anchor; spores per base vs known air; one spine per base when maxed with 1500 minerals.",
+      "Confirmation and rebuild: structure counts include drones holding the build order; a lost Pool/Warren/Den is re-added by the plan; a Lair/Hive morph keeps the hall tag and is never treated as a lost base (hall_seen keyed by live tags)."
+    ],
+    "technology": [
+      "Default path retained: Metabolic Boost, Warren, Lair, Glial, +1 missile/+1 carapace, Hydra range/speed at 4 hydras, +2 after Lair, Infestation Pit, Hive, +3, Burrow (late, rich gas), Lurker range/adaptive talons at Hive.",
+      "Doctrine econ stage (D3): only Metabolic Boost may be researched below 38 drones; no research reserves minerals there.",
+      "Doctrine army stage (D6, gen4 T3 retained): two Evolution Chambers, Hydra Den as soon as Lair is ready, Lurker Den as soon as the Den is ready, +1 missile, +1 carapace and Glial never deferred by build mode; while army supply trails the hard floor, +2 and hydra upgrades neither reserve nor block larvae.",
+      "Opportunity cost: deferring Evo/dens in the econ stage delays +1/+1 from ~7:30 to ~8:30 and lurkers to ~9:00; the evidence (doctrine losses at 20-35 drones) says economy limits winning more than these minutes. Enemy air (spire/mutas) adds hydras (55-65% hydra line) and spores; lurker intel adds overseers."
+    ],
+    "army_composition": [
+      "Retained roles: Roach frontline (roach line 35-60% of army supply), Ravager 1 per 6 roaches (1 per 4 vs lurkers/static defense/ >= 6 enemy roaches/400 gas) for bile, Hydralisk anti-air/DPS (40-65% hydra line), Lurker 30% of the hydra line (40% in the doctrine, 10% vs air, max 16) as burrowed area denial, Queens as larva-free anti-air/transfuse defenders, Zerglings only before the Warren, when gas-starved, or as scouts; Overseers 1-2 for detection.",
+      "Changed: doctrine econ stage safety army 8 (roach timing) or 12 (banes, ling flood) supply with 8 emergency Roaches against banelings/lings (Roaches are not one-shot by Banelings); doctrine army stage army floor ramp 20->100 supply (6:30->12:00) capped at 1.6 x drones.",
+      "Not raw counts: engagements use POWER x health x upgrade bonus with ground/air split (matchup_power); lurker power 4.5 burrowed vs 2.0 moving.",
+      "Deliberate omissions: Mutalisk/Corruptor/Brood Lord/Infestor/Viper/Ultralisk are not built (no Spire/Cavern path in this candidate; CheatInsane's air is answered by hydras, queens and spores)."
+    ],
+    "scouting": [
+      "Retained: two ling scouts at ~2:40 (enemy natural, main, watch point; then third/fourth bases), a ling rescout every 75 s, a requested scout ling after 6:00 if none exist; overlords at the enemy watch point, our natural front and four nearby bases (retreat home when damaged or when air is known); overseer with the army and, late, along unvisited expansions; end-game overlord net over every site without our hall.",
+      "Information sought: enemy natural timing (one_base flag), 3 halls before 4:30 (greedy), Roach Warren/first Roach time, Baneling Nest/Banelings, early lings (count >= 6 before 3:30), Lair/Hydra/Spire/Lurker/air units, army supply remembered 90 s with health and last position; structures remembered until seen gone.",
+      "Confirmed vs inferred: signatures fire only on visible units/structures (intel first-seen times); enemy army memory expires after 90 s and is dropped when our units stand on its last position; incoming = remembered army seen within 15 s in our half.",
+      "New (D1): ling flood = >= 6 enemy lings seen together before 2:30 -> doctrine with safety army, 2 natural spines, 8 roaches and a 12-supply safety army.",
+      "Lost scouts: rescouts by timer; overlords that take damage go home; missing information keeps the safe default (no signature -> parent macro)."
+    ],
+    "micro": [
+      "Retained target selection: priority table (banes 10, lurkers/infestors 9, ravagers/hydras/mutas 8, ...), lowest health, overkill guard (assigned damage >= 1.1 x hp skips), lings step back from banelings when roaches exist, units that cannot hit air retreat from air attackers toward the rally, stuck detection (8 s without 1.5 movement) re-issues attack.",
+      "Retained army doctrine: gather at the rally (on creep 4.5 in front of the forward hall in defensive posture or the doctrine), waves launch when 70% are within 14 of the rally or after 20 s, attack the nearest remembered structure else explore expansion sites in order, retreat at ratio < 0.4 (or < 0.6 after 6 s, or heavy losses), regroup and reinforce in groups (>= 4 or 15 s), raid squad of 8 supply at >= 160 supply vs the farthest enemy hall, home defense detachment at 1.5x the home threat.",
+      "Retained defense: defend point up to 9 from the threatened hall; hopeless (< 0.6 x threat incl. queens and spines) units regroup at a fallback instead of feeding; doctrine hold stance fights at the spine line (leash 8, engage only at >= 1.4 x local power for 3 s, leave below 1.1); crisis anchor hold with leash 13 and away engagements only at 1.3x; drones evacuate unsafe halls in crisis and doctrine.",
+      "Scouting and harassment are separated from the main army by roles (scout, raid, home, main, reinforce, rally).",
+      "Considered and rejected for this candidate: pulling drones against 9-12 raiding lings in a ling flood. The parent's limit of 8 raiders is kept, because its record (19 drones lost to a 28-ling rush when pulled) outweighs the weak game-12 evidence."
+    ],
+    "abilities": [
+      "Queen Inject Larva (251) on the bound ready hall at >= 25 energy, every 29 s, confirmed by a 20-energy drop within 6 s else retried; Transfusion (1664) at >= 50 energy on an army unit/queen/hall within 7 below 50% hp missing >= 75; creep tumor (1694) by the creep queen at 25 energy (inject queens at 75) toward the rally, never in the enemy half or on minerals; tumor spread (1733) up to 3 tries per tumor toward the enemy within 55% of the map distance.",
+      "Ravager Corrosive Bile (2338) every 7.5 s at static defense (100), burrowed lurkers (90), stationary ground clusters (10 per unit) within 9.5; overlapping biles are avoided; morph Roach->Ravager (2330) out of combat at >= 70% health.",
+      "Lurker morph (Hydra->Lurker, 2332) out of combat at >= 70% hp, two per tick, confirmed by type change within 4 s; four failures disable morphs for 180 s; Burrow (2108) when enemy ground units are within 8 or at the hold spot; Unburrow (2110) after 3 s without enemies within 11 when the goal is > 5 away; casts not repeated for 2.5 s.",
+      "Overlord->Overseer morph (1448) at Lair (1, 2 vs lurkers or after 8:00) for detection with the army.",
+      "IDs verified in ids.json and unchanged from the parent; the candidate adds no new ability or unit type."
+    ],
+    "adaptation": [
+      "Roach timing (first Roach 3:30-4:10 after a seen Warren): doctrine econ stage (default drone schedule, 6 prepare roaches + 2 spines before 5:30, tech/research deferred below 38 drones) -> army stage from 6:30/7:30 -> released maxed or 15:00.",
+      "Early banelings (Baneling seen before 4:00): 3 natural spines, 8 roaches, safety 12 supply, rescue drones once the bust is held; army stage as above.",
+      "Ling flood (>= 6 lings before 2:30): 2 natural spines, 8 roaches, safety 12 supply, then the same doctrine.",
+      "Economic enemy (3 halls before 4:30): first wave at 18 supply (retained); one-base enemy flagged when our units see no natural hall at 3:20-5:00.",
+      "Remembered enemy army > 1.25 x ours after 6:00: defensive posture (spines, extra queens, rally on creep, lurker arc) until 1.15 x for 20 s or 185 supply (retained); hall lost or hopeless defense for 14 s: crisis anchor (retained).",
+      "Air (spire/mutas/corruptors/broods): hydra share 55-65%, lurkers 10%, spores per base, queens up to halls + 3; lurker intel: overseer before waves; >= 6 enemy roaches or static defense: more ravagers."
+    ],
+    "phases": [
+      {
+        "phase": "opening",
+        "entry": "game start",
+        "objective": "Hatch-first 2-base economy with Pool and gas; scout the enemy build.",
+        "priorities": [
+          "B1-B9 in order with drones as filler",
+          "two ling scouts and overlord spots",
+          "abort to defense on real pressure"
+        ],
+        "transition": "All steps done, 3:00, or enemies at our bases",
+        "fallback": "Pressure aborts the opening; emergency leaf builds Warren, spines, lings/roaches."
+      },
+      {
+        "phase": "early_game",
+        "entry": "opening complete",
+        "objective": "Drone to the schedule on 2-3 bases while the safety army and scouting decide the path; a signature starts the doctrine econ stage.",
+        "priorities": [
+          "drones (default schedule; doctrine rescue ahead of reservations)",
+          "safety army/emergency roaches and spines",
+          "third base at 26 drones",
+          "Warren, Lair"
+        ],
+        "transition": "mid_game at 5:00 or Lair + 18 army supply",
+        "fallback": "economy_recovery (<20 drones) or the doctrine rescue rebuilds drones; crisis after a lost hall."
+      },
+      {
+        "phase": "mid_game",
+        "entry": "5:00 or Lair with 18 army supply",
+        "objective": "Default: 55-66 drones on 3-4 bases, tech to hydra/lurker, first wave at 6:00. Doctrine: switch to the army stage at 6:30-7:30 and prepare the spine line, +1/+1, lurkers and queens for the 8:10-9:30 push.",
+        "priorities": [
+          "army floor ramp (doctrine) / drone schedule (default)",
+          "Lair tech and dens",
+          "spine line and rally on creep",
+          "no feeding waves into a stronger enemy"
+        ],
+        "transition": "late_game at 9:00 or 55 drones on 3 bases",
+        "fallback": "Defensive posture or crisis anchor when the remembered enemy outweighs us or a hall falls."
+      },
+      {
+        "phase": "late_game",
+        "entry": "9:00 or 55 drones on 3 bases",
+        "objective": "Hold the max push at the spine line with lurkers, queens and the army; then max out, take bases 4-5 and attack with assessed waves.",
+        "priorities": [
+          "hold stance and drone evacuation",
+          "replenish to the floor; replace drones to the switch count",
+          "+2/+2, Infestation Pit, Hive",
+          "waves at 1.3x/1.2x remembered power or >= 185 supply; raid squad at 160 supply"
+        ],
+        "transition": "end_game when the enemy has <= 1 remembered hall and our power is 2x, or at 18:00",
+        "fallback": "Crisis anchor (army-first, 4-8 spines, extra queens, no research) until 45 s calm with 0.8x power, 120 s calm, or 180 supply."
+      },
+      {
+        "phase": "end_game",
+        "entry": "18:00 or a won late game",
+        "objective": "Finish: hunt every remembered structure and unvisited expansion, replace depleted bases, keep the army maxed and trade efficiently.",
+        "priorities": [
+          "attack waves to remembered structures, explore order otherwise",
+          "overlord net over every base site without our hall",
+          "replace mined-out bases/geysers",
+          "spines from the bank when maxed"
+        ],
+        "transition": "game end",
+        "fallback": "Retreat and regroup on lost fights (ratio < 0.4/0.6); crisis anchor if a base falls; waves resume when maxed."
+      }
+    ],
+    "capability_gaps": [
+      "No ability-availability or cooldown query: Lurker morph and Burrow are confirmed by unit-type change; four failed morphs disable morphs for 180 s (executable fallback).",
+      "No pathing/creep map in the observation: hold points and spine spots are geometric offsets from halls toward the threat/center; placement uses the adapter's near placement (max distance 20) with rotation retries.",
+      "No direct income metric: economy is judged by drone counts, assigned/ideal harvesters and live extractors.",
+      "The engine never confirms an intent: completion is read back from unit types, orders, structure counts and energy drops on later ticks."
+    ]
+  },
+  "changes": [
+    {
+      "id": "D1",
+      "title": "Ling-flood signature",
+      "requirements": "timing_signature returns 'ling_flood' when intel['early_lings'] (>= 6 enemy Zerglings visible together) is before 150 s; banelings and roach timing keep precedence. Verified absent from every recorded win (earliest win value 162 s)."
+    },
+    {
+      "id": "D2",
+      "title": "Two-stage scouted doctrine with late release",
+      "requirements": "state['timing'] gains stage ('econ'|'army'), switch, switch_drones, held_at. Econ stage from activation; army stage at 6:30 with >= 40 drones, at 7:30 at the latest, or at 58 drones; switch_drones = max(drones, 40). The held push only records held_at; release only at >= 185 supply ('maxed') or at >= 15:00 with no enemy at our bases ('timeout'). ctx exposes timing_stage and timing_reason."
+    },
+    {
+      "id": "D3",
+      "title": "Econ-stage default economy and deferred tech",
+      "requirements": "Econ stage: default ECON_MIN schedule and drone target (no FORT_ECON/58 cap, no FORT_FLOOR, no extra queens); Evolution Chambers, Hydra/Lurker Dens and Infestation Pit removed from the structure plan below 38 drones; Lair waits for 32 drones or 5:30; research other than Metabolic Boost neither starts nor reserves below 38 drones."
+    },
+    {
+      "id": "D4",
+      "title": "Econ rescue ahead of reservations",
+      "requirements": "economy_recovery in the econ stage calls econ_rescue: when home is held and army supply >= hard floor, train drones up to max(20, min(schedule - 2, drone target)) before queens, bases, tech and research reserve; the first two queens and a due Overlord (shared supply_lookahead) come first; if one of them is unaffordable the rescue stops without reserving (their own leaves reserve once). Non-doctrine games keep the parent's < 20-drone recovery path unchanged."
+    },
+    {
+      "id": "D5",
+      "title": "Econ-stage safety army",
+      "requirements": "Hard floor >= 8 (roach timing) / 12 (banes, ling flood) supply in the econ stage; emergency_defense stays on in the econ stage against banes/lings (doctrine_guard) with a Roach target of at least 8; 2 natural spines against a ling flood (3 vs banes retained)."
+    },
+    {
+      "id": "D6",
+      "title": "Army stage priorities",
+      "requirements": "Hard floor >= min(ARMY_FLOOR_V2(t), max(12, 1.6 x drones)); econ minimum = min(switch_drones, drone target); drone target min(default, max(switch_drones, 48), 66); gen4 T3 tech, +2 queens from 6:00 and the 4+2 spine line apply in the army stage only; while army supply trails the floor (army_first) +2 and hydra upgrades do not reserve and desired bases are capped at max(3, active) unless 600 minerals are banked."
+    },
+    {
+      "id": "D7",
+      "title": "Bounded state and bit-exact default path",
+      "requirements": "No new growing collection: state['timing'] keeps a fixed key set; ctx-only helpers. Every signature-free recorded win must replay with zero intent differences; all 24 traces must replay without exceptions; state size must stay bounded over the longest diverging trace."
+    }
+  ],
+  "feedback_response": [],
+  "priorities": [
+    {
+      "id": "P1",
+      "problem": "Scouted-timing doctrine games starve the economy (20-35 drones with idle larvae until 9:00) and still lose the 8:10-9:30 push",
+      "evidence": [
+        "drone/larva census of 02,05,07,08,14,19,22",
+        "budget instrumentation: tech/research/queen reservations ahead of drones",
+        "b-zerg-8 default economy also lost these 7 games with 25-40 army supply at the push"
+      ],
+      "expected_win_impact": "high: 7 of 12 recorded losses use this path (plus win 16)",
+      "confidence": "medium: the economic fix is directly evidenced; holding the push with the larger army is an untested assumption",
+      "reason": "Largest group of losses with a single, observable, early-gated cause."
+    },
+    {
+      "id": "P2",
+      "problem": "12-pool ling flood kills drones at 2:42 and the economy stalls until the natural falls at 5:24-5:58",
+      "evidence": [
+        "game 12 replay fights 2:42 (8 drones lost) and 5:24-8:36",
+        "early_lings 131 s vs >= 162 s in wins"
+      ],
+      "expected_win_impact": "low: one recorded game",
+      "confidence": "medium: the enemy economy is weak (19 workers at 4:00) once the flood is held",
+      "reason": "Pure upside behind a signature absent from all wins; reuses the doctrine."
+    },
+    {
+      "id": "P3",
+      "problem": "Unscouted macro games (00, 01, 06, 15) are decided by the first max-push fight with equal-looking economies",
+      "evidence": [
+        "00/01 vs 04/10/13/18 share the enemy build and economy",
+        "13 W lost 5575 vs 8325; 00 L lost 10175 incl. 34 drones"
+      ],
+      "expected_win_impact": "medium: four losses",
+      "confidence": "low: no early signature separates them from 10 recorded wins; gen1/2 broad changes regressed 5-8 wins",
+      "reason": "Deferred: any change there touches the winning path without evidence of a better trade."
+    }
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "P1 explains 7 of 12 losses with a measured, mechanism-level cause (reservations ahead of drones) and can be fixed behind the existing signature, so the 11 signature-free wins stay intent-identical; P2 rides on the same doctrine at no extra risk; P3 lacks a separating signature and is deferred.",
+  "measurable_predictions": [
+    "Signature-free seeds (03,04,09,10,11,13,17,18,20,21,23 and losses 00,01,06,15) replay intent-identical to gen4, so their outcomes repeat (11 wins, 4 losses).",
+    "In doctrine games drones at 6:00 rise from 25-33 (gen4) to >= 38 in the roach-timing games and >= 30 in the bane/ling games; at 7:00 >= 44 in roach-timing games; idle larvae at 6:00-7:00 fall below 8 while minerals < 150.",
+    "In doctrine games army supply (excluding queens) at the first push on our bases (8:10-9:30) is >= 50 (gen4: 25-40), with 4-6 spines and >= 4 lurkers when the Lurker Den finished.",
+    "The doctrine stays active after a held push (no 'held' release); policy trace state shows stage 'army' until supply >= 185 or 15:00.",
+    "At least 2 of the 8 doctrine losses (02,05,07,08,12,14,19,22) become wins or 40:00 time limits; win 16 may flip either way.",
+    "Policy tick p95 stays below 10 ms and final policy state below 40 KB (measured offline 0.9-1.4 ms mean, 13-17 KB)."
+  ],
+  "success_criteria": [
+    {
+      "metric": "ready_drones_at_600",
+      "direction": "increase",
+      "min_delta": 3.0
+    },
+    {
+      "metric": "ready_drones_at_300",
+      "direction": "increase",
+      "min_delta": 0.5
+    }
+  ],
+  "regression_risks": [
+    "Win 16 (roach timing) diverges at 4:27 and may be lost.",
+    "More drones before 6:30 with only an 8-12 supply safety army could lose to an earlier push than recorded (bane follow-ups at ~7:15 in b-zerg-8 game 22); the threat/incoming terms of the hard floor and the hold stance are the guard.",
+    "Army-first after a held push may delay the fourth/fifth base and +2 upgrades; release at 185 supply or 15:00 returns the parent macro.",
+    "Lurkers and +1/+1 arrive ~1 minute later than gen4 in doctrine games.",
+    "Counterfactual offline replays cannot show real economic trajectories; all magnitude predictions are untested assumptions until games run."
+  ],
+  "boundaries": [
+    "Default (signature-free) behaviour must remain intent-identical to gen4.",
+    "No new unit types, abilities or interface capabilities; UNIT_TYPES unchanged.",
+    "No capacity caps or size-driven reductions; state stays bounded by design (fixed-size records, ctx-only helpers).",
+    "Policy only emits intents through the documented train/build/research/cast/move/attack/gather kinds.",
+    "Candidate identity scratch2-run1-gen5 from request.json."
+  ],
+  "parent_retention": [
+    {
+      "area": "build order (opening B1-B9)",
+      "decision": "retain",
+      "reason": "Not punished in 11 signature-free wins; the doctrine losses start after the opening."
+    },
+    {
+      "area": "resources and expansion",
+      "decision": "change in doctrine games only",
+      "reason": "Drone census 02/05/07/08/14/19/22 (20-35 drones with idle larvae) and budget instrumentation; default path retained."
+    },
+    {
+      "area": "buildings",
+      "decision": "change in doctrine econ stage only (D3)",
+      "reason": "Evo/den reservations at 20-30 drones (games 14/22/08)."
+    },
+    {
+      "area": "technology",
+      "decision": "change in doctrine games only (D3/D6)",
+      "reason": "+1 carapace/+2 reservations at 20 drones (game 22 at 6:20, 08 at 8:40)."
+    },
+    {
+      "area": "army composition",
+      "decision": "retain ratios; change floors in doctrine (D5/D6)",
+      "reason": "Doctrine games met the push with 25-40 army supply under both gen4 and b-zerg-8."
+    },
+    {
+      "area": "game phases",
+      "decision": "retain phase selection; doctrine adds econ/army stages and later release (D2)",
+      "reason": "Crisis 1-3 minutes after the 'held' release in 05/07/19."
+    },
+    {
+      "area": "scouting",
+      "decision": "retain; add ling-flood signature (D1)",
+      "reason": "Game 12 early lings at 131 s vs >= 162 s in wins."
+    },
+    {
+      "area": "tactics and micro",
+      "decision": "retain",
+      "reason": "No micro failure separates the doctrine losses from the wins. A wider ling-flood drone pull was considered and rejected: the parent's limit of 8 raiders is kept (19 drones lost to a 28-ling rush when pulled)."
+    },
+    {
+      "area": "special abilities",
+      "decision": "retain",
+      "reason": "No ability failure was identified in the traces."
+    },
+    {
+      "area": "robustness (crisis, evacuation, gas deadlock, state pruning)",
+      "decision": "retain",
+      "reason": "No regression found; reused by the doctrine."
+    }
+  ]
+}

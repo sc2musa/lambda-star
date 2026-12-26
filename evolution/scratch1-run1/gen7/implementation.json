@@ -1,0 +1,44 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch1-run1-gen7",
+ "parent_id": "scratch1-run1-gen6",
+ "evidence": [
+  "Parent gen6 won 21/24; losses 07 and 15 (CheatInsane). Posture flag fired only in 06/07/13/14/15.",
+  "15/07 traces under the posture: drones 34-48 with 6-30 idle larvae and < 150 minerals; Lair 8:36 and one upgrade by 10:00 in 15.",
+  "07 440 s and 15 660 s attacks on a time-decayed estimate / 180 s fallback lost the army (replay fights 1575 vs 875, 4900 vs 3300).",
+  "Kill detector calibrated against replay ground truth (enemy army value lost): within ~10 % at 07 600 s, 15 571/692 s, 06 600 s."
+ ],
+ "primary_hypothesis": "Gating a drone-first, tech-first posture economy and kill-aware attack gates behind the existing strong-opponent flag keeps the 19 untouched games identical and lets the CheatInsane games meet the AI's waves at home with more drones, tech and army instead of losing the army in attacks into larger forces.",
+ "predicted_observable_change": "Only games that set strong_enemy change. In them: more drones by 8:30-10:00 (>= 55 / >= 60), fewer idle larvae at 10:00, Lair right after the flag, more upgrades by 10:00, gas workers moved to minerals while minerals are starved, no planned attack between the first retreat and the AI's first wave in 07/15, counters after observed-kill defenses in 06/13. Offline: identical intents on every tick of the 19 never-triggering parent traces.",
+ "possible_regressions": [
+  "06/13/14 lose some planned attacks (06's 620 s attack) and must win through defenses and counters.",
+  "Thinner army at 7:00-8:30 under the posture if an AI wave arrives earlier than 9:00.",
+  "Kill inference errors (burrow, cliffs) can enable or suppress counters; bounded by the 0.5 x peak floor.",
+  "Lair reservation before construction delays third base/Spines/Queens by ~10-20 s in posture games.",
+  "Against CheatInsane the army may stay home to the 40:00 limit."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance loads output/policy.py + root.json (validator: syntax, registry, root schema, UNIT_TYPES) - pass.",
+  "Parent-identity replay: parent and candidate run on every recorded observation of the 19 gen6 games without the posture flag (00-05, 08-12, 16-23): 0 diverged ticks in all 19; parent reproduces its recorded intents exactly (0 mismatches).",
+  "Posture replays (06/07/13/14/15 gen6 and 06/07/13/14/15/23 gen5): no exceptions; first divergence at the posture flag (06 514.6 s, 07 370.7 s, 13 500.7 s, 14 373.6 s, 15 342.9 s); open-loop: no planned attack in 07 at 440 s or 15 at 455/620/660 s, counters kept in 06 (~640/715 s) and 13 (~600/710 s).",
+  "Performance on replays: candidate policy_tick p95 0.85-2.44 ms, max 8.8 ms (one spike in 23); rerun 15/07: candidate max 2.9/2.8 ms vs parent 2.5/2.2 ms.",
+  "state_growth.py --match 14-scratch1-run1-gen6 --policy output: 5057 ticks, state 0-8 KB, no key grows with time (enemy_units 0-3 KB fluctuating); replays: state max 10.6 KB.",
+  "Kill-detector calibration (temporary script) against replay stats 'lost.army' of P2: chosen detector D1 07 2275 vs 2375 at 600 s, 15 5950 vs 5450 at 571 s and 8250 vs 8375 at 692 s, 06 2925 vs 3050 at 600 s; the vanish-only detector over-counted 900 vs 25 by 450 s in 07.",
+  "Synthetic behaviour tests 47/47 pass: T4 contact/kill credit (low-health and small units credited, healthy or out-of-sight vanishes not), T4 value/peak/floor/no decay, T5 projection growth and cap, T5 planned/maxed/fallback/regroup/counter gates, T1 drone targets 72/66/75 and floor bounds, T2 hysteresis + extractor pause + gas worker removal, T3 single Lair cast and tech-before-construction funding, T6 inject skip/creep/inject/parent behaviour, full tree 420 ticks with posture flag, wave, deaths: no exception, no unit commanded twice in one tick, defend mode entered, kills credited, contact table <= visible enemies, state < 20 KB."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "T1", "functions": ["drone_target", "army_floor", "larva_production"], "checks": ["tmp_tests T1: drone target 72 (no posture) / 66 (<900 s) / 75 (>=900 s)", "tmp_tests T1: floor bound 4 + drones (54) and max(schedule, 0.8 x estimate) = 48 at 400 s", "open-loop 07/15: extra Drone trains after the flag (15: +9, +5, +1, +6 Drone trains vs parent in the 15 s windows at 385/400/415/430 s)"]},
+  {"change_id": "T2", "functions": ["update_gas_saving", "structure_wishlist", "assign_gas_workers"], "checks": ["tmp_tests T2: starvation on, hysteresis kept at 250 gas, release below 150, parent rule unchanged without posture", "tmp_tests T2: no extractor item while saving; one drone leaves each extractor beyond the first two", "open-loop 15: gas_saving on 370-535 s"]},
+  {"change_id": "T3", "functions": ["posture_technology", "technology", "run_technology", "morph_townhall_tech"], "checks": ["tmp_tests T3: one Lair cast from posture_technology, none from technology", "tmp_tests T3: 160 minerals go to Lair before the wishlist", "tmp_tests T3: without posture technology morphs Lair and posture_technology is idle", "root.json validated with posture_technology before construction"]},
+  {"change_id": "T4", "functions": ["observe", "track_enemy_kills", "update_enemy_estimate", "enemy_estimate", "initial_state"], "checks": ["tmp_tests T4 contact and kill credit cases", "tmp_tests T4 value floor 0.5 x peak, no decay, larger sighting resets", "calibration vs replay ground truth (D1)", "full-tree fixture: kills credited, contact bounded"]},
+  {"change_id": "T5", "functions": ["enemy_projection", "strong_attack_ready", "counter_attack_ready", "army_strategy"], "checks": ["tmp_tests T5 gate cases (planned, largest army, maxed, fallback, 20 s regroup, counter)", "open-loop 07/15/06/13/14 mode timelines"]},
+  {"change_id": "T6", "functions": ["queen_abilities", "larvae_banked", "queen_bank_energy"], "checks": ["tmp_tests T6: no inject with 7 larvae, creep tumor at 80 energy, inject with 2 larvae, parent inject without posture"]},
+  {"change_id": "T7", "functions": ["track_enemy_kills", "drone_target", "army_floor", "update_gas_saving", "structure_wishlist", "technology", "posture_technology", "strong_attack_ready", "counter_attack_ready", "queen_abilities"], "checks": ["parent-identity replay: 0 diverged ticks in 19 traces", "state_growth.py on the 30-minute trace", "full-tree 420-tick fixture"]}
+ ],
+ "unresolved_limitations": [
+  "No live SC2 game was run; all checks are offline replays (open-loop after the posture flag) and synthetic fixtures.",
+  "Kill inference and the growth projection are calibrated on five traces; their accuracy in new games is untested."
+ ]
+}

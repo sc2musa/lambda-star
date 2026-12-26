@@ -1,0 +1,1057 @@
+{
+ "agent_name": "critic_agent",
+ "task": "postmortem",
+ "candidate_id": "stage1-multi-gen1",
+ "analyzed_policy": "initial (editing parent; all 8 games are parent games on comparison seeds, diagnostic_validation batch, not paired)",
+ "covered_match_ids": [
+  "seed-700400001",
+  "seed-700400002",
+  "seed-700400003",
+  "seed-700400004",
+  "seed-700400005",
+  "seed-700400006",
+  "seed-700400007",
+  "seed-700400008"
+ ],
+ "batch_summary": {
+  "wins": [
+   "seed-700400003",
+   "seed-700400008"
+  ],
+  "losses": [
+   "seed-700400002",
+   "seed-700400004",
+   "seed-700400006",
+   "seed-700400007"
+  ],
+  "time_limits": [
+   "seed-700400001",
+   "seed-700400005"
+  ],
+  "failed_launches": [],
+  "rejected_intents_total": 0,
+  "note": "Diagnostic batch; no paired superiority or promotion inferred. Time limits: seed 1 P1 2 bases/59 supply vs 12/197; seed 5 P1 0 bases at 40:00."
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "match_id": "seed-700400006",
+   "severity": "critical",
+   "dimension": [
+    "macro",
+    "opponent_strategy",
+    "robustness"
+   ],
+   "game_time": "3:20-8:04 (loops 4480-10833)",
+   "nodes_functions": [
+    "choose_plan/home_assessment",
+    "choose_plan/worker_target",
+    "macro_actions/execute_opening",
+    "macro_actions/next_technology",
+    "macro_actions/defensive_structures"
+   ],
+   "intended": "Parent opening: Pool/Hatch/Gas, Roach Warren, 4-Roach floor, Drones toward 28 on two bases, Lair when 24 workers + 4 Roaches + quiet home; extra defense only when enemies are inside 25 range of a base (pressure).",
+   "observed_effect": "Defeat at 8:04. The bot saw the enemy Spawning Pool and Roach Warren in the enemy main at 3:20 (trace L601) and a Roach at 3:39 (L658), yet kept droning (19 -> 26 Drones from 4:15 to 5:00), had only 4 Roaches, 6 Zerglings and 2 Queens, and queued a Lair at 4:45 (L856). The enemy one-base Roach/Zergling attack (Warren 1:58, natural 2:21, 18 Zerglings + 9 Roaches) became visible only at 5:00 when it was already at the natural (L901, mode defend). The natural died at 5:37; 27 Drones, 11 Roaches and 2 Queens died in the main 6:02-7:01; army value lost/killed 2825/525.",
+   "cause": "Earliest divergence is strategic: the opening has no response keyed to scouted information. Threat detection (home_assessment) only counts enemies within 25 range of an own base, so pressure, the drone cut, the 12-Zergling goal and the Spine Crawler request start 0-15 s before contact. A Spine needs about 36 s, so the Spine and the Spore (6:07) arrived after the natural was lost. An early Roach (3:39, vs 4:11-4:47 in the games where no early attack came) was visible beforehand, but nothing reads it. A Roach Warren sighting alone does not separate the cases: seed 4 also showed one at 3:20 and was not attacked early. Secondary: in the fight at 4:58 the 4 Roaches, 6 Zerglings and 1 Queen engaged an army about 1.7x their value in the open at the natural, with no static defense.",
+   "uncertainty": "High confidence in the timeline (replay and trace agree). Whether 8-10 Roaches plus 1-2 Spines by 4:45 would hold is untested; it is inferred from army values (enemy 1525 vs our 900 at 4:30) and from seed 4, where 9 Zerglings and 5 Roaches deterred a 12-Roach army. Seed 6 was not observed after 8:04.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400006/digest.md",
+     "sha256": "81357d2e438b9b48e34006e28627735d29b3b09f230c62d5ef0565f1c2275bdc",
+     "line_start": 1,
+     "line_end": 30,
+     "supports": "outcome, army comps, fights, tech timings both sides"
+    },
+    {
+     "path": "evidence/seed-700400006/replay.jsonl",
+     "sha256": "4744f104f33642c3ab7ecf0449c83997bee31bf605370b9b21bbf3d3c7bed966",
+     "line_start": 36,
+     "line_end": 39,
+     "supports": "fights 4:09, 4:58, 6:02, 7:19"
+    },
+    {
+     "path": "evidence/seed-700400006/replay.jsonl",
+     "sha256": "4744f104f33642c3ab7ecf0449c83997bee31bf605370b9b21bbf3d3c7bed966",
+     "line_start": 47,
+     "line_end": 48,
+     "supports": "build/unit timings both players"
+    },
+    {
+     "path": "evidence/seed-700400006/policy-player-1.jsonl.gz",
+     "sha256": "eeae2450168350dfe2dcb533b4790568e3adb13ca37b00be9196cf159e294d74",
+     "line_start": 601,
+     "line_end": 601,
+     "supports": "t=200: enemy Pool 89 and Roach Warren 97 visible in enemy main"
+    },
+    {
+     "path": "evidence/seed-700400006/policy-player-1.jsonl.gz",
+     "sha256": "eeae2450168350dfe2dcb533b4790568e3adb13ca37b00be9196cf159e294d74",
+     "line_start": 658,
+     "line_end": 658,
+     "supports": "t=219: first enemy Roach visible"
+    },
+    {
+     "path": "evidence/seed-700400006/policy-player-1.jsonl.gz",
+     "sha256": "eeae2450168350dfe2dcb533b4790568e3adb13ca37b00be9196cf159e294d74",
+     "line_start": 812,
+     "line_end": 856,
+     "supports": "t=271-285: macro_actions emits train Lair (100) while 4 Roaches"
+    },
+    {
+     "path": "evidence/seed-700400006/policy-player-1.jsonl.gz",
+     "sha256": "eeae2450168350dfe2dcb533b4790568e3adb13ca37b00be9196cf159e294d74",
+     "line_start": 901,
+     "line_end": 901,
+     "supports": "t=300: 9 Roach + 17 Zergling visible, mode defend/home_relevant_defense_shortfall"
+    },
+    {
+     "path": "evidence/seed-700400006/army_activity.jsonl",
+     "sha256": "b4b52dc04570007af44892454a97459dfac78101e2ae063d6621291c1df78e1c",
+     "line_start": 42,
+     "line_end": 62,
+     "supports": "army 6-12 units in assemble mode until 4:55, then defend"
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "match_id": "seed-700400006",
+   "severity": "medium",
+   "dimension": [
+    "micro"
+   ],
+   "game_time": "3:50-4:18 (loops 5152-5776)",
+   "nodes_functions": [
+    "combat_actions (home role)",
+    "choose_plan/assign_roles"
+   ],
+   "intended": "Four home-role Zerglings guard the bases.",
+   "observed_effect": "The four home-role Zerglings attacked one scouting Zergling (attack-unit order on tag 4366270465) and chased it from (48,102) to (117,76), deep in the enemy half (trace L691 to L746), together with 2 scout Zerglings. All 6 died at (128,72) at 4:09-4:18 (replay L36), 40 s before the enemy all-in arrived, which halved the Zergling count for the 4:58 defense.",
+   "cause": "Home-defender targeting has no leash to own bases: once a target unit is chosen the attack follows it anywhere. Coding defect; no plan asked for home units to leave home.",
+   "uncertainty": "High confidence in the chase (positions and orders are in the trace). The fight outcome with 6 more Zerglings is unknown; it would probably not reverse F1 alone.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400006/policy-player-1.jsonl.gz",
+     "sha256": "eeae2450168350dfe2dcb533b4790568e3adb13ca37b00be9196cf159e294d74",
+     "line_start": 691,
+     "line_end": 691,
+     "supports": "t=230: home lings at (47-50,101-102) with attack-move toward (64,105-110)"
+    },
+    {
+     "path": "evidence/seed-700400006/policy-player-1.jsonl.gz",
+     "sha256": "eeae2450168350dfe2dcb533b4790568e3adb13ca37b00be9196cf159e294d74",
+     "line_start": 746,
+     "line_end": 746,
+     "supports": "t=248: home lings at (114-117,76) with attack-unit order on a single enemy ling"
+    },
+    {
+     "path": "evidence/seed-700400006/replay.jsonl",
+     "sha256": "4744f104f33642c3ab7ecf0449c83997bee31bf605370b9b21bbf3d3c7bed966",
+     "line_start": 36,
+     "line_end": 36,
+     "supports": "6 Zerglings lost at P2 side (128,72), enemy lost 0"
+    }
+   ]
+  },
+  {
+   "id": "F3",
+   "match_id": "seed-700400007",
+   "severity": "critical",
+   "dimension": [
+    "macro",
+    "opponent_strategy",
+    "robustness"
+   ],
+   "game_time": "3:24-7:55 (loops 4570-10640)",
+   "nodes_functions": [
+    "choose_plan/home_assessment",
+    "choose_plan/worker_target",
+    "macro_actions/next_technology",
+    "macro_actions/army_production"
+   ],
+   "intended": "Same parent opening as F1.",
+   "observed_effect": "Defeat at 7:55, the same pattern as seed 6 against the same enemy timing (Warren 2:00, natural 2:24, 18 Zerglings + 9 Roaches by 5:00). The overlord scout saw an enemy Roach and Queen near the enemy main at 3:24 (L612). A brief early_pressure flag at 3:45 (L676) cut worker_target to 16 but cleared after 15 s (L721), and Drones resumed 19 -> 26. A Lair morph started about 4:27 (done 5:24). At 4:45 seven Roaches and 11 Zerglings were visible approaching while mode was still assemble with pressure false (L856). Natural lost 5:21; 28 Drones died in the main 5:51-7:55.",
+   "cause": "Same root cause as F1: no information-driven threat model and a home-radius-only pressure flag that clears 15 s after the last sighting, so the economy and Lair resumed while an all-in was on the map. The visible army at 4:45 (18 units) did not trigger any defensive build because it was outside the 25 home radius.",
+   "uncertainty": "High confidence in the timeline. That the enemy opening is the built-in AI choosing an early Roach/Zergling timing in its default build selection is inferred from two identical replays (seeds 6 and 7). It may recur at an unknown rate in future seeds.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400007/digest.md",
+     "sha256": "d0bb89e0f241a66f43202f2189e419a733eff3b0bbb2dfd2945a63e53c7d2859",
+     "line_start": 1,
+     "line_end": 28,
+     "supports": "outcome, comps, fights, tech"
+    },
+    {
+     "path": "evidence/seed-700400007/replay.jsonl",
+     "sha256": "e33db6e3c1a58c29a73214e152b616d0b9a5599e8640778689a764eb2b2e3070",
+     "line_start": 36,
+     "line_end": 37,
+     "supports": "fights 4:57 natural, 5:51 main"
+    },
+    {
+     "path": "evidence/seed-700400007/replay.jsonl",
+     "sha256": "e33db6e3c1a58c29a73214e152b616d0b9a5599e8640778689a764eb2b2e3070",
+     "line_start": 46,
+     "line_end": 47,
+     "supports": "builds both players"
+    },
+    {
+     "path": "evidence/seed-700400007/policy-player-1.jsonl.gz",
+     "sha256": "e7f4baa7f9944ea9bea8dfe6b431551d109aa9fddaab9d8e0cba4a70c2d4ca64",
+     "line_start": 612,
+     "line_end": 612,
+     "supports": "t=204: enemy Roach visible (first sighting)"
+    },
+    {
+     "path": "evidence/seed-700400007/policy-player-1.jsonl.gz",
+     "sha256": "e7f4baa7f9944ea9bea8dfe6b431551d109aa9fddaab9d8e0cba4a70c2d4ca64",
+     "line_start": 676,
+     "line_end": 676,
+     "supports": "t=225: early_pressure true, worker_target 16"
+    },
+    {
+     "path": "evidence/seed-700400007/policy-player-1.jsonl.gz",
+     "sha256": "e7f4baa7f9944ea9bea8dfe6b431551d109aa9fddaab9d8e0cba4a70c2d4ca64",
+     "line_start": 721,
+     "line_end": 721,
+     "supports": "t=240: pressure false, worker_target back to 28"
+    },
+    {
+     "path": "evidence/seed-700400007/policy-player-1.jsonl.gz",
+     "sha256": "e7f4baa7f9944ea9bea8dfe6b431551d109aa9fddaab9d8e0cba4a70c2d4ca64",
+     "line_start": 856,
+     "line_end": 856,
+     "supports": "t=285: 7 Roach + 11 Zergling visible, mode assemble, pressure false"
+    },
+    {
+     "path": "evidence/seed-700400007/policy-player-1.jsonl.gz",
+     "sha256": "e7f4baa7f9944ea9bea8dfe6b431551d109aa9fddaab9d8e0cba4a70c2d4ca64",
+     "line_start": 901,
+     "line_end": 901,
+     "supports": "t=300: defend"
+    },
+    {
+     "path": "evidence/seed-700400007/army_activity.jsonl",
+     "sha256": "76513cc04261ea6befb8c3491d8c6bd8d4d4ece48343fb460f8414a08cb1b7f3",
+     "line_start": 42,
+     "line_end": 62,
+     "supports": "army counts and modes 3:20-5:00"
+    }
+   ]
+  },
+  {
+   "id": "F4",
+   "match_id": "seed-700400002",
+   "severity": "high",
+   "dimension": [
+    "micro",
+    "macro",
+    "opponent_strategy"
+   ],
+   "game_time": "7:21-16:35 (loops 9878-22288)",
+   "nodes_functions": [
+    "choose_plan/select_army_mode",
+    "launch_readiness",
+    "begin_retreat",
+    "damaged_unit_control",
+    "main_eligible"
+   ],
+   "intended": "Launch when the dense core is healthy and cohesive; retreat when the local front ratio is below 0.85; defend home when outmatched.",
+   "observed_effect": "Defeat at 18:12. Six launches (7:21, 8:58, 10:09, 11:18, 12:30, 13:55) each retreated 4-28 s after first contact (final policy_state L3278 offense_cycles). Cohorts were 14-32 tags out of 57 army units. After the 14:25 engagement in the enemy base the army retreated and regrouped at the natural with about 25 units tagged injured (L2716, L2756). The enemy (20 Roach, 15 Hydra, 4 Infestor, 4 Ultralisk, 1 Viper) then attacked the natural at 15:18. The army went from 59 to 5 units between 15:20 and 15:35 (army_activity L186-189); value lost/killed in that fight was 12425/5200 (replay L88). Bank at 15:00 was 2660 minerals with 200/208 supply, so there was no remax buffer of larvae or structures. The main fell 16:52-18:12.",
+   "cause": "Mixed. (1) Doctrine (Planner): repeated short partial-army pushes into enemy defenses traded roughly evenly and left a damaged army. The policy never took a deliberate engagement on creep with Spines. (2) Code: main_eligible requires health >= 0.7 and excludes the injured role, so a large share of a mauled Roach/Hydra army is withheld from launches and regroup counts, and damaged units fight only after 15 s in defend (damaged_unit_control). (3) Composition (Planner): pure Roach/Hydra/Ravager with +2/+2 against Infestor fungal, Ultralisks and a Viper; the enemy had 11 upgrades vs our 7 at 15:00.",
+   "uncertainty": "Medium. Engine replay values do not attribute damage to spells; fungal/Viper effects are inferred from enemy composition and the 15 s collapse. The injured share is from policy roles, not exact HP totals.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400002/digest.md",
+     "sha256": "addc96ad9a2fe443aa25968a293922d5efbb3a1afeff866afad34c898dd564dc",
+     "line_start": 1,
+     "line_end": 40,
+     "supports": "timeline, comps, five largest fights, tech/upgrades"
+    },
+    {
+     "path": "evidence/seed-700400002/replay.jsonl",
+     "sha256": "2ff0f285872e9b3edbde484c21fb30ea89a2255d7706e4c09c294c1dcc24d0e4",
+     "line_start": 78,
+     "line_end": 90,
+     "supports": "all 14 engagements incl. 15:18 collapse"
+    },
+    {
+     "path": "evidence/seed-700400002/army_activity.jsonl",
+     "sha256": "3862c5a7c2b850445fb303940fafe79dbdb1ad334a769b9226b1cfcbe6e1dc76",
+     "line_start": 174,
+     "line_end": 193,
+     "supports": "engage -> retreat -> regroup -> defend; army 59 -> 5"
+    },
+    {
+     "path": "evidence/seed-700400002/policy-player-1.jsonl.gz",
+     "sha256": "ac30b9eb4b9d618ef809934df507d54d905715c72c9290e49cbdf129a2afe1f4",
+     "line_start": 2716,
+     "line_end": 2716,
+     "supports": "t=905: regroup at natural, ~25 units role injured, enemy army visible approaching"
+    },
+    {
+     "path": "evidence/seed-700400002/policy-player-1.jsonl.gz",
+     "sha256": "ac30b9eb4b9d618ef809934df507d54d905715c72c9290e49cbdf129a2afe1f4",
+     "line_start": 2774,
+     "line_end": 2786,
+     "supports": "t=924-928: defend; roles shuffle main/home/reinforcement/injured during contact"
+    },
+    {
+     "path": "evidence/seed-700400002/policy-player-1.jsonl.gz",
+     "sha256": "ac30b9eb4b9d618ef809934df507d54d905715c72c9290e49cbdf129a2afe1f4",
+     "line_start": 3278,
+     "line_end": 3278,
+     "supports": "final policy_state: offense_cycles (6 launches, retreat reasons)"
+    }
+   ]
+  },
+  {
+   "id": "F5",
+   "match_id": "seed-700400004",
+   "severity": "critical",
+   "dimension": [
+    "macro",
+    "robustness"
+   ],
+   "game_time": "11:16-38:25 (loops 15142-51632)",
+   "nodes_functions": [
+    "macro_actions/manage_expansion",
+    "select_expansion",
+    "growth_expansion_due",
+    "evaluate_replacement",
+    "schedule_resource_discovery"
+   ],
+   "intended": "Grow to 3-4 usable bases, then replace depleting bases (replacement / critical_replacement).",
+   "observed_effect": "Defeat at 38:25. No Hatchery was started after 11:16, so the bot ran on 4 bases while the enemy took 15 (12 at end). Workers were capped at 65-66 from 15:00 and no Drones were made after 15:00. Bank reached 10040 minerals at 20:00 and 12535 at 24:00 with 72 idle larvae (trace L3601). From 20:00 to 31:40, critical_replacement was true with task_outcomes \"waiting_discovery\" and blocker \"remote_expansion: two_roach_escort_unavailable\" (L3601-L5401). A new expansion trip only started at 31:40 (L5701). Mineral income fell to 615/min at 25:00 and 0 at 30:00 (replay L102, L122); minerals were 0 by 33:00 with 62 workers. After the army losses at 32:34 and 35:17 the bot could not remax and the main fell at 37:20.",
+   "cause": "Expansion logic defect plus a plan gap. Growth expansion stops at 4 usable bases (growth_expansion_due). Replacement sites must come from resource clusters the bot has seen, and remote ones need a reached ground scout task, a flying task within 30 s, and two Roach escorts in reinforcement/escort roles. At max supply all Roaches are in core/home roles, and scout tasks are mostly blocked (F10), so the gate stayed closed for 11+ minutes despite public map.expansions. The plan also had no rule to spend a large bank at max supply (more bases, static defense, macro hatcheries, tech).",
+   "uncertainty": "High confidence for the expansion stall and mining-out (trace and replay agree). How much earlier expansion would change the result is inferred: fights in this game traded roughly evenly (21 of 42 favorable), so the enemy 3x base count decided the war of attrition.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400004/digest.md",
+     "sha256": "c861cafb1619c9533b30a1f8a4eeaf39fd72ba9370ea2a544fdfa8ef6038d11e",
+     "line_start": 1,
+     "line_end": 47,
+     "supports": "timeline incl. bank 12535 at 24:00, 0 minerals at 33:00; tech"
+    },
+    {
+     "path": "evidence/seed-700400004/replay.jsonl",
+     "sha256": "a49782bbbeaf0fc2c8440a95be184edb2c22fc753ca2768b79bbb8381c134089",
+     "line_start": 62,
+     "line_end": 142,
+     "supports": "stats every 30 s: income 2323 at 15m -> 0 at 30m; bases 4"
+    },
+    {
+     "path": "evidence/seed-700400004/replay.jsonl",
+     "sha256": "a49782bbbeaf0fc2c8440a95be184edb2c22fc753ca2768b79bbb8381c134089",
+     "line_start": 267,
+     "line_end": 268,
+     "supports": "P1 hatcheries 1:47, 8:47, 11:16 only; P2 15 hatcheries"
+    },
+    {
+     "path": "evidence/seed-700400004/policy-player-1.jsonl.gz",
+     "sha256": "95842f7036e219c663c3893b02661b0c1bfb0c363cfd1f99a8e4eb6ca85fc20d",
+     "line_start": 3601,
+     "line_end": 3601,
+     "supports": "t=1200: 10040 minerals, 72 larvae, critical_replacement, waiting_discovery, two_roach_escort_unavailable"
+    },
+    {
+     "path": "evidence/seed-700400004/policy-player-1.jsonl.gz",
+     "sha256": "95842f7036e219c663c3893b02661b0c1bfb0c363cfd1f99a8e4eb6ca85fc20d",
+     "line_start": 4801,
+     "line_end": 5401,
+     "supports": "t=1600-1800: same blockers persist"
+    },
+    {
+     "path": "evidence/seed-700400004/policy-player-1.jsonl.gz",
+     "sha256": "95842f7036e219c663c3893b02661b0c1bfb0c363cfd1f99a8e4eb6ca85fc20d",
+     "line_start": 5701,
+     "line_end": 5701,
+     "supports": "t=1900: expansion trip finally travelling to (33.4,86.1)"
+    }
+   ]
+  },
+  {
+   "id": "F6",
+   "match_id": "seed-700400005",
+   "severity": "high",
+   "dimension": [
+    "micro",
+    "macro",
+    "opponent_strategy"
+   ],
+   "game_time": "20:24-40:00 (loops 27418-53760)",
+   "nodes_functions": [
+    "main_eligible",
+    "reinforcement_actions",
+    "select_army_mode",
+    "manage_expansion"
+   ],
+   "intended": "Corruptors counter Brood Lords when heavy_air is set; assault with a healthy, cohesive core.",
+   "observed_effect": "Time limit with P1 at 0 bases, 0 workers and 0 supply at 40:00, effectively lost. At 24:00 the 59-unit army (28 Hydra, 16 Roach, 13 Corruptor) advanced to (80-90,30-40) next to the enemy Spine/Spore line at (102,33). The enemy army (13 Roach, 13 Hydra, 6 Infestor, 6 Brood Lord) closed from (80,60). The army went from 55 to 20 units in 10 s (army_activity L294-296) while killing almost nothing (replay L185: lost 5900, killed 75). 7 of 13 Corruptors were at home (60-64,104-107), role reinforcement, at 26-62% health (trace L4351), so they never reached the Brood Lords. Later the bot mined out (income 0 at 35:00, replay L142), and the 26:50 home fight lost 11800.",
+   "cause": "Code: units below 0.7 health are not main_eligible and Corruptors do not regenerate quickly, so damaged anti-air waited at the rally as reinforcement and the counter-unit share dropped to 6/13. Doctrine: the advance went straight into static defense while the enemy army was outside vision; it used no Ravager/Brood Lord siege and had no plan to fight Infestor + Brood Lord. Economy: the same replacement stall as F5 (only 4 Hatcheries started).",
+   "uncertainty": "Medium. The Brood Lord/Infestor contribution is inferred from composition and zero-value enemy losses (broodlings do not appear as value). Corruptor HP comes from trace observations.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400005/digest.md",
+     "sha256": "ac0489c995615a275e618a13d73a356c057ddc2479652cc7fb0fe6bb5e01aa0d",
+     "line_start": 1,
+     "line_end": 48,
+     "supports": "timeline, comps, largest fights, tech"
+    },
+    {
+     "path": "evidence/seed-700400005/replay.jsonl",
+     "sha256": "3c158814ea0f8acfa1263eb5a769157b108db6218bef761a9ee1389d9d5eceb0",
+     "line_start": 180,
+     "line_end": 190,
+     "supports": "fights 20:24, 24:01 (5900 vs 75), 26:50"
+    },
+    {
+     "path": "evidence/seed-700400005/replay.jsonl",
+     "sha256": "3c158814ea0f8acfa1263eb5a769157b108db6218bef761a9ee1389d9d5eceb0",
+     "line_start": 102,
+     "line_end": 162,
+     "supports": "income collapse to 0 by 35:00, 0 workers at 40:00"
+    },
+    {
+     "path": "evidence/seed-700400005/army_activity.jsonl",
+     "sha256": "5c56aa40190b60805d0aeaf485a36b002d16942f821a6954ffa35c306292e7de",
+     "line_start": 287,
+     "line_end": 301,
+     "supports": "advance -> engage -> contact_rendezvous -> retreat, 59 -> 17 units"
+    },
+    {
+     "path": "evidence/seed-700400005/policy-player-1.jsonl.gz",
+     "sha256": "a6eae02176d88107d1ba939e03423f1072378e30287facea8ea32571067f4099",
+     "line_start": 4336,
+     "line_end": 4336,
+     "supports": "t=1445: army near enemy spine line, 7 Corruptors at (60,100) role reinforcement"
+    },
+    {
+     "path": "evidence/seed-700400005/policy-player-1.jsonl.gz",
+     "sha256": "a6eae02176d88107d1ba939e03423f1072378e30287facea8ea32571067f4099",
+     "line_start": 4351,
+     "line_end": 4351,
+     "supports": "t=1450: Corruptor HP 53-124/200, role reinforcement, idle at home"
+    },
+    {
+     "path": "evidence/seed-700400005/policy-player-1.jsonl.gz",
+     "sha256": "a6eae02176d88107d1ba939e03423f1072378e30287facea8ea32571067f4099",
+     "line_start": 4396,
+     "line_end": 4396,
+     "supports": "t=1465: contact with 6 Brood Lords, 6 Infestors"
+    }
+   ]
+  },
+  {
+   "id": "F7",
+   "match_id": "seed-700400001",
+   "severity": "high",
+   "dimension": [
+    "macro",
+    "micro",
+    "robustness"
+   ],
+   "game_time": "12:01-40:00 (loops 16150-53760)",
+   "nodes_functions": [
+    "select_army_mode",
+    "launch_readiness",
+    "manage_expansion",
+    "select_expansion"
+   ],
+   "intended": "Maxed Roach/Hydra army attacks repeatedly; replacement bases keep income.",
+   "observed_effect": "Time limit; P1 ended with 2 bases and 59 supply vs P2 with 12 bases and 197 supply. 21 launches between 8:02 and 33:55. 20 of 21 reached the enemy half and made contact; 20 ended in retreat after 0-57 s, mostly unfavorable_exposed_front (final state L7203). Building HP removed totaled 18217. At 32:30 usable_bases was 0 with 5 Hatcheries, 108 larvae and 2490 minerals; critical_replacement was waiting_discovery with two_roach_escort_unavailable (trace L5851, L6226, L6601). Income was 251/min at 35:00 and 0 at 40:00 (replay L142, L162). The army collapsed in three fights 32:38-35:41 (replay L212-214). Peak bank 8510/4514.",
+   "cause": "The same expansion stall as F5 and the same launch/retreat cycling as F11. Army killed/lost was favorable (71775/60300), so control alone did not lose; the 12-base enemy economy and our mined-out bases did.",
+   "uncertainty": "High for the economic timeline; medium for how much faster fighting would have mattered. No winner was decided.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400001/digest.md",
+     "sha256": "97e0b769405d58b8cac594c1387815c5a7cac9e50593141a9bf4dccb076e7cd7",
+     "line_start": 1,
+     "line_end": 48,
+     "supports": "timeline, comps, largest fights"
+    },
+    {
+     "path": "evidence/seed-700400001/replay.jsonl",
+     "sha256": "2ea5747358e0dcd8d5d76949c8e01cc0ac50c1b0d036e7bd15bce12916277415",
+     "line_start": 102,
+     "line_end": 162,
+     "supports": "stats 25m-40m: income collapse, bases 6 -> 2"
+    },
+    {
+     "path": "evidence/seed-700400001/replay.jsonl",
+     "sha256": "2ea5747358e0dcd8d5d76949c8e01cc0ac50c1b0d036e7bd15bce12916277415",
+     "line_start": 193,
+     "line_end": 214,
+     "supports": "late fights incl. 32:38, 34:06"
+    },
+    {
+     "path": "evidence/seed-700400001/policy-player-1.jsonl.gz",
+     "sha256": "790aa679b81bc023bc84fd8a6cbf78f48082b7eac227b48119544254dd57fae7",
+     "line_start": 5851,
+     "line_end": 5851,
+     "supports": "t=1950: usable_bases 0, 108 larvae, waiting_discovery, two_roach_escort_unavailable"
+    },
+    {
+     "path": "evidence/seed-700400001/policy-player-1.jsonl.gz",
+     "sha256": "790aa679b81bc023bc84fd8a6cbf78f48082b7eac227b48119544254dd57fae7",
+     "line_start": 6226,
+     "line_end": 6601,
+     "supports": "t=2075-2200: retreat/regroup with same expansion blockers"
+    },
+    {
+     "path": "evidence/seed-700400001/policy-player-1.jsonl.gz",
+     "sha256": "790aa679b81bc023bc84fd8a6cbf78f48082b7eac227b48119544254dd57fae7",
+     "line_start": 7203,
+     "line_end": 7203,
+     "supports": "final policy_state: 21 offense_cycles"
+    }
+   ]
+  },
+  {
+   "id": "F8",
+   "match_id": "seed-700400003",
+   "severity": "info",
+   "dimension": [
+    "micro",
+    "opponent_strategy",
+    "robustness"
+   ],
+   "game_time": "12:17-39:36 (loops 16509-53222)",
+   "nodes_functions": [
+    "select_army_mode (defend, recon, engage)",
+    "combat_actions"
+   ],
+   "intended": "Same parent policy.",
+   "observed_effect": "Victory at 39:36. Enemy macro Zerg (Lair 5:19, Hive 10:06, Spire/Ultralisk Cavern). The decisive moment was the enemy attacking our natural at 12:17 while we defended (army_activity L148-160): we lost 3000 and killed 5800 (replay L169). Later the 23:26 assault (47 tags) never retreated (final state L7129), killed 11100 at the enemy third and 6350 of Drones/Mutalisks (replay L184-185), and enemy bases went from 6 to 0. Before that, 12 launches from 7:56 to 22:06 retreated after 2-24 s. Bank grew to 18430/10539 unused.",
+   "cause": "The bot wins when the enemy commits into our creep, queens and spines, and our maxed army then counterattacks. It did not create that advantage through its own pushes. Recurring defects (launch/retreat cycling, idle bank, unbounded state growth with policy tick p95 258 ms) were present here too.",
+   "uncertainty": "High for the outcome chain. One game; the enemy choosing to attack into us is the built-in AI behavior and not controlled by our policy.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400003/digest.md",
+     "sha256": "b1df93e191808fb6f187010e66445499d8a38dae6219ecdd4ec61a9fc2211501",
+     "line_start": 1,
+     "line_end": 47,
+     "supports": "timeline, comps, fights, tech"
+    },
+    {
+     "path": "evidence/seed-700400003/replay.jsonl",
+     "sha256": "b8d27cf58df4dd70eeb320ca1902fa7861b86f4f175d6c59b4efb81e6d598617",
+     "line_start": 169,
+     "line_end": 185,
+     "supports": "home defense 12:17 and decisive 23:45 / 24:35 fights"
+    },
+    {
+     "path": "evidence/seed-700400003/army_activity.jsonl",
+     "sha256": "c9290cff4e1d743891c458a9511fc03403dc47ce24174395f8226d7a62d7e5a7",
+     "line_start": 148,
+     "line_end": 160,
+     "supports": "regroup -> defend at 12:25-13:10"
+    },
+    {
+     "path": "evidence/seed-700400003/policy-player-1.jsonl.gz",
+     "sha256": "60480f7b2702fc5b85cd635f311694398d910808a7c2370737f83794b12f3fa1",
+     "line_start": 2193,
+     "line_end": 2373,
+     "supports": "trace window of the home defense"
+    },
+    {
+     "path": "evidence/seed-700400003/policy-player-1.jsonl.gz",
+     "sha256": "60480f7b2702fc5b85cd635f311694398d910808a7c2370737f83794b12f3fa1",
+     "line_start": 7129,
+     "line_end": 7129,
+     "supports": "final policy_state: 13 offense_cycles; last has no retreat"
+    }
+   ]
+  },
+  {
+   "id": "F9",
+   "match_id": "seed-700400008",
+   "severity": "info",
+   "dimension": [
+    "micro",
+    "opponent_strategy"
+   ],
+   "game_time": "16:15-39:06 (loops 21840-52545)",
+   "nodes_functions": [
+    "select_army_mode (defend, recon)",
+    "combat_actions"
+   ],
+   "intended": "Same parent policy.",
+   "observed_effect": "Victory at 39:06. Enemy macro with early Spire (6:31, 9 Mutalisks at 10:00). The enemy attacked our natural at 16:15; we defended (army_activity L196-208): lost 5750, killed 8950 (replay L172). We relaunched at 17:13 (recon) and then 22:02; the push stayed in from 17:32 to 23:38 and killed 21700 of value (66 Drones, 53 Zerglings, 51 Roaches), and enemy bases went to 0. Bank grew to 28860/14446 unused.",
+   "cause": "Same winning pattern as F8: favorable home defense followed by an immediate counterattack while the enemy rebuilt. A Hatchery was killed early (8:39) by the 7:46 launch, which shows the recon launches can do damage when the enemy is thin.",
+   "uncertainty": "High for the chain; one game.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400008/digest.md",
+     "sha256": "d6bf80296d43a53d233cfa8f463372272326e94eb933c36534e6b6157b499112",
+     "line_start": 1,
+     "line_end": 47,
+     "supports": "timeline, comps, fights"
+    },
+    {
+     "path": "evidence/seed-700400008/replay.jsonl",
+     "sha256": "67990db9e9cdbef09048355c3abc0aaefb8d0e83b6455efdf7779037cdb36926",
+     "line_start": 172,
+     "line_end": 176,
+     "supports": "home defense 16:15, push 17:32-23:38"
+    },
+    {
+     "path": "evidence/seed-700400008/army_activity.jsonl",
+     "sha256": "fd9ec2b46128995d5ccf88829b4319f4cbfa47360a1d3fe154ef6bbae55e8a35",
+     "line_start": 196,
+     "line_end": 211,
+     "supports": "retreat -> defend -> regroup -> recon 16:10-17:25"
+    },
+    {
+     "path": "evidence/seed-700400008/policy-player-1.jsonl.gz",
+     "sha256": "e4bdf02e905f19a503b6947cfdac15f6a1e1757ec3d12dbccb11466ec9bbf681",
+     "line_start": 2913,
+     "line_end": 3138,
+     "supports": "trace window of defense and relaunch"
+    },
+    {
+     "path": "evidence/seed-700400008/policy-player-1.jsonl.gz",
+     "sha256": "e4bdf02e905f19a503b6947cfdac15f6a1e1757ec3d12dbccb11466ec9bbf681",
+     "line_start": 7039,
+     "line_end": 7039,
+     "supports": "final policy_state: 11 offense_cycles"
+    }
+   ]
+  },
+  {
+   "id": "F10",
+   "match_id": "seed-700400008",
+   "severity": "high",
+   "dimension": [
+    "robustness"
+   ],
+   "game_time": "whole game; growth from 5:00 to 39:00",
+   "nodes_functions": [
+    "scout_actions",
+    "add_scout_task",
+    "reconcile_scout_tasks",
+    "schedule_resource_discovery",
+    "combat waves/engagement_history"
+   ],
+   "intended": "Scout tasks are created, finished and revisited.",
+   "observed_effect": "Serialized policy state grew from 217 KB (5:00) to 4.92 MB (39:05). The biggest keys at the end were tasks (2.24 MB; 1553 tasks, 1185 still requested, purposes chained like \"enemy_tech_alternate_alternate_...\" up to 2250 characters), scout_failures (1.41 MB; 16590 entries, 15298 visible_danger_or_low_hp), engagement_history (448 KB; 188), breadcrumbs (1333), and 45 waves, all with empty tags. Policy tick p95 by 5-minute window rose 9 -> 22 -> 74 -> 189 -> 261 -> 250 -> 357 -> 388 ms. The same leak appears in every long game: final state 4.6-5.8 MB, tick p95 162-365 ms (feedback diagnostics), tasks 1388-1831, scout_failures 8768-27947.",
+   "cause": "Unpruned collections (code). Tasks are never deleted, only re-statused. Every danger abort in scout_actions calls add_scout_task(purpose + \"_alternate\"), which compounds into ever-new purposes. scout_failures is append-only. Empty waves and engagement_history are never removed. Gameplay effect: hundreds of requested tasks compete for overlords/Zerglings each tick, so scouting rarely completes. That feeds the expansion gate in F5/F7 (remote sites need reached tasks).",
+   "uncertainty": "High for growth (measured from policy_state records). The link from scouting starvation to expansion blocking is inferred from code paths plus \"waiting_discovery\" outcomes. Tick wall time does not slow game time under step mode, so the direct gameplay effect of latency is unassessed.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400008/policy-player-1.jsonl.gz",
+     "sha256": "e4bdf02e905f19a503b6947cfdac15f6a1e1757ec3d12dbccb11466ec9bbf681",
+     "line_start": 902,
+     "line_end": 902,
+     "supports": "policy_state t=300 (217 KB)"
+    },
+    {
+     "path": "evidence/seed-700400008/policy-player-1.jsonl.gz",
+     "sha256": "e4bdf02e905f19a503b6947cfdac15f6a1e1757ec3d12dbccb11466ec9bbf681",
+     "line_start": 2702,
+     "line_end": 2702,
+     "supports": "policy_state t=900 (2.2 MB)"
+    },
+    {
+     "path": "evidence/seed-700400008/policy-player-1.jsonl.gz",
+     "sha256": "e4bdf02e905f19a503b6947cfdac15f6a1e1757ec3d12dbccb11466ec9bbf681",
+     "line_start": 5402,
+     "line_end": 5402,
+     "supports": "policy_state t=1800 (4.3 MB)"
+    },
+    {
+     "path": "evidence/seed-700400008/policy-player-1.jsonl.gz",
+     "sha256": "e4bdf02e905f19a503b6947cfdac15f6a1e1757ec3d12dbccb11466ec9bbf681",
+     "line_start": 7039,
+     "line_end": 7039,
+     "supports": "final policy_state: tasks 1553, scout_failures 16590, waves 45 empty"
+    },
+    {
+     "path": "evidence/seed-700400004/policy-player-1.jsonl.gz",
+     "sha256": "95842f7036e219c663c3893b02661b0c1bfb0c363cfd1f99a8e4eb6ca85fc20d",
+     "line_start": 6915,
+     "line_end": 6915,
+     "supports": "cross-game: final state seed 4 tasks 1831, scout_failures 27851"
+    },
+    {
+     "path": "evidence/seed-700400001/policy-player-1.jsonl.gz",
+     "sha256": "790aa679b81bc023bc84fd8a6cbf78f48082b7eac227b48119544254dd57fae7",
+     "line_start": 7203,
+     "line_end": 7203,
+     "supports": "cross-game: final state seed 1 tasks 1593, scout_failures 27947, 71/73 waves empty"
+    }
+   ]
+  },
+  {
+   "id": "F11",
+   "match_id": "seed-700400004",
+   "severity": "high",
+   "dimension": [
+    "micro",
+    "macro"
+   ],
+   "game_time": "7:21-33:00 (loops 9878-44352)",
+   "nodes_functions": [
+    "select_army_mode",
+    "launch_readiness",
+    "encounter_geometry",
+    "begin_retreat",
+    "dense_core"
+   ],
+   "intended": "Launch a healthy cohesive core; retreat when the front ratio < 0.85 for 2 s.",
+   "observed_effect": "21 launches; each one departed, reached the enemy half and contacted. Most retreated within 2-46 s with unfavorable_exposed_front (final state L6915). Example at 16:00: a 48-tag assault met the enemy at (104,76). The front ratio fell from 54/45 to 64/97 in 10 s, it retreated at 16:25 even though that fight was favorable (lost 1200: 9 Roaches + 3 Overlords; killed 2000: 8 Roaches, 5 Banelings, 2 Infestors, 2 Hydras; army_activity L196-201, replay L166), regrouped, and launched again at 17:07. Fights in the enemy half traded roughly evenly (replay L162-176). Overlords died in 14 of the first 19 fights (up to 9 at once, replay L176). Across losses and time limits, the army was in the enemy half for only 14-29% of samples after reaching 190 supply, vs 67-78% in wins (digest line 7 of each game).",
+   "cause": "Mixed. Plan: the attack doctrine is \"probe and back off\" without a commitment rule, siege tools, or a target choice that avoids static defense. Code: the launch cohort is the 12-radius dense core excluding home, injured and below-0.7-health units, and the front ratio counts only allies near the contact, so a column arriving piecemeal triggers retreats. Retreating units then take free damage. The army does leave home and push (this is not the stay-at-home defect), but the pushes rarely convert.",
+   "uncertainty": "Medium. Engine fights cannot tell how much loss happened during the retreat vs the engagement. Overlord losses near fights are observed, but why overlords were there (scout tasks vs following) was not traced per unit.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400004/army_activity.jsonl",
+     "sha256": "106c58c7980f0209adfc52cc2ae03d0482ac574a46de01e69b6ddf2a128eddbe",
+     "line_start": 193,
+     "line_end": 203,
+     "supports": "16:00 launch -> contact_rendezvous -> retreat -> regroup"
+    },
+    {
+     "path": "evidence/seed-700400004/replay.jsonl",
+     "sha256": "a49782bbbeaf0fc2c8440a95be184edb2c22fc753ca2768b79bbb8381c134089",
+     "line_start": 158,
+     "line_end": 176,
+     "supports": "fights 8:16-25:54 in enemy half, near-even trades, overlord losses"
+    },
+    {
+     "path": "evidence/seed-700400004/digest.md",
+     "sha256": "c861cafb1619c9533b30a1f8a4eeaf39fd72ba9370ea2a544fdfa8ef6038d11e",
+     "line_start": 7,
+     "line_end": 7,
+     "supports": "post-190 enemy-half share 21%, modes regroup 39%"
+    },
+    {
+     "path": "evidence/seed-700400004/policy-player-1.jsonl.gz",
+     "sha256": "95842f7036e219c663c3893b02661b0c1bfb0c363cfd1f99a8e4eb6ca85fc20d",
+     "line_start": 6915,
+     "line_end": 6915,
+     "supports": "final policy_state: 21 offense_cycles with retreat reasons"
+    },
+    {
+     "path": "evidence/seed-700400008/digest.md",
+     "sha256": "d6bf80296d43a53d233cfa8f463372272326e94eb933c36534e6b6157b499112",
+     "line_start": 7,
+     "line_end": 7,
+     "supports": "comparison: win seed 8 enemy-half share 78%"
+    }
+   ]
+  },
+  {
+   "id": "F12",
+   "match_id": "seed-700400005",
+   "severity": "medium",
+   "dimension": [
+    "macro",
+    "opponent_strategy"
+   ],
+   "game_time": "14:00-40:00",
+   "nodes_functions": [
+    "next_army_type",
+    "next_technology",
+    "research_eligible"
+   ],
+   "intended": "Roach/Hydra/Ravager core, Corruptors when Brood Lords seen, Hive for +3.",
+   "observed_effect": "Hive finished 14:06-15:57 in every long game, but it was used only for +3 missile/carapace. The army stayed Roach/Hydra/Ravager (+Corruptors in seed 5) for 40 minutes, with 9 upgrades total. The enemy moved to Infestors, Vipers, Lurkers, Ultralisks, Brood Lords and Banelings with 14-19 upgrades. Banks floated (seed 5: 8875 minerals at 24:00; seed 4: 12535; seed 8: 28860) while 72-110 larvae sat idle at max supply.",
+   "cause": "Plan: no late-game composition or tech transition, and no bank sink at max supply. Code follows the plan.",
+   "uncertainty": "Medium. That a specific Hive composition would trade better is untested; the evidence is the enemy composition and our worsening late trades.",
+   "evidence_refs": [
+    {
+     "path": "evidence/seed-700400005/digest.md",
+     "sha256": "ac0489c995615a275e618a13d73a356c057ddc2479652cc7fb0fe6bb5e01aa0d",
+     "line_start": 27,
+     "line_end": 48,
+     "supports": "army compositions and tech/upgrades both players"
+    },
+    {
+     "path": "evidence/seed-700400005/policy-player-1.jsonl.gz",
+     "sha256": "a6eae02176d88107d1ba939e03423f1072378e30287facea8ea32571067f4099",
+     "line_start": 4261,
+     "line_end": 4261,
+     "supports": "t=1420: Hive-era army (Roach/Hydra/Corruptor) and bank"
+    },
+    {
+     "path": "evidence/seed-700400004/policy-player-1.jsonl.gz",
+     "sha256": "95842f7036e219c663c3893b02661b0c1bfb0c363cfd1f99a8e4eb6ca85fc20d",
+     "line_start": 3601,
+     "line_end": 3601,
+     "supports": "cross-game: 10040 minerals, 72 larvae at max supply"
+    }
+   ]
+  }
+ ],
+ "macro": [
+  {
+   "assessment": "The opening is executed consistently: Pool 1:14-1:16, Hatchery 1:46-1:55, Extractor 1:46, Roach Warren 2:36-2:39, first Queen 2:40, 21-26 Drones at 5:00, Lair 5:08-6:45, Hydra Den 5:42-7:12, third Hatchery 7:52-9:30, 66 workers by about 15:00, 190 supply at 12:01-14:03. It is a greedy economic opening that adapts to nothing it has scouted; it dies to the enemy one-base Roach/Zergling timing (2/2).",
+   "finding_ids": [
+    "F1",
+    "F3"
+   ]
+  },
+  {
+   "assessment": "Mid/late economy is the main cause of the long losses and time limits. Expansion stops at 4 bases (only 3-4 Hatcheries started in seeds 2, 4, 5). Replacement is gated on discovered clusters, scout tasks and Roach escorts, and stayed closed 11+ minutes while banks were 2.5-12.5k minerals and larvae 72-110. Income reached 0 by 30-35 min in seeds 1, 4 and 5, while the enemy held 12 bases.",
+   "finding_ids": [
+    "F5",
+    "F7",
+    "F6"
+   ]
+  },
+  {
+   "assessment": "No bank sink or tech transition at max supply. Hive was used only for +3; banks of 8-28k sat unused even in the wins.",
+   "finding_ids": [
+    "F12",
+    "F8",
+    "F9"
+   ]
+  },
+  {
+   "assessment": "Supply blocks were minor (7-43 s by 10:00), larva starvation negligible (<4 s), Queens 5-11. These are not bottlenecks.",
+   "finding_ids": [
+    "F5"
+   ],
+   "evidence": "feedback diagnostics metrics"
+  }
+ ],
+ "micro": [
+  {
+   "assessment": "Attack cycling: 11-21 launches per long game, all reaching the enemy half and making contact. Most retreated within seconds on a local front-ratio check, giving piecemeal, near-even trades and free damage on the way out. The army does leave home and attack enemy structures (building HP removed 16-55k per long game), so the \"stays home\" defect is not present. Conversion is the problem.",
+   "finding_ids": [
+    "F11",
+    "F4",
+    "F7"
+   ]
+  },
+  {
+   "assessment": "The health gate (main_eligible >= 0.7, the injured role) withholds a large share of a damaged army. In seed 5 it left 7 of 13 Corruptors at home during the Brood Lord fight. In seed 2 it left about 25 injured units out of the regroup before the fatal home fight.",
+   "finding_ids": [
+    "F4",
+    "F6"
+   ]
+  },
+  {
+   "assessment": "Home defenders have no leash (seed 6: 4 home Zerglings chased a scout into the enemy half and died).",
+   "finding_ids": [
+    "F2"
+   ]
+  },
+  {
+   "assessment": "Strength: defensive fights on own creep with Queens and Spines were strongly favorable in both wins (12:17 seed 3: +2800; 16:15 seed 8: +3200), and counterattacks right after them won both games.",
+   "finding_ids": [
+    "F8",
+    "F9"
+   ]
+  }
+ ],
+ "opponent_strategy": [
+  {
+   "assessment": "Built-in Harder Zerg with game-default build selection showed several openings. (a) One-base Roach/Zergling timing (Warren 1:58-2:00, natural 2:21-2:24, about 18 Zerglings + 9 Roaches hitting at about 4:58): seeds 6 and 7. (b) Early Zergling/Baneling (Baneling Nest 2:51, 14 Zerglings + 4 Banelings at 5:00): seed 5. (c) Two-base Roach-heavy without an early attack (12 Roaches at 5:00): seed 4. (d) Macro Lair -> Hive with Infestor/Viper/Lurker/Ultralisk/Brood Lord and an early Spire in seeds 3 and 8: seeds 1, 2, 3, 8. In long games the enemy expands to 12-15 Hatcheries.",
+   "finding_ids": [
+    "F1",
+    "F3",
+    "F6",
+    "F8",
+    "F9"
+   ],
+   "confidence": "High for observed builds from the engine replay; the frequency of each opening in future seeds is unknown."
+  },
+  {
+   "assessment": "Information the bot had but did not use: Roach Warren at 3:20 and a Roach at 3:39 (seed 6), a Roach at the enemy main at 3:24 (seed 7), and a visible 18-unit army 15 s before contact (seed 7). In the survived games, the first Roach sighting came at 4:11-4:47. The policy only reacts to units within 25 of its bases.",
+   "finding_ids": [
+    "F1",
+    "F3"
+   ]
+  },
+  {
+   "assessment": "The late-game enemy tech switch (Infestor/Viper/Ultralisk/Brood Lord) was seen but not answered beyond Corruptors in seed 5.",
+   "finding_ids": [
+    "F4",
+    "F6",
+    "F12"
+   ]
+  }
+ ],
+ "robustness": [
+  {
+   "assessment": "Observed robust: survives Zergling/Baneling pressure (seed 5) and a two-base Roach army that does not attack early (seed 4). Recovers from a failed push when the enemy over-commits into us (seeds 3, 8).",
+   "finding_ids": [
+    "F8",
+    "F9",
+    "F6"
+   ]
+  },
+  {
+   "assessment": "Observed fragile: (1) one-base Roach all-in, 2/2 losses; (2) mined-out bases with no replacement, in all three long non-wins; (3) a damaged army after a failed push loses the next home fight (seed 2); (4) state growth makes the policy slower every minute of every long game.",
+   "finding_ids": [
+    "F1",
+    "F3",
+    "F5",
+    "F7",
+    "F4",
+    "F10"
+   ]
+  },
+  {
+   "assessment": "Unassessed: early mass air before Lair, a Drone-killing scout before the natural, or a destroyed tech structure mid-game. No game observed these; one opponent race only.",
+   "finding_ids": [
+    "F10"
+   ],
+   "insufficient_evidence": true
+  }
+ ],
+ "recommendations": [
+  {
+   "id": "R1",
+   "finding_ids": [
+    "F1",
+    "F3"
+   ],
+   "owner": "planner_agent",
+   "priority": "critical",
+   "confidence": "high",
+   "change": "Add a scouting-driven early-threat branch. Trigger on any of: an enemy Roach seen before about 3:50 (seeds 6/7: 3:39 and 3:24; the games without an early attack: 4:11-4:47); 6+ enemy army units seen outside the enemy main before about 4:45; or 8+ enemy army units seen anywhere on the map before about 5:30. A Roach Warren alone is not a reliable trigger (seed 4 showed one at 3:20 and was not attacked early). Response: hold Drones at about 24-26; place 1-2 Spine Crawlers at the natural so they finish by about 4:30; make 8-10 Roaches before Lair; delay Lair and the third base until the attack is repelled or the enemy natural is confirmed; defend on creep at the natural with Queens rather than in the open. Keep an Overlord or Zergling watching the enemy natural/route so the army is seen leaving.",
+   "expected_effect": "Hold the 4:58 Roach/Zergling timing that ended seeds 6 and 7, at a small economic cost in games without the threat.",
+   "tradeoffs": "False positives delay the economy against macro openings (seeds 3, 4, 8 also had Roach Warrens at 3:05-3:34, and seed 4 had 12 Roaches at 5:00 without attacking). Thresholds should be checked against all 8 seeds.",
+   "validation": "On seeds 6/7: replay shows >=8 Roaches and >=1 completed Spine by 4:50, the natural alive at 6:00, game passes 8:00. On seeds 3/4/8: Drone count at 6:00 within about 4 of parent (parent 27-28)."
+  },
+  {
+   "id": "R2",
+   "finding_ids": [
+    "F2"
+   ],
+   "owner": "coding_agent",
+   "priority": "medium",
+   "confidence": "high",
+   "change": "Leash home-role units: drop or replace targets more than about 25-30 from the nearest own townhall, and return to the home point instead of chasing.",
+   "expected_effect": "No home defenders lost in the enemy half; more units at home when an early attack lands.",
+   "validation": "Replay saved seed-6 observations from L691-L746: no home-role unit gets an attack order on a unit beyond the leash. In new games, home-role units never have army_in_enemy_half > 0 while role is home."
+  },
+  {
+   "id": "R3",
+   "finding_ids": [
+    "F5",
+    "F7",
+    "F6",
+    "F12"
+   ],
+   "owner": "planner_agent",
+   "priority": "critical",
+   "confidence": "high",
+   "change": "Rewrite the expansion and economy plan for 40-minute games. Keep taking bases from public map.expansions (nearest safe first), aiming for 5-6 mining bases by about 20:00. Start a replacement whenever a base drops below about 40% minerals. At max supply with a bank above about 1500 minerals, spend it in order: new bases, Spine/Spore at exposed bases, macro Hatcheries, tech. Expansion must not wait on scouting or escorts when the site is not under observed threat.",
+   "expected_effect": "Income stays positive through 40:00, no mined-out collapse, and remaxing after lost fights becomes possible.",
+   "tradeoffs": "More bases are harder to defend against counterattacks; static defense and Queens at each base cost minerals.",
+   "validation": "Replay stats: >=5 bases at 20:00, mineral income > 1000/min at 30:00, peak bank lower than parent on the same seeds, Hatcheries started > 5 in every long game."
+  },
+  {
+   "id": "R4",
+   "finding_ids": [
+    "F5",
+    "F7",
+    "F10"
+   ],
+   "owner": "coding_agent",
+   "priority": "critical",
+   "confidence": "high",
+   "change": "Fix the expansion gate in select_expansion/manage_expansion/growth_expansion_due. Use obs.map.expansions as candidate sites, even when the minerals have not been seen yet. Do not require reached remote scout tasks or two reinforcement-role Roach escorts; take an escort from any idle healthy unit, or skip it when the site is safe. Allow growth beyond 4 usable bases. Clear the stale expansion_trip (status submitted since 11:09 in seed 4).",
+   "expected_effect": "The replacement Hatchery starts within about 60 s of critical_replacement becoming true.",
+   "validation": "State replay or new games: task_outcomes never stay \"waiting_discovery\" > 60 s while minerals >= 300, a free map.expansions site exists and no enemy is observed there. Blocker two_roach_escort_unavailable never persists > 30 s."
+  },
+  {
+   "id": "R5",
+   "finding_ids": [
+    "F10"
+   ],
+   "owner": "coding_agent",
+   "priority": "high",
+   "confidence": "high",
+   "change": "Prune state. Delete reached, lost or blocked scout tasks once their revisit time passes (keep only what add_scout_task revisit checks need). Stop the recursive \"_alternate\" purpose chain (at most one alternate per base purpose). Keep scout_failures to a short time window. Delete waves with no tags. Trim engagement_history and offense_cycles to recent entries. Expire old breadcrumbs.",
+   "expected_effect": "Flat policy state size and tick time through 40 minutes. Fewer zombie requested tasks competing for scouts, so resource discovery and enemy scouting actually complete.",
+   "validation": "python -B state_growth.py --match seed-700400008 --policy <candidate>: tasks, scout_failures, waves and engagement_history sizes stop rising once own_units levels off (after about 12:00). New games: policy_tick_ms_p95 per 5-minute window does not trend upward."
+  },
+  {
+   "id": "R6",
+   "finding_ids": [
+    "F11",
+    "F4",
+    "F8",
+    "F9"
+   ],
+   "owner": "planner_agent",
+   "priority": "high",
+   "confidence": "medium",
+   "change": "Change the attack doctrine from frequent probes to commit/counter. (a) Prefer defending on own creep with Spines and Queens, and counterattack right after a favorable defense; this won seeds 3 and 8. (b) When attacking, gather the whole eligible army plus reinforcements and pick targets away from Spine/Spore lines, such as expansions and the army in the open. Use Ravager bile or other siege units against static defense. (c) Commit when total observed strength is favorable. Do not retreat on a momentary local front ratio while the rest of the army is still arriving.",
+   "expected_effect": "Fewer, larger engagements with better value trades, and less damage taken while retreating.",
+   "tradeoffs": "A stronger commitment rule risks losing the whole army to an unseen enemy army. It needs Overseer or Overlord vision at the flank.",
+   "validation": "Per long game: launches drop below parent (11-21), the share of retreats < 10 s after contact drops, value-trade ratio in enemy-half fights > 1.2 (replay fights), counterattack within 30 s after a favorable home defense."
+  },
+  {
+   "id": "R7",
+   "finding_ids": [
+    "F4",
+    "F6",
+    "F11"
+   ],
+   "owner": "coding_agent",
+   "priority": "high",
+   "confidence": "medium",
+   "change": "Fix the health gate and reinforcement joining. Do not exclude units below 0.7 health from main or launch indefinitely: release them when the army launches or defends, or route them to Queens for Transfuse. Count Corruptors and Hydras needed against observed air as mandatory members. Make reinforcement waves physically reach the core (follow tags from rally to arrival). Make the launch cohort include all assembled eligible units, not only the 12-radius dense core.",
+   "expected_effect": "Counter units (Corruptors vs Brood Lords) and most of a damaged army fight in the decisive engagement.",
+   "validation": "Replay seed-5 observations around L4336-L4396 through the candidate: Corruptors at 40-60% HP are main/core members when heavy_air is set. New games: no unit stays in reinforcement role at the rally > 60 s while the core is engaged."
+  },
+  {
+   "id": "R8",
+   "finding_ids": [
+    "F12",
+    "F4",
+    "F6"
+   ],
+   "owner": "planner_agent",
+   "priority": "medium",
+   "confidence": "medium",
+   "change": "Define a Hive-stage composition and upgrade plan using the larger bank, for example Lurkers or Vipers against Hydra/Infestor masses, Corruptors/Hydras against Brood Lords, and melee/flyer upgrades if switching. Set an explicit trigger from scouted enemy tech (Infestor/Ultralisk/Brood Lord/Viper).",
+   "expected_effect": "Late trades improve against the enemy Hive armies seen in seeds 1, 2, 4, 5.",
+   "tradeoffs": "More tech costs gas and time and adds micro complexity (Lurker burrow, Viper casts), which needs API checks (cast ability IDs).",
+   "validation": "Hive-tech units appear in the army by about 18:00. Late fights (after 20:00) have a better value ratio than parent on the same seeds."
+  }
+ ],
+ "historical_notes": [],
+ "prior_issue_resolution": [],
+ "measured_performance": {
+  "policy_state_bytes_final": {
+   "seed-700400001": 5409031,
+   "seed-700400002": 2930142,
+   "seed-700400003": 4753759,
+   "seed-700400004": 5848253,
+   "seed-700400005": 4698383,
+   "seed-700400006": 245552,
+   "seed-700400007": 493487,
+   "seed-700400008": 4612912
+  },
+  "policy_tick_ms_p95": {
+   "seed-700400001": 258.5,
+   "seed-700400002": 78.5,
+   "seed-700400003": 257.5,
+   "seed-700400004": 162.0,
+   "seed-700400005": 198.6,
+   "seed-700400006": 9.7,
+   "seed-700400007": 10.6,
+   "seed-700400008": 364.5
+  },
+  "source": "feedback.json diagnostics; per-window p95 for seed 8 computed from trace policy_ms"
+ },
+ "code_locations_parent": {
+  "home_assessment": "parent/policy.py:1091-1124",
+  "worker_target": "parent/policy.py:1153-1180",
+  "execute_opening": "parent/policy.py:1385-1414",
+  "next_technology": "parent/policy.py:1519-1545",
+  "select_expansion": "parent/policy.py:741-758",
+  "growth_expansion_due": "parent/policy.py:3039-3047",
+  "add_scout_task / scout_actions alternate chain": "parent/policy.py:1687-1701, 1856-1867",
+  "reconcile_scout_tasks (no deletion)": "parent/policy.py:1807-1845",
+  "main_eligible health gate": "parent/policy.py:2111-2115",
+  "launch_readiness": "parent/policy.py:2170-2190",
+  "select_army_mode retreat ratio": "parent/policy.py:2353-2359"
+ }
+}

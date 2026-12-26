@@ -1,0 +1,37 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "evidence": [
+    "Implementation base: the compared candidate stage1-single1-gen1's policy, which scored 4 improved pairs vs parent initial. Its parent-derived UNIT_TYPES, pool-first timings and Roach->Lair->Hydra path are retained. plan.json explains the choice with evidence.",
+    "Trace 02-opus policy_state: false rush flag at 118 s (no_enemy_natural_hatchery_by_118) from a scout post at the wrong enemy natural. Enemy halls were observed at the closest site (144.5, 58.5) in 02-opus and 05-opus.",
+    "Replaying the gen1 policy on 02-opus observations: owned sites 4 -> 9 between 8:08 and 9:39 with 36-38 workers. The main fell below 4000 minerals and became 'unhealthy', and halls under construction were not counted.",
+    "feedback.json metrics for gen1: ready_drones_at_300 = 20 in all 8 games; vespene_at_600 422-899; supply_blocked_seconds_at_600 15.7-29.6; 22-44 idle larvae at 10:00."
+  ],
+  "primary_hypothesis": "Reading the enemy natural at the closest site removes the false rush cap in macro games, while rush games are still detected by late/absent natural, warren, army-in-half and home-threat triggers. Saturation-paced own-half expansions, drone-proportional gas, a larger supply buffer and a core-hold defense then turn gen1's attack doctrine, which wins at a normal economy, into wins against the macro AI.",
+  "predicted_observable_change": "Macro-AI games: rush_reason stays null, enemy_natural_verdict 'normal'; about 25-30 drones at 5:00 and 55+ at 10:00 (gen1: 20 and 32-49); at most 6 hatcheries by 10:00; no own hall in the enemy half while own-half sites are free; vespene_at_600 mostly below 500. Rush games: rush flagged about 140-155 s, with 3 natural Spines as in gen1. Attacks still launch at max or the army threshold, as in gen1's wins. implementation_map lists the function-level mapping for C1-C6.",
+  "possible_regressions": [
+    "A missed real rush if the scout Overlord is killed or the AI's natural is elsewhere (fallback: unscouted-by-180 rush read and the other triggers).",
+    "Greedier droning losing to an early macro-AI attack before 9:00.",
+    "Core-hold defense conceding remote bases to overwhelming forces.",
+    "Fewer hatcheries than gen1 means fewer larvae; the macro hatch rule must cover starvation."
+  ],
+  "offline_checks": [
+    "Loader: code_policy.PolicyInstance.from_directory(output) loads; root name stage1-single1-gen2; 11 registered actions; UNIT_TYPES identical to parent initial (41 IDs).",
+    "Unit checks (_unit_checks.py, 26/26 pass): enemy_natural_is_closest_site (144.5,58.5) idx 14; own_natural_retained (58.5,111.5); macro_natural_no_rush (progress 0.6 at 146 s -> started 103.2, verdict normal); late_natural_is_rush (started 141.7); absent_natural_is_rush; empty_site_before_130_waits; unscouted_by_180_is_rush; early_warren_in_progress (started 130); macro_warren_not_rush; unfinished_hall_blocks_next_expansion; zerg1_spam_case_no_expansion (main patches at 400, 38 workers, 4 mining sites -> False); mined_out_main_replacement_due_late (2 patches, 70 workers -> True); mineral_bank_adds_base; next_site_in_own_half (32.5,85.5); remote_overwhelming_threat_hold; core_threat_engage; remote_small_threat_engage; defense_choice_sticky; hold_point_near_core; gas 1 below 30 drones / 2 at 30 with Warren / rush cap <= 1; supply_buffer_scales (10 at 50 supply).",
+    "Trace replays with a synthetic scout Overlord (enemy natural inserted at the closest site): macro starts 94/100/110 s on 00/01/02/03/07-opus traces -> no rush flag through 5:00. Rush start 141/146 s or no hall on 04/05/06-opus -> rush flagged at 141-142 s. With a wrongly assumed macro hatch on rush traces, independent triggers still fire (04: early_enemy_army_in_our_half at 234 s; 06: early_home_threat at 292 s).",
+    "Unmodified trace replay 02-opus: the recorded overlord never sees the closest site -> rush 'enemy_natural_unscouted_by_180' fallback at 180 s (expected; the live Overlord flies to the new post).",
+    "Crude macro simulator (_sim.py, own intents applied, no combat), macro enemy: pool 59 s, extractor 88 s, natural 97 s, Warren 159 s, Spine 233 s, third 260 s, 4th 360 s, Lair by 6:00, 27 drones at 5:00, 76 drones by 9:00, 4 halls until 10:37, no build failures. The same simulator with the gen1 policy gives 20 drones at 5:00, matching its live games. Simulated mid-game numbers are optimistic (no combat).",
+    "Simulator, 1-base Roach rush (natural 146 s, 9 Roaches + 14 lings at our natural 285-330 s): rush read at 138 s, 3 Spines by 228 s, defend mode during the wave, rush cleared after the hold, 50 drones at 10:00.",
+    "Long simulator run to 23:00: Hive and 10 upgrades completed, attack mode at max; no exceptions; state 9.7 KB.",
+    "state_growth.py on 00-initial (40 min): mean 2.1 ms, worst 6.7 ms, total state <= 19 KB and flat while own_units levels off. On 02-initial (39 min): mean 1.7 ms, worst 6.1 ms, <= 19 KB. On 07-opus (22 min): mean 1.1 ms, worst 4.7 ms, <= 16 KB. No leaf exceptions on any replay; every emitted intent passed code_policy.validate_intent."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["closest_site", "locate_naturals", "read_enemy_natural", "early_roach_warren", "detect_rush", "overlord_posts"], "checks": ["enemy_natural_is_closest_site", "macro_natural_no_rush", "late_natural_is_rush", "absent_natural_is_rush", "empty_site_before_130_waits", "unscouted_by_180_is_rush", "early_warren_in_progress", "macro_warren_not_rush", "synthetic scout replays on 8 gen1 traces"]},
+    {"change_id": "C2", "functions": ["owned_site_economy", "expansion_due", "next_expansion_site", "set_economy_targets"], "checks": ["unfinished_hall_blocks_next_expansion", "zerg1_spam_case_no_expansion", "mined_out_main_replacement_due_late", "mineral_bank_adds_base", "next_site_in_own_half", "simulator macro run (4 halls until 10:37)"]},
+    {"change_id": "C3", "functions": ["gas_target_for", "set_economy_targets"], "checks": ["one_gas_below_30_drones", "second_gas_at_30_drones_with_warren", "rush_gas_capped", "simulator macro run (extractor timings)"]},
+    {"change_id": "C4", "functions": ["supply_buffer", "produce_supply"], "checks": ["supply_buffer_scales", "simulator blocked-seconds column (14.6 s by 10:00, mostly before the 13 Overlord)"]},
+    {"change_id": "C5", "functions": ["core_sites", "core_hold_point", "choose_defense", "defend_units", "army_strategy"], "checks": ["remote_overwhelming_threat_hold", "core_threat_engage", "remote_small_threat_engage", "defense_choice_sticky", "hold_point_near_core", "simulator rush wave (defend mode)"]},
+    {"change_id": "C6", "functions": ["initial_state", "prune_state", "attack_units", "reinforce", "begin_attack", "attack_ready", "fight", "try_bile", "queen_actions"], "checks": ["loader check (UNIT_TYPES equal parent, root name)", "state_growth 00-initial / 02-initial / 07-opus (bounded state, no exceptions)", "long simulator run to 23:00"]}
+  ]
+}

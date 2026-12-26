@@ -1,0 +1,27 @@
+run,configuration,usd_all_sessions
+stage1-multi,"Stage I, multi-agent",128.4
+stage1-multi-nocritic,"Stage I, multi-agent, no Critic",78.6
+stage1-multi-nopostmortem,"Stage I, multi-agent, no postmortem",104.6
+stage1-single1,"Stage I, single agent, replicate 1",33.9
+stage1-single2,"Stage I, single agent, replicate 2",35.9
+stage1-single3,"Stage I, single agent, replicate 3",25.9
+stage1-league1,"Stage I, league gate, replicate 1",47.3
+stage1-league2,"Stage I, league gate, replicate 2",41.7
+stage2-run1,"Stage II, replicate 1",45.1
+stage2-run2,"Stage II, replicate 2",40.9
+stage3-run1,"Stage III, replicate 1",33.2
+stage3-run2,"Stage III, replicate 2",36.0
+crossrace-run1,"Cross-race stage, replicate 1",44.5
+crossrace-run2,"Cross-race stage, replicate 2",43.2
+scratch1-run1,"Scratch I, replicate 1",86.4
+scratch1-run2,"Scratch I, replicate 2",63.9
+scratch2-run1,"Scratch II, replicate 1",84.6
+scratch2-run2,"Scratch II, replicate 2",91.4
+rewrite1,Independent rewrite 1 of Mid,6.7
+rewrite2,Independent rewrite 2 of Mid,5.6
+rewrite3,Independent rewrite 3 of Mid,6.0
+rewrite4,Independent rewrite 4 of Mid,5.7
+rewrite5,Independent rewrite 5 of Mid,6.1
+rewrite6,Independent rewrite 6 of Mid,6.7
+rewrite7,Independent rewrite 7 of Mid,5.2
+rewrite8,Independent rewrite 8 of Mid,5.8

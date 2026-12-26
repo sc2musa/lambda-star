@@ -1,0 +1,159 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "scratch2-run2-gen7",
+  "parent_id": "scratch2-run2-gen4",
+  "hypothesis": "Against CheatInsane Zerg on AcropolisLE the parent (15/24) loses mainly in two ways: (1) its opening read flags 'early_roaches' in all 24 games because a Roach Warren is visible at ~199 s, so 'prepare' spends ~3:20-4:35 on emergency spines, lings and roaches and holds drones at ~22-25 even when the enemy is a macro-roach build that never attacks before 7:30 (families A/B, 12 games, 8/12 wins), leaving us ~10 workers behind CheatInsane's 33-37 at 5:00; (2) its hatch-first opening produces the first Zergling at 2:44-2:49 and Queen at 3:03, after the AI's 12-pool / ling-flood builds (families D/E, 1/5 wins) have arrived. A pool-first opening (16 pool, 17 natural) gets lings at ~2:30 and a queen at ~2:33 for ~10 s of drone time, and an opening read that only prepares on observable rush signals (or when the enemy main was not scouted) lets the macro-roach games keep droning to ~38-40 drones at 5:00 while roach-rush (family C) and ling-flood games still get the parent's emergency response at 175-196 s. Everything after the opening (fortress third, defense queens, roach/ravager/hydra/lurker waves, end-game base hunt) is retained because it wins once the economy is level.",
+  "evidence": [
+    "INPUT parent results (evidence/index.json, digests): gen4 parent 15/24, compared gen6 (earlier lurkers) also 15/24 with 4 improved / 4 regressed games, so mid-game lurker timing did not move the win rate.",
+    "Enemy build families by engine ground truth in the 24 parent replays: A pool ~64-66 s / Warren 160-165 s (games 00,01,02,04,10,13,16,18) parent 4/8; B pool 61 / Warren 147 (05,07,14,19) 4/4; C Warren 106-108 s, Roaches 189 s, attack ~4:20 (03,06,09,11,17,21,23) 6/7; D pool 53-54 lings 118 s, banes in 08/22 (08,15,20,22) and E 12-pool 46 s (12): 1/5.",
+    "Parent trace: intel 'early_roaches' set in 24/24 games (Warren seen ~199 s); 'prepare' then issued emergency spines/lings/roaches 198-273 s in every game. Game 02: drones stalled at 22-23 from 3:00 to 4:30 while the AI went 21 -> 33.",
+    "Parent workers at 5:00 ~19-26 (ready_drones_at_300) vs CheatInsane 33-37; ready_drones_at_600 is the metric most correlated with winning in the parent table.",
+    "Parent first Zergling 2:44-2:49 and first Queen 3:03-3:04; D/E losses began with ling damage at 2:42-4:30 (game 12 12-pool lings arrive ~2:30).",
+    "Enemy zergling counts (ground truth): D/E have 6 at 121-150 s and 12-14 at 185 s; A/B/C have <= 2 until 185 s and <= 6 until 242 s (game 14 has 10 at 242 s, inside its own base). First enemy Roach: C 189 s, B 219-221 s, A 228-249 s. These calibrate READ_ROACHES [[200,1],[218,3]], warren-start < 140 s and READ_LINGS [[195,5],[235,8]] / our-half [240,4].",
+    "Open-loop replay of the new read over all 48 evidence traces (final code): A/B games -> macro_read at 225 s with 0 emergency intents to 420 s; games 00 and 05 (scout never reached the main) -> unscouted fallback prepare at 225 s; C -> early_roaches 194-196 s; D/E -> early_lings 131-175 s.",
+    "Closed-loop economy simulation (crude, synthetic): pool placed 68.9 s, natural 92.5 s, first Zergling 150 s, first Queen 152.9 s, 40 drones at 300 s vs parent 25 in the same simulator (parent simulator value matches its real 25).",
+    "Runtime: parent state 6-17 KB, tick p95 1-4 ms, 0 rejected intents; candidate state_growth on 35-min games stays <= 24 KB, mean 1.6 ms."
+  ],
+  "priorities": [
+    {
+      "id": "P1",
+      "problem": "False rush read: 'prepare' fires in every game, stalling drones 3:20-4:35 in macro-roach games and leaving the economy ~10 workers behind CheatInsane at 5:00.",
+      "evidence": ["early_roaches in 24/24 parent games at ~199 s", "game 02 drones 22-23 from 3:00-4:30 vs AI 21->33", "ready_drones_at_300 19-26"],
+      "expected_win_impact": "high: affects 12 A/B games (8/12 won) and the mid-game economy of every game",
+      "confidence": "medium: replay shows the read change is correct, but the win effect of +10 drones is simulated, not played",
+      "reason": "Largest lever on the whole game: the fortress and waves already win when the economy keeps up."
+    },
+    {
+      "id": "P2",
+      "problem": "Hatch-first opening delivers lings/queen after 12-pool and ling-flood arrival.",
+      "evidence": ["D/E 1/5 wins", "first Zergling 2:44-2:49, first Queen 3:03-3:04", "AI has 6 lings at 121-150 s in D/E"],
+      "expected_win_impact": "medium: decides up to 4 of 24 games",
+      "confidence": "medium: pool-first is the standard answer; simulated timings 150/153 s",
+      "reason": "Pool-first costs ~10 s of drone time and makes the P1 economy safe to pursue."
+    },
+    {
+      "id": "P3",
+      "problem": "Supply blocks when droning faster (an unfinished natural counted +4 supply too early).",
+      "evidence": ["simulator: opening stuck at 20/20 ~42 s; 56/56 at 300 s before the fix"],
+      "expected_win_impact": "low: secondary but would erase P1 gains",
+      "confidence": "high: deterministic accounting fix",
+      "reason": "Required companion of P1/P2."
+    }
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "P1 affects every non-rush game and the whole mid-game economy; P2 and P3 are the opening and supply changes that make P1 safe, so all three ship together as one coherent opening/read redesign while the parent's mid/late game is retained.",
+  "strategy": {
+    "win_condition": "Out-economy CheatInsane: pool-first into a fast natural and an early third, ~38-40 drones at 5:00 and 66 drones by 10:00 when the opening read shows a macro build; hold its first max push at a spine/queen fortress on the forward third with roach/ravager/hydra and burrowed lurkers; counter-attack with assessed roach/ravager/hydra/lurker waves (first forced by ~6:00 if strong enough) and finish with an end-game base hunt over remembered and unscouted expansions.",
+    "build_order": [
+      {"id": "B1", "trigger": "game start (8 drones, 50 minerals, 12 supply cap)", "action": "train Drones from larva to 13 supply", "prerequisites": [], "completion": "13 drones ready or in eggs", "recovery": "larva or minerals missing: wait; a raid at a hall (pressure) aborts the opening into emergency_defense"},
+      {"id": "B2", "trigger": "13 supply", "action": "second Overlord (100 minerals reserved)", "prerequisites": ["larva"], "completion": "2 overlords incl. eggs", "recovery": "re-issue next tick while the count is below 2"},
+      {"id": "B3", "trigger": "Overlord egg started", "action": "Drones to 16", "prerequisites": [], "completion": "16 drones incl. eggs (~0:55-1:05)", "recovery": "an opening_supply Overlord is ordered whenever free supply <= 2 and no overlord is pending"},
+      {"id": "B4", "trigger": "16 drones", "action": "Spawning Pool with a mineral drone at the main tech position (200 reserved)", "prerequisites": ["200 minerals"], "completion": "pool structure observed (diagnostic: placed by ~70 s)", "recovery": "failed placement retried at the next grid position by issue_build; destroyed pool rebuilt by structure_plan"},
+      {"id": "B5", "trigger": "pool placed", "action": "natural Hatchery (300) at the nearest expansion; a drone pre-moves while saving", "prerequisites": ["pool started"], "completion": "2 townhalls incl. the building one (diagnostic ~92-100 s)", "recovery": "blocked site: choose_expansion_site picks the next free site; if pressure appears the opening aborts and the hatchery is rebuilt later by expansion_construction"},
+      {"id": "B6", "trigger": "natural started", "action": "Drone to 17", "prerequisites": [], "completion": "17 drones", "recovery": "wait for larva"},
+      {"id": "B7", "trigger": "17 drones", "action": "first Extractor (25)", "prerequisites": ["free geyser at main"], "completion": "extractor structure observed (~103 s)", "recovery": "rebuilt by build_extractor when no live extractor"},
+      {"id": "B8", "trigger": "pool ready", "action": "Queen at the main hatchery (150, no larva)", "prerequisites": ["pool ready", "idle ready hall"], "completion": "queen order observed (born ~2:33)", "recovery": "drones keep using larva while saving; re-issued if the order vanished"},
+      {"id": "B9", "trigger": "queen ordered", "action": "2 pairs of Zerglings (4 lings) for scouting and anti-drone-harass", "prerequisites": ["pool ready"], "completion": "4 lings incl. eggs (born ~2:30)", "recovery": "opening_supply orders an Overlord first if supply is short"},
+      {"id": "B10", "trigger": "lings ordered", "action": "third Overlord", "prerequisites": [], "completion": "3 overlords incl. eggs", "recovery": "re-issue"},
+      {"id": "B11", "trigger": "third overlord", "action": "Drones to 19", "prerequisites": [], "completion": "19 drones", "recovery": "wait for larva"},
+      {"id": "B12", "trigger": "natural ready", "action": "Queen at the natural", "prerequisites": ["natural ready", "pool ready"], "completion": "2 queens incl. in production; opening ends and the macro leaves take over (OPENING_TIMEOUT 180 s otherwise)", "recovery": "if the natural died, the queen is made at the main; the opening times out at 180 s so no step blocks the game"}
+    ],
+    "economy_and_expansion": [
+      "RETAINED from parent: drone schedule ECON_MIN 22/32/41/48/54/58/62/66 at 3:00..10:00, hard army floor, soft army floor, build-mode spending gate, worker transfers, mineral/gas balancing with float hysteresis, live-extractor accounting and mined-out base replacement (drone_target, larva_choice, worker_management, transfer_workers, manage_gas, desired_bases, choose_expansion_site).",
+      "CHANGED (C3): when the opening read is macro_read, 'prepare' stays false, so no pressure drone cap and no emergency units before 330 s; drones follow ECON_MIN and the third base is started from the normal expansion rule (simulated 230 s). Evidence: parent prepare in 24/24 games stalled drones at 22-25.",
+      "Gas: first extractor at 17 supply (B7); further extractors on demand from tech (parent gas_wanted rules). Gas stops at float >= 300 above minerals+200 and resumes below 150 or after 120 s (retained).",
+      "Queens: 2 in the opening (B8/B12), then the parent's queen_production (inject queen per hall, creep queens, defense queens 1/2/3/4 at 5:30/6:30/7:30/8:30, cap 10, 12 vs air).",
+      "Supply (CHANGED, C3): an unfinished Hatchery counts +4 supply only from 75% progress (opening_supply_due, supply_production) so overlords keep pace with faster droning; in the opening, opening_supply() runs every tick before the step.",
+      "Under pressure (enemy army at a hall or incoming >= 6 supply in our half): parent emergency_defense and pressure drone cap apply unchanged; economy_recovery rebuilds to 20 drones ahead of reservations after losses."
+    ],
+    "construction": [
+      "RETAINED: building placement grid (grid_build/grid_near), tech_position behind the main mineral line, retry at the next slot on failure, structure_plan rebuilding lost pool/warren/dens, morph_townhall for Lair/Hive (a morphing hall is still counted as a hall, never as a lost base).",
+      "CHANGED (C1): Spawning Pool before the natural (B4/B5).",
+      "RETAINED: Roach Warren (~3:00-3:20; simulated 183.6 s in macro reads), Lair, Evolution Chambers, Hydralisk Den, Lurker Den, Infestation Pit/Hive per parent structure_plan and tech_construction.",
+      "RETAINED: fortress spines on the forward third 1/2/4/6 by 5:30/6:30/7:00/7:45 (8 in defensive posture), second hall 1/2 by 7:00/7:45; spores vs air (spore_intents).",
+      "Emergency spines (parent emergency_defense) only when prepare or pressure: rush reads (C, D/E) or the unscouted fallback."
+    ],
+    "technology": [
+      "RETAINED: Roach Warren -> Lair -> Glial/ravager morph, +1 missile (exempt from build-mode gate), carapace, Hydra Den with range/speed, Lurker Den with adaptive talons/seismic spines where the parent researches them, Hive late; research_allowed gates research on drones meeting the schedule unless resources float.",
+      "Opportunity cost: tech is drone-gated, so a stronger economy (C3) brings tech earlier rather than delaying it. Information that changes the path: enemy air flags (spire/mutalisk/corruptor/broodlord) add hydras, queens and spores; lurker flags add overseers (parent rules)."
+    ],
+    "army_composition": [
+      "RETAINED parent composition_targets: early defense Zerglings + Queens; mid-game Roach frontline with Ravagers (~1 per 4-5 roaches) and Hydralisks for anti-air/DPS; Lurkers for the fortress and siege from Lurker Den; Overseers for detection when enemy lurkers/burrow are seen.",
+      "Opening: 4 Zerglings (B9) for scouting and drone defense; no more lings unless a rush read or pressure.",
+      "Rush reads (C2): roach rush -> emergency roaches + 2 spines at the natural; ling flood -> lings + 2 queens + spine; banelings -> roaches first (parent emergency_units).",
+      "Omitted deliberately: Mutalisks/Ultralisks/Brood Lords/Infestors - not in the parent and no evidence they are needed versus CheatInsane Zerg ground armies; Banelings - our roach/queen defense covers ling floods without a nest."
+    ],
+    "scouting": [
+      "RETAINED: the parent scout_route sends opening lings/overlords to the enemy natural and main; overlord_spots watch approach paths; enemy memory with last-seen time and inferred supply (update_enemy_memory, enemy_estimate).",
+      "CHANGED (C2): read_opening records main_checked when any own non-structure is within 10 of the enemy start before 225 s; without a rush signal by 225 s the read is macro_read if the main was checked, otherwise unscouted (treated as a possible rush: prepare until 330 s).",
+      "Warren timing inference: start = now - build_progress x 39.3 s; a warren already complete before 184 s is treated as started before 140 s.",
+      "After losing scouts: overlords and later lings continue the parent scouting routes; incoming detection (remembered enemy army >= 6 supply in our half) keeps working without scouts in the enemy base."
+    ],
+    "micro": [
+      "RETAINED: anchored defense behind >= 2 ready spines (fight within 12, return beyond 7), target priority table (banelings, lurkers, ravagers first), focus fire on the highest-priority, lowest-health target in range while skipping already-overkilled targets (pick_target), stuck detection, retreat when assess_engagement shows a losing fight, reinforcement via rally, separate raid group (update_raid), queens join defense for major pushes only.",
+      "Ravagers keep range 6 behind roaches; lurkers burrow on hold spots ahead of the fortress or on siege; overlords avoid anti-air (overlord_control)."
+    ],
+    "abilities": [
+      "RETAINED: Queen inject (251) on own hatchery with 25 energy, confirmed via buff/cooldown (confirm_injects); Transfusion (1664) on damaged own units/spines with 50 energy; Creep tumor (1694/1733) for creep queens and tumors with cooldowns; Corrosive Bile (2338) at most every 7.5 s per ravager, prioritising static defense, burrowed lurkers and stationary clusters of >= 3 ground units, never two biles on one spot (bile_target, ravager_abilities); Lurker morph (2332), burrow (2108) and unburrow (2110); Overseer morph (1448).",
+      "No new abilities in this round; ability IDs unchanged from the parent and verified there."
+    ],
+    "adaptation": [
+      "Roach rush (enemy Roach < 200 s, >= 3 < 218 s, or Warren inferred start < 140 s) -> prepare: emergency spines at the threatened hall, roaches first, drones capped (parent pressure rules) until 330 s or the attack is beaten.",
+      "Ling flood (>= 5 lings < 195 s, >= 8 < 235 s, >= 4 in our half < 240 s) -> prepare: lings, queens, spine.",
+      "Banelings (nest < 240 s or banelings < 300 s) -> prepare with roaches.",
+      "Enemy army in our half before 330 s -> early_incoming -> prepare.",
+      "No scouting of the main by 225 s -> unscouted -> prepare (safe fallback identical to the parent's always-prepare behaviour).",
+      "Macro read -> economy-first, fortress and waves as parent.",
+      "Later adaptation RETAINED: air -> hydras/queens/spores; lurkers -> overseers; outweighed by remembered enemy army -> defensive posture with 8 spines and lurkers; enemy committed elsewhere -> counter-attack wave."
+    ],
+    "phases": [
+      {"phase": "opening", "entry": "game start", "objective": "pool-first 16/17 opening with 2 queens, 4 lings, 19 drones, extractor, natural", "priorities": ["drones to 16", "pool before natural", "queen and lings at pool completion", "supply never blocks"], "transition": "B12 done or 180 s", "fallback": "a raid at a hall aborts into emergency_defense (parent rule)"},
+      {"phase": "early_game", "entry": "opening complete (~2:30-3:00)", "objective": "read the enemy build by 225 s and either drone hard (macro_read) or prepare for the rush", "priorities": ["rush signal -> prepare", "macro_read -> ECON_MIN drones, third base, roach warren", "unscouted -> prepare until 330 s"], "transition": "330 s or 41+ drones and warren", "fallback": "pressure at a hall always triggers emergency_defense regardless of read"},
+      {"phase": "mid_game", "entry": "~5:30", "objective": "fortress third and defense queens, roach/ravager/hydra army, first wave by ~6:00 when assessed strong enough", "priorities": ["drone schedule to 66", "fortress spines", "waves via assess_engagement"], "transition": "~10:00 or lurker/hive tech", "fallback": "defensive posture when outweighed"},
+      {"phase": "late_game", "entry": "~10:00", "objective": "max out on roach/ravager/hydra/lurker with upgrades; trade efficiently at the fortress and counter-attack", "priorities": ["replace mined-out bases", "upgrades", "waves"], "transition": "enemy bases dwindling or >= 20 min", "fallback": "hold the fortress, rebuild economy"},
+      {"phase": "end_game", "entry": "enemy main/natural destroyed or resources depleting", "objective": "hunt remaining enemy structures (remembered and unscouted expansions) while keeping a home guard", "priorities": ["base hunt", "new bases on remaining resources"], "transition": "game end", "fallback": "re-scout all expansions in a loop"}
+    ],
+    "capability_gaps": [
+      "Enemy structure start times are not observable; fallback: start inferred from build_progress x 39.3 s for the Roach Warren.",
+      "Enemy production queues/eggs contents are not observable; fallback: count-and-time thresholds on visible units, plus the incoming-army rule.",
+      "No direct engine signal that a scout 'saw' the main; fallback: an own non-structure within 10 of the enemy start position."
+    ],
+    "parent_retention": [
+      "opening/build order: CHANGED (P2, C1)",
+      "opening read/scouting response: CHANGED (P1, C2)",
+      "economy after the read, supply accounting: CHANGED (P1/P3, C3)",
+      "expansion, construction, technology, army composition, mid/late phases, micro, abilities, end game: RETAINED (parent wins 15/24 when the economy is level; no evidence these areas are the limiting factor in this round)"
+    ]
+  },
+  "changes": [
+    {"id": "C1", "title": "Pool-first opening", "requirements": "OPENING = 13 drones, overlord 2, 16 drones, pool, natural, 17 drones, extractor, queen, 4 lings, overlord 3, 19 drones, queen at the natural; opening_supply() orders an Overlord (or reserves 100) whenever opening supply is due, called at the start of opening_build_order; unfinished halls count +4 supply only at >= 75% progress (OPENING_HALL_SUPPLY_PROGRESS)."},
+    {"id": "C2", "title": "Observable opening read with unscouted fallback", "requirements": "update_intel computes visible lings (and lings in our half), roaches/ravagers and the Warren's inferred start; read_opening sets early_roaches/early_lings/early_incoming/main_checked and at 225 s macro_read or unscouted; rush_signal() combines them; update_pressure sets prepare = (rush_signal or unscouted) and now < 330 s. The parent's warren-seen-before-X 'early_roaches' rule is removed. update_world computes incoming before update_intel."},
+    {"id": "C3", "title": "Economy-first after a macro read with supply guards", "requirements": "No new spending rule: without prepare the parent's drone schedule and expansion rules run. supply_production counts unfinished halls only from 75% progress; emergency_defense orders the due opening/early Overlord before emergency units spend its minerals."},
+    {"id": "C4", "title": "Identity", "requirements": "root.json name and policy docstring identify scratch2-run2-gen7."}
+  ],
+  "measurable_predictions": [
+    "Macro reads (A/B families): intel macro_read at 225 s, no emergency_defense intents before 270 s, ready_drones_at_300 >= 32 (parent 19-26), ready_drones_at_600 >= parent + 3.",
+    "First Zergling born <= 2:35 and first Queen <= 2:40 in every game (parent 2:44-2:49 / 3:03).",
+    "Family C: early_roaches set at <= 200 s, >= 2 spines at the natural by ~4:00, the ~4:20 roach attack held (C 6/7 or better).",
+    "Families D/E: early_lings at <= 195 s; no drone losses to the first 6-12 lings beyond 4; D/E record better than 1/5.",
+    "supply_blocked_seconds_at_300 not higher than the parent's.",
+    "Overall win rate >= parent 15/24 with no family losing more than one extra game."
+  ],
+  "regression_risks": [
+    "Family C economy: pool-first + earlier prepare costs ~3-8 drones at 4:30-6:00 in the simulator (27 vs 37 drones at 360 s); defense matched, but the mid-game may be weaker.",
+    "Misread: a macro read followed by a CheatInsane timing at 4:30-5:30 is answered only by the pressure/incoming rules (parent behaviour) - watch for losses with low army at 5:00-6:00 in A/B.",
+    "Unscouted games (00, 05 type) keep the parent's prepare behaviour, so no gain there.",
+    "More overlords (pending-hall rule) cost ~100-200 minerals early."
+  ],
+  "boundaries": [
+    "No change to mid-game composition, fortress, waves, micro or abilities.",
+    "Thresholds were calibrated on 24 parent replays against the same opponent/map; they are game facts for this AI but untested against other builds.",
+    "Synthetic simulator timings are not live SC2 results."
+  ],
+  "feedback_response": [],
+  "success_criteria": [
+    {"metric": "ready_drones_at_300", "direction": "increase", "min_delta": 5},
+    {"metric": "ready_drones_at_600", "direction": "increase", "min_delta": 3}
+  ]
+}

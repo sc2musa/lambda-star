@@ -1,0 +1,391 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "crossrace-run1-gen3",
+ "editing_parent_id": "crossrace-run1-gen2",
+ "evidence": [
+  "Parent crossrace-run1-gen2 on the 20 CheatInsane Acropolis seeds: Zerg 4/4 won (04, 09, 14, 19), Protoss 4/8 won (08, 11, 13, 18) + 1 time limit (16), lost 01, 03, 06; Terran 3/8 won (00, 07, 12), lost 02, 05, 10, 15, 17 (result.json ai_race, None = Zerg; DIGEST.md). The paired evaluation selected it over gen1 with 7 improved and 3 regressed pairs (feedback.json evaluation).",
+  "Protoss 01 and 06 (lost 11:01 and 10:05): two Zealots reach the unfinished third Hatchery at ~4:05 and 5-10 Adepts follow; the parent's T/P Roach Warren started only at 4:08/4:09 (digest tech lines), so the defence was Zerglings: 31 and 15 Zerglings died with the third Hatchery for 2 Adepts/2 Zealots and 5 Adepts/2 Zealots (replay_report fights L48, L46). zerglings_seen_at_300 was 28 and 26 against 2 in every other game (feedback metrics).",
+  "Same seeds, offline replay of the parent on its own observations (game 01, 240-360 s): home_unfavorable stayed true for two minutes, the Drone target was capped at the current count (25-28) and every larva became a Zergling until the Roaches of the 4:08 Warren hatched at ~5:00; Drones stayed at 27-28 from 4:00 to 6:30 (replay timeline) while the other Protoss games had 47-52 Drones at 6:00.",
+  "The same Protoss seeds play the same AI build in both previous versions (first Adept 3:14, Templar Archives 4:19-4:21 under gen1 and gen2), so a seed's raid is reproducible; gen1 (Warren ~2:25 for every race at that time) met the raid with Roaches and lost 3 Roaches + 1 Hatchery (01) or nothing (06).",
+  "Terran 05 (10:16) and 15 (9:41): the army was gathered at the third base when 18-38 Marines, 9-16 Marauders and 3-7 Tanks arrived; defend mode attack-moved every Roach/Hydralisk toward the threat point. Game 15 trace 582-600 s: sieged Tanks at (98-100,75-78), our 7-8 burrowed Lurkers 11-13 away at the staging point never fired, 12 Roaches and 14 of 15 Hydralisks died within ~15 s (supply 179 -> 128). Game 05 at 620-650 s the same with 4 sieged Tanks and 2 burrowed Widow Mines: 12 Roaches and 12 Hydralisks gone by 640 s while 8 Lurkers stayed burrowed. Fight totals 13200 vs 5525 (15) and 19225 vs 8825 (05).",
+  "Terran wins 00, 07 and 12: the first Terran wave came at 9:03-9:22 with 5-6 Tanks and was beaten at home (1475 vs 3975, 2075 vs 2300, 1700 vs 3575); the subsequent counterattacks decided those games, so holding the home fight is what separates Terran wins from losses.",
+  "Terran 10 and 17: the maxed army launched at 10:30 (pre-wave window end) into the AI's third base (6600 vs 3825, 7075 vs 6800). Terran 02: Banshee harassment from 5:43 and mineral-starved production (37-48 Drones from 5:30 to 9:30 with 7-15 idle larvae and 300-470 gas banked).",
+  "Gas: vespene_at_300 was 356-396 in 14 of 16 Terran/Protoss parent games (minerals_at_300 5-115); the parent's gas band switches from [175,75] to [400,200] when the Lair is ordered (~3:20) although a morphing Lair spends no more gas until it is ready (~4:20-4:40).",
+  "Zerg games are already won 4/4 by the parent; the planned changes are restricted to Terran/Protoss conditions (tp_macro, enemy race 'P', sieged Terran Tanks), so Zerg decisions stay identical (checked offline on all four Zerg traces).",
+  "Parent cost: policy_tick_ms_p95 2.2-9.4 ms, final state 11.6-26.9 KB, 0 rejected intents in all 20 games (feedback metrics)."
+ ],
+ "hypothesis": "The parent's drone-first Terran/Protoss macro reaches the planned supply and wins once the first wave is held; it loses where a specific early or tactical event is mishandled. Against Protoss, a Warren paid at ~2:30 before the third Hatchery, no Zergling emergency production and two extra Queens turn the ~4:05 Zealot/Adept raid (seeds 01, 06) from a lost Hatchery plus a two-minute Drone freeze into a held raid, so those games reach the 47-52 Drones at 6:00 that the won Protoss games had. Against Terran, holding a line out of sieged-Tank range behind the burrowed Lurkers instead of attack-moving into the siege line makes the AI's attack-move cross the Lurker field, turning home fights such as 05 and 15 from 2.3-2.4x value losses into even or favourable trades, after which the retained counterattack and late-game doctrine applies. A tighter gas band while the Lair morphs moves Drones to minerals in every T/P game.",
+ "strategy": {
+  "win_condition": "Out-economy the CheatInsane AI with the parent's drone-first three/four-base Terran/Protoss macro (hatch-first mirror rules against Zerg), survive its early raids with Queens and early Roaches rather than Zerglings, hold its first big wave at home on creep with Roach/Ravager/Hydralisk/Lurker plus Queens fighting from the Lurker line, then counterattack and win with the retained maxed-attack, retreat, regroup and base-hunt doctrine.",
+  "parent_retention": [
+   "Retained unchanged (evidence: Zerg 4/4; T/P economy reached 66-72 Drones at 10:00 and 180-199 supply in 12 of 16 T/P games): Drone scout race identification, hatch-first opening, Terran/Protoss third/fourth base timing and Drone targets (D2/D3), Lair-first T/P tech path, army floor and pre-wave window (D4), wave warning (D5), Queen spares (D6), reactive Spores (D7), early Overseer (D8), supply margins (D9), gas extractor schedule (D10), all Zerg branches, composition shares, upgrade table, Queen inject/transfuse/creep, overlord/Zergling scouting, attack/retreat/regroup/hunt doctrine, Lurker control except the R3 hold line, state pruning.",
+   "Changed (evidence above): Protoss Roach Warren timing and priority over the third base (R1, games 01/06); emergency unit choice and extra Queens during an early T/P raid (R2, games 01/06); defend-mode control against sieged Tanks (R3, games 05/15); T/P gas staffing band while the Lair morphs (R4, vespene_at_300 in 14 of 16 T/P games)."
+  ],
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "Game start, 12 Drones, 3 larvae",
+    "action": "Drones from every larva to the opening target 20; first Overlord when free supply plus pending Overlords < 4 (retained)",
+    "prerequisites": [],
+    "completion": "Overlord egg seen; supply cap 20 after ~18 s",
+    "recovery": "manage_supply orders up to 3 Overlords per tick from free larvae when blocked (retained)."
+   },
+   {
+    "id": "B2",
+    "trigger": ">= 36 s, enemy race unknown, >= 13 Drones counted, no Drone scout sent yet",
+    "action": "Drone scout to the enemy start, enemy natural, our natural; released to mining (retained D1)",
+    "prerequisites": [
+     "B1"
+    ],
+    "completion": "state.enemy_race set (~1:20-1:35 diagnostic)",
+    "recovery": "Scout dead or route unfinished by 170 s: released; overlord and Zergling scouts identify the race (retained)."
+   },
+   {
+    "id": "B3",
+    "trigger": "< 2 townhalls and >= 14 Drones (~1:05-1:15)",
+    "action": "Natural Hatchery (retained)",
+    "prerequisites": [
+     "B1"
+    ],
+    "completion": "Hatchery under construction at the natural",
+    "recovery": "Backoff/retry/site block (retained)."
+   },
+   {
+    "id": "B4",
+    "trigger": "2 townhalls placed and >= 15 Drones, or 1:45",
+    "action": "Spawning Pool and first Extractor (~1:42, retained)",
+    "prerequisites": [
+     "B3"
+    ],
+    "completion": "Pool and Extractor appear; 3 Drones on gas",
+    "recovery": "Rebuilt when count_of falls to 0 (retained)."
+   },
+   {
+    "id": "B5",
+    "trigger": "Protoss known (tp_macro), Pool ready, >= 17 Drones counted and >= 2:30, or >= 2:45 (R1). Terran: parent rule (34 Drones from 3:30, 4:00 latest, or any threat). Zerg/unknown: directly after the Pool (retained).",
+    "action": "Roach Warren behind the main mineral line; against Protoss it is the first structure request, ahead of the third Hatchery (R1)",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Warren build intent ~2:30-2:35 and placement by ~2:45 against Protoss (offline: intent at 150-152 s in games 01, 03, 06; parent 243-246 s); ready ~3:25",
+    "recovery": "Failed placement retries with backoff and lateral placements; destroyed Warren rebuilt by count_of (retained). A threat before placement still makes it due at once (retained)."
+   },
+   {
+    "id": "B6",
+    "trigger": "Terran/Protoss: >= 20 Drones, Pool counted, >= 2:20 (Protoss: after the Warren is paid)",
+    "action": "Third Hatchery at the chosen expansion (retained D2 rule; R1 only reorders against Protoss)",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Third Hatchery placed ~2:20-3:15 (diagnostic)",
+    "recovery": "Danger/failed placement: next site (retained)."
+   },
+   {
+    "id": "B7",
+    "trigger": "Pool ready (~2:25)",
+    "action": "Queens one per townhall + 2 spares from 2:50 (retained D6); during an early T/P raid (home threat, incoming army or unfavourable home fight before 6:00 with the Warren counted) the target rises to townhalls + 4, capped at 8 (R2)",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "2 Queens by ~3:00, 4-6 during a raid",
+    "recovery": "Lost Queens replaced by queen_target; one Queen per ready Hatchery is protected spend (retained)."
+   },
+   {
+    "id": "B8",
+    "trigger": "Terran/Protoss: Pool ready, >= 30 Drones counted, >= 3:20",
+    "action": "Lair from the main Hatchery (retained D2)",
+    "prerequisites": [
+     "B7"
+    ],
+    "completion": "Lair morph order (~3:20-3:40); gas band stays [175,75] until it is ready (R4)",
+    "recovery": "Cancelled/lost Lair re-ordered (retained)."
+   },
+   {
+    "id": "B9",
+    "trigger": "Lair counted and >= 36 Drones (T/P); Lair ready and >= 32 Drones or 6:00; Hydralisk Den ready",
+    "action": "Evolution Chamber, Hydralisk Den, Lurker Den; +1 missile, +1 carapace, Glial, Grooved Spines, Muscular Augments (retained)",
+    "prerequisites": [
+     "B8"
+    ],
+    "completion": "Dens placed; research orders seen",
+    "recovery": "Destroyed tech rebuilt; research retried while not in obs.upgrades (retained)."
+   },
+   {
+    "id": "B10",
+    "trigger": "Terran/Protoss: >= 46 Drones, 3 townhalls, >= 4:30, no threat, outside the pre-wave window",
+    "action": "Fourth base (retained D2)",
+    "prerequisites": [
+     "B6"
+    ],
+    "completion": "Fourth Hatchery under construction ~4:45-6:30",
+    "recovery": "Threat or failed placement: next tick/next site; after 6:40 waits for the wave (retained)."
+   },
+   {
+    "id": "B11",
+    "trigger": "Pre-wave window 6:40 (T/P) until the wave is met or 10:30, or an enemy army in our half",
+    "action": "Army ramp TP_ARMY_FLOOR, 85% larva share, 100% under a wave warning or incoming attack; 72-Drone cap (retained D4/D5)",
+    "prerequisites": [
+     "B5",
+     "B9"
+    ],
+    "completion": "wave_met after a home defence of >= 20 threat weight from 8:00 (retained)",
+    "recovery": "Holds end at 10:30 if the wave never comes (retained)."
+   },
+   {
+    "id": "B12",
+    "trigger": "Wave met (or 10:30)",
+    "action": "Infestation Pit, Hive, +2/+3, Lurker range, Overlord speed; replacement and bank expansions (retained)",
+    "prerequisites": [
+     "B11"
+    ],
+    "completion": "Hive and 5-6 mining bases",
+    "recovery": "Late expansion rules and extra extractors (retained)."
+   }
+  ],
+  "economy_and_expansion": [
+   "Retained: Drone targets opening 20; T/P early 50 with three townhalls (32 with two), mid 72 (66 on three resource bases), late 75/80; Zerg 20/32/44/50-60/70-75; slot cap = ideal slots + 3 per live extractor + 8 + 10 per building base; 72-Drone T/P pre-wave cap (58 Zerg).",
+   "Retained Drone hold: an unfavourable home fight, aggression hold or wave warning caps Drones at the current count (min 22). R1/R2 shorten this hold in early raids by bringing Roaches ~1 minute earlier against Protoss instead of changing the rule.",
+   "R4 gas staffing: against Terran/Protoss the [175,75] gas band (1 worker per extractor above 175 gas with minerals < 500, 0 above 350) stays until the Lair is READY; the [400,200] band starts then. Parent: the larger band started when the Lair was ordered, leaving 356-396 gas idle at 5:00. Zerg unchanged.",
+   "Retained gas schedule (D10): 1 extractor with 2 towns or 17 Drones, 2 with the Lair counted or 30 Drones, 4 at 38 Drones with the Lair, 6 at 44 Drones on 3 resource bases, 8 at 58, 10 at 64 on 5 mining bases, Lurker floor 5, extra late gas, no new extractor with > 400 gas banked.",
+   "Retained expansion: natural ~1:05, T/P third at 20 Drones from 2:20 (against Protoss after the Warren), fourth at 46 Drones from 4:30 outside the pre-wave window, choose_expansion safety (no enemy ground attacker near the site), replacement/depleting/bank expansions late, macro Hatchery only after 20 s of > 800 minerals without larvae (never counted as a resource base).",
+   "Drones consumed by structures (Warren, Extractors, Hatcheries, tech, Spores) are replaced automatically because the target counts Drones; worker safety (evacuation, Drone pulls against Zerglings before 8:00) retained."
+  ],
+  "construction": [
+   "Retained build lifecycle: moving -> issued -> ordered -> confirmed by a new structure; backoff 2 s, 30 s after 3 failures, site block 60 s every third failure; Lair/Hive morphs counted from townhall orders, never mistaken for a lost base.",
+   "R1: against Protoss (tp_macro and enemy race P) the Roach Warren request is moved to the front of the structure plan, so it receives the protected reservation before the third Hatchery; Terran and Zerg order unchanged.",
+   "Retained placement: tech behind the main mineral line with lateral retries, Extractors on visible geyser units, Hatcheries 'exact' on public expansion points, Spores toward the mineral centroid.",
+   "Retained static defence: reactive Spores (cloak/air signals, timed from 6:30 at 50 Drones), no pre-wave Spines against Terran/Protoss, late Spines with a 1500 bank at 185 supply, mirror Spines against Zerg; unfinished structures that are dying with defenders outnumbered are cancelled (Cancel 314)."
+  ],
+  "technology": [
+   "Retained path: Pool -> (Protoss: Warren at ~2:30) -> Lair at 30 Drones/3:20 -> (Terran: Warren at 34 Drones/3:30-4:00) -> Evolution Chamber -> Hydralisk Den -> Lurker Den -> second Evolution Chamber -> after the wave Infestation Pit -> Hive.",
+   "R1 opportunity cost: 150 minerals and a Drone ~90 s earlier against Protoss and a third base ~10-20 s later; in exchange Roaches can hatch from ~3:25-3:45 when the raid comes, and Glial Reconstitution (at 4 Roaches) can start earlier from Roaches built on demand.",
+   "Retained upgrades: Glial at 4 Roaches, +1 missile/+1 carapace, Grooved Spines/Muscular Augments at 4 Hydralisks, Adaptive Talons with the Lurker Den, Overlord speed after the wave, +2/+3 and Seismic Spines after Hive; research pauses only for an unfavourable home fight or incoming attack.",
+   "R4 effect on tech: at Lair completion ~75-175 gas instead of ~370; Hydralisk Den (100 gas) is affordable at once, +1 upgrades may start ~10-20 s later; then the [400,200] band refills all extractors.",
+   "Not chosen (no observed failure they would fix, and no caster control): Infestors, Vipers, Swarm Hosts, Ultralisks, Brood Lords; Spire/Corruptors only against >= 4 Brood Lords (retained)."
+  ],
+  "army_composition": [
+   "Retained shares: early Roach only (Ravagers 16%), mid 45/55 Roach/Hydralisk buckets with 30% Lurkers (min 4), late 35/65; against Protoss mid 35/65 and late 30/70; air key 25/75 with 10% Lurkers; Ravagers morphed from healthy Roaches.",
+   "R2: in a drone-first T/P game before 6:00 no Zergling is produced as an army unit while the Warren is not ready (scout Zerglings from scout_lings_needed remain); during an early raid the Queen target rises by 2 (cap 8). Zerglings remain the mineral dump after 6:00 and the emergency unit of the rush branch and against Zerg.",
+   "Queens: one per townhall + 2 spares (T/P), +1 against air, +2 in the pre-wave window with >= 350 minerals, +2 during an early T/P raid (R2); they fight, transfuse and spread creep.",
+   "Overseers 1-2 (retained D8 timing) for Dark Templar/Banshee detection and to shoot detectors at Lurkers.",
+   "Deliberate omissions: Banelings and Ultralisks (no evidence that composition rather than engagement position lost the Terran home fights: the Lurkers that were in range are the units that survived unused), anti-air from Hydralisks, Queens and Spores."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "Game start until the Spawning Pool is ready",
+    "objective": "Hatch-first economy to 20 Drones with Pool and gas; Drone scout identifies the race by ~1:25",
+    "priorities": [
+     "Drones and Overlords without supply block",
+     "Drone scout at 0:36",
+     "natural ~1:05",
+     "Pool and Extractor ~1:42",
+     "T/P third at 20 Drones from 2:20; Protoss Warren ahead of it from 2:30"
+    ],
+    "transition": "Pool ready -> early_game",
+    "fallback": "Enemy Zerglings near our start: Pool at once (retained); T/P proxy or >= 6 ground weight at our townhalls before 3:42 selects the rush branch (Warren after the Pool, parent rush rules)."
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready until the Lair is ready or 6:00",
+    "objective": "Terran/Protoss: three bases, 44-50 Drones and 4-6 Queens by ~4:30-5:00 while any early raid is held without losing a Hatchery",
+    "priorities": [
+     "Queens to towns + 2 (+2 during a raid)",
+     "Protoss Warren ready ~3:25; Roaches only when the threat/army need asks",
+     "Lair at 30 Drones/3:20",
+     "Terran Warren at 34 Drones/3:30-4:00",
+     "no emergency Zerglings before the Warren (T/P)"
+    ],
+    "transition": "Lair ready or 6:00 -> mid_game",
+    "fallback": "Raid with no Warren yet: larvae wait, Queens defend and the Warren is due at once; an unfinished Hatchery that is dying while outnumbered is cancelled; Drones held at the current count until the threat ends."
+   },
+   {
+    "phase": "mid_game",
+    "entry": "Lair ready or 6:00 until Hive, 60 Drones on 3 mining bases or 12:00",
+    "objective": "Fourth base and 66-72 Drones by ~6:45, then the largest army for the 7:05-10:00 wave; hold it at home from the Lurker line, out of sieged-Tank range",
+    "priorities": [
+     "fourth base at 46 Drones before 6:40",
+     "Hydralisk/Lurker Dens, +1/+1, Glial",
+     "army floor from 5:30, 85% army from 6:40, 100% under a wave warning",
+     "R3 siege hold during home defence",
+     "counterattack only after a won defence (retained)"
+    ],
+    "transition": "wave met -> late tech and expansions; Hive/60 Drones on 3 mining bases/12:00 -> late_game",
+    "fallback": "Siege hold expired (25 s), structures shelled or 2:1 advantage: the parent's full defence engages; an unfavourable home fight caps Drones and sends every larva to army."
+   },
+   {
+    "phase": "late_game",
+    "entry": "Hive, 60 Drones on 3 mining bases, or 12:00",
+    "objective": "Max out, attack with a maxed or banked army, retreat from losing local fights, keep 4-6 mining bases (retained)",
+    "priorities": [
+     "maxed launch (>= 180 supply or banked)",
+     "+2/+3, Lurker range",
+     "replacement bases",
+     "regroup before fighting for outlying bases",
+     "home defence uses the R3 siege hold against Tanks that do not shell structures"
+    ],
+    "transition": "No remembered enemy structure after searching (>= 12:00), 25:00, or no mining base after 15:00 -> end_game",
+    "fallback": "Late gate with the decaying estimate after 2 retreats; Drone recovery below 75% of target between fights (retained)."
+   },
+   {
+    "phase": "end_game",
+    "entry": "No remembered enemy structures after searching, or 25:00",
+    "objective": "Find and destroy every remaining structure; finish a stalled game (retained)",
+    "priorities": [
+     "split army: hunt unexplored sites and the nearest target",
+     "replace depleted bases",
+     "mineral dump into Zerglings when gas is short"
+    ],
+    "transition": "A newly seen enemy structure returns to late_game targeting",
+    "fallback": "Searched sites cleared and the search restarts from the enemy start (retained)."
+   }
+  ],
+  "scouting": [
+   "Retained D1 Drone scout (race by ~1:25), Overlord 1 to the enemy natural then a watch post, Overlord 2 at our natural front, further Overlords on expansion sites, 2 Zerglings after the Pool on the enemy natural -> main edge -> centre route, replaced 45 s after death.",
+   "R1 uses the confirmed race only (Protoss seen = fact); the ~4:05 raid timing is an inference from the recorded seeds 01/06, so the Warren is built against every Protoss but Roaches are only produced when a threat, incoming army or the army floor asks for them.",
+   "Retained memory: enemy units 60 s with position/weight, structures until seen destroyed, decaying army estimate 180 s; R3 additionally treats a sieged Tank seen in the last 4 s as still standing at its last position (sieged Tanks do not move) and reads unsieged Tanks only while a hold is already running.",
+   "Retained wave warning (enemy ground army in our half) and incoming-attack detection; R2 reads home threat/incoming/home_unfavorable before 6:00."
+  ],
+  "micro": [
+   "R3 siege hold (defend mode only): when sieged Tanks (visible or seen in the last 4 s) are within 24 of the threat point, none of them is within 14 of an own structure (creep tumors excluded), the defenders within 25 of the threat have a local force ratio < 2.0 and the hold has run < 25 s in this defence, the hold point is the centroid of burrowed Lurkers within 16 of the staging point (else the staging point), moved back to 17 from the nearest Tank if closer.",
+   "R3 unit rules during the hold: a Ravager within 9 of a visible Tank casts Corrosive Bile (Tanks rank first); a Roach/Hydralisk/Ravager/Zergling with an enemy combat unit (not a Tank) within max(range, 6) + 2 fights it with the retained focus-fire rules; a unit within 14 of a sieged Tank moves to the hold point; others walk to the hold point and stay there. Lurkers take the hold point as their defend goal and burrow within 3 of it.",
+   "R3 release: the hold ends for the rest of the defence after 25 s (no endless waiting under fire), at once when a Tank is in range of an own structure (the parent defence engages), or when the local ratio reaches 2.0 (2.4 once running, hysteresis). While running it continues through brief unsieging (Tank types 32/33).",
+   "Retained army control: formation gather, defence batching/brace/regroup, attack with cohesion, retreat at local ratio < 0.7 for 1.5 s (0.55 maxed) or < 0.45 at once, focus fire with an overkill budget, Lurker burrow/hold, Baneling avoidance, Nova dodge, detector targeting, Queen transfuse/fight/post, raids only after 60 s of attack, end-game hunt group."
+  ],
+  "abilities": [
+   "Queen Inject Larva (251), Transfuse (1664), creep tumor (1694) and spread (1733) with the parent's energy reserves, locks and confirmation (retained).",
+   "Ravager Corrosive Bile (2338): retained target ranking (sieged Tanks, Liberator zones, mines, Cannons, Bunkers, Fortresses first) with the 7.5 s per-Ravager recast guard; R3 calls it first for Ravagers within 9 of a visible Tank during the siege hold.",
+   "Lurker burrow/unburrow (2108/2110) with the 2 s recast guard; R3 adds burrowing at the hold point in defend mode.",
+   "Lair/Hive morphs, Overseer morph, Ravager/Lurker morphs, Cancel (314) of dying unfinished structures (retained). No new ability IDs; R3 uses move intents and existing casts only."
+  ],
+  "adaptation": [
+   "Zerg or unknown race: parent rules unchanged (rush/mirror/greedy branches).",
+   "Protoss known (drone-first): Warren from 2:30 ahead of the third base (R1); early raid -> no emergency Zerglings, +2 Queens, Roaches as soon as the Warren is ready (R2).",
+   "Terran known (drone-first): parent Warren timing; early raid -> no emergency Zerglings before the Warren, +2 Queens once it is counted (R2); sieged Tanks during a home defence -> siege hold (R3).",
+   "Proxy or >= 6 ground weight at our townhalls before 3:42: rush branch (retained), R1/R2 off (tp_macro false).",
+   "Cloak/air signals -> Spores and a second Overseer; heavy air -> air composition (retained).",
+   "Anti-oscillation: the siege hold has one timer per defence (cleared only when leaving defend), a 2.0/2.4 ratio hysteresis and Tank memory; retreat only after 1.5 s of a bad ratio; no relaunch within 15 s of a retreat (retained)."
+  ],
+  "capability_gaps": [
+   {
+    "gap": "Psionic Storm, Liberator zones and Tank shot impacts are not observable (only the Purification Nova unit is).",
+    "fallback": "R3 keeps units out of sieged-Tank range from unit positions; High Templar keep the top target priority (retained); Nova dodge retained."
+   },
+   {
+    "gap": "Burrowed Widow Mines are visible only with detection; Tank range upgrades are not observable.",
+    "fallback": "Overseer follows the army (retained); SIEGE_DANGER_RANGE 14 includes a margin over Tank range 13 and radii."
+   },
+   {
+    "gap": "No engine confirmation of accepted commands; whether a sieged Tank is shelling a structure is not observed.",
+    "fallback": "Structures inside 14 of a sieged Tank are treated as shelled; hold timeout 25 s."
+   },
+   {
+    "gap": "Offline checks replay recorded observations open-loop: units do not actually move to the hold point and an earlier Warren does not appear in the recorded world.",
+    "fallback": "Command-level assertions on recorded fights (05, 15) and openings (01, 03, 06); outcome effects must be verified in games (predictions below)."
+   }
+  ]
+ },
+ "changes": [
+  {
+   "id": "R1",
+   "title": "Protoss Roach Warren before the third base",
+   "requirements": "tp_warren_due: when state.enemy_race == 'P' return true at >= TP_P_WARREN_DRONES 17 counted Drones and >= TP_P_WARREN_AT 150 s, or >= TP_P_WARREN_LATEST 165 s (threat/aggression/incoming/wave warning keep making it due at once); Terran keeps 34 Drones/210 s/240 s. structure_plan: for tp_macro with race P, move ['warren', 97] to the front of the plan (protected reservation before the third Hatchery). Zerg/unknown/rush branch unchanged."
+  },
+  {
+   "id": "R2",
+   "title": "Early T/P raid answered by Queens and Roaches, not Zerglings",
+   "requirements": "choose_army_unit: when no Roach Warren/Hydralisk Den is ready and tp_macro and now < TP_EARLY_RAID_UNTIL 360 s, return None (larvae are not spent on army; Drones stay bounded by the retained hold; scout Zerglings from scout_lings_needed unaffected). New tp_early_raid(obs, state, ctx): tp_macro, now < 360 s, home threat point or incoming or home_unfavorable, and the Warren counted (count_of 97 > 0). queen_target: if tp_early_raid, target = max(target, towns + TP_QUEEN_SPARES + TP_EARLY_RAID_QUEENS 2), still capped at 8. No new state."
+  },
+  {
+   "id": "R3",
+   "title": "Siege hold line in home defence",
+   "requirements": "New plan_siege_hold(obs, state, ctx, army) called in army_actions after plan_defense; siege_tanks_near (visible + remembered <= 4 s, rows marked 'memory'); structures_under_siege (non-tumor own structure within 14 of a sieged Tank); siege_hold_point (burrowed-Lurker centroid within 16 of staging, else staging, moved to 17 from the nearest Tank); siege_hold_unit for each ground non-Lurker defender inside control_defense after the regroup check (Bile -> contact fight -> back off from 14: to the hold point when the straight walk does not approach a Tank inside 14 (siege_path_clear), else radially to 17 from the nearest Tank -> walk to the hold point only along such a clear path, otherwise hold position out of range). lurker_goal returns the hold point in defend while the hold is active; lurker_actions burrows within 3 of it. State: one scalar siege_hold_since (set at activation, cleared in enter_mode when leaving defend) and counts siege_holds/siege_backoffs (integers). ctx notes siege_plan/siege_hold/siege_hold_end are per tick. Parameters SIEGE_TANK_RADIUS 24, SIEGE_DANGER_RANGE 14, SIEGE_SAFE_RANGE 17, SIEGE_STRUCTURE_RANGE 14, SIEGE_CONTACT_SLACK 2, SIEGE_HOLD_SECONDS 25, SIEGE_DIVE_RATIO 2.0, SIEGE_KEEP_RATIO 2.4, SIEGE_MEMORY_SECONDS 4 (calibration values)."
+  },
+  {
+   "id": "R4",
+   "title": "Terran/Protoss gas band while the Lair morphs",
+   "requirements": "gas_bank_band: with the Lair or Hive counted, return [175, 75] when tp_macro and the Lair is not ready (has_tech 100 false); otherwise the retained [400, 200]. Zerg unchanged. update_gas_staffing hysteresis unchanged."
+  }
+ ],
+ "measurable_predictions": [
+  "Protoss games: Roach Warren started by 2:50 in >= 7 of 8 (parent 4:03-4:09); no more than 4 Zerglings produced before 5:00 in Protoss games without a rush branch (parent 26 and 28 seen in 01/06).",
+  "Seeds 01 and 06: no Hatchery lost before 5:00 and >= 40 Drones at 6:00 (parent 27 and 40 workers at 6:00 with the third Hatchery lost at 4:09); at least one of the two reaches the 9:00 mark.",
+  "Terran home fights against sieged Tanks: replay counts siege_holds >= 1 in >= 4 of 8 Terran games; in those fights our lost/killed value ratio improves from 2.3-2.4 (05, 15) toward <= 1.5; the burrowed Lurkers deal damage (enemy bio dies at the hold line).",
+  "vespene_at_300 paired mean decreases by >= 60 (T/P parent 356-396); ready_drones_at_300 does not decrease by more than 1 in T/P games.",
+  "Outcome: Protoss + Terran wins >= 9 of 16 (parent 7) with Zerg 4/4; regressions limited to <= 2 paired seeds.",
+  "Zerg games: identical intents to the parent on the recorded observations (offline replay); policy_tick_ms_p95 within 1.2x of the parent offline; final state < 60 KB; 0 rejected intents."
+ ],
+ "regression_risks": [
+  "R1: the Protoss third base 10-20 s later and one Drone fewer at 2:30; watch ready_drones_at_300 in Protoss games (expected within -1) and the third Hatchery start time.",
+  "R2: before the Warren, larvae idle under a raid; if the Warren is killed or never placed, Zerglings return only after 6:00. Watch idle larvae and Queens count in raid windows.",
+  "R3: a Terran army that sieges just outside our structures and stays can shell our forward units for up to 25 s before the hold ends; watch siege_hold_end reasons and structures lost during holds. Units walking back through contact range may alternate fight/move (kiting), and Lurkers outside the hold point stay burrowed in Tank range.",
+  "R3 could delay engagement against Tanks escorted by a weak army: the 2.0 ratio release mitigates; watch home fights in Terran wins 00/07/12 keep winning.",
+  "R4: +1 attack/carapace and Glial may start 10-20 s later against T/P; watch completed_upgrades_at_600.",
+  "All: the evidence base is 2 Protoss and 2 Terran seeds for the main mechanisms; outcome changes on other seeds may be zero."
+ ],
+ "boundaries": [
+  "Only policy.py and root.json change; candidate name crossrace-run1-gen3 from request.json (root.json name).",
+  "Parent UNIT_TYPES metadata retained unchanged; no new unit type is produced.",
+  "No game launches; checks are loader validation, open-loop replays of recorded traces side by side with the parent, synthetic fixtures and state_growth.py.",
+  "No artificial code/state/intent caps; new state is one scalar (siege_hold_since) and two integer counters.",
+  "Historical games describe the AI's tendencies on these seeds, not a guaranteed next build."
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Protoss early raid (~4:05 Zealots/Adepts) meets no Roaches: Zerglings die, the third Hatchery is lost and Drones freeze for two minutes, losing seeds 01 and 06.",
+   "evidence": [
+    "digest 01/06: RoachWarren 4:08/4:09, Hatchery lost 4:09",
+    "replay fights L48/L46: 31/15 Zerglings lost for 2-7 enemy units",
+    "offline replay 01: drone target capped 240-360 s, Zerglings from every larva"
+   ],
+   "expected_win_impact": "medium: decides 2 of 8 Protoss games",
+   "confidence": "medium: mechanism clear and seed build reproducible; the later 7:30-8:00 Archon/storm wave in these seeds is still a risk",
+   "reason": "Earlier Roaches and Queens are the standard answer to gateway pressure and cost only a slightly later third."
+  },
+  {
+   "id": "P2",
+   "problem": "Terran home fights against sieged Tanks are lost 2.3-2.4x because defend mode attack-moves Roaches/Hydralisks into the siege line while the burrowed Lurkers never fire.",
+   "evidence": [
+    "game 15 trace 582-600 s: 26 Roach/Hydralisk dead in ~15 s, 8 Lurkers unused",
+    "game 05 trace 620-650 s: same pattern with 4 sieged Tanks and mines",
+    "Terran wins 00/07/12 held the first wave at home"
+   ],
+   "expected_win_impact": "medium: involved in 2-3 of 5 Terran losses",
+   "confidence": "low: tactical effect cannot be measured offline; depends on the AI walking into the Lurker line",
+   "reason": "Fighting from the Lurker line outside Tank range uses our strongest anti-bio unit and denies the Tanks free shots."
+  },
+  {
+   "id": "P3",
+   "problem": "356-396 gas banked at 5:00 in 14 of 16 T/P games while minerals limit Drones and army.",
+   "evidence": [
+    "feedback metrics vespene_at_300/minerals_at_300",
+    "gas_bank_band switches at the Lair order"
+   ],
+   "expected_win_impact": "low: a few hundred minerals of early mining",
+   "confidence": "medium: staffing rule is deterministic",
+   "reason": "Cheap, broad economic gain in every T/P game."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "P1 has the clearest failure mechanism with a reproducible enemy build and a direct, low-cost fix (R1+R2). P2 addresses the largest pool of losses (Terran) with a tactical rule whose mechanism is evidenced but whose effect is untested, so it is implemented with a timeout and release conditions that fall back to the parent's defence. P3 is a small economic correction implemented together.",
+ "success_criteria": [
+  {
+   "metric": "vespene_at_300",
+   "direction": "decrease",
+   "min_delta": 60
+  },
+  {
+   "metric": "zerglings_seen_at_300",
+   "direction": "decrease",
+   "min_delta": 2
+  },
+  {
+   "metric": "ready_drones_at_600",
+   "direction": "increase",
+   "min_delta": 1
+  }
+ ]
+}

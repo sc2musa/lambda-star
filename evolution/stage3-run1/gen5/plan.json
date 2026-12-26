@@ -1,0 +1,504 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "stage3-run1-gen5",
+ "editing_parent": "stage3-run1-gen4",
+ "evidence": [
+  "Parent gen4 won 16 of 16 games against CheatInsane Zerg (21:04-30:15); no loss is left to repair on these seeds.",
+  "Paired scoring on the same seeds can therefore only show ties or regressions. The purpose of this change is a larger margin in games not yet seen.",
+  "Closest game: 07 (28:58). It fell to 2200 army value at 9:00 and lost 3400 for 3700 value by 10:00.",
+  "Replay of the parent policy on its 16 traces: while our army was in contact with a force of weight 10 or more in gather or defend mode it lost about 60,300 value; 38,200 of it while the policy counted less than half of that force.",
+  "This happened in 15 of 16 games, in the first big wave fight of most. 10-90% of those enemies stood 18-28 from the nearest town hall; the parent counts 20.",
+  "Game 07, 8:32-9:12, the worst home fight (2650 lost, 1525 killed): counted threat 0-3 with 10 Roaches, 6 Hydralisks and 2-3 Ravagers 5-8 from our Roaches; mode defend -> gather at 8:42; three Roaches walked back to (40,82) while eleven fought at (47,100)."
+ ],
+ "hypothesis": "The parent wins because its army meets the waves at home, but it misjudges their size whenever the fight is more than 20 from a town hall, and then splits its army, leaves Queens idle and misses that the wave is beaten. Counting the force actually in contact keeps the army together in the fights that come closest to losing a game, without changing anything else.",
+ "retention": {
+  "build_order": "RETAIN",
+  "economy_and_expansion": "RETAIN",
+  "buildings": "RETAIN",
+  "technology": "RETAIN",
+  "army_composition": "RETAIN",
+  "phases": "RETAIN entry and launch rules; CHANGE when the wave counts as beaten (G4)",
+  "scouting": "RETAIN",
+  "micro": "RETAIN attack, retreat, raids, formation, focus fire, Lurkers; CHANGE home defence away from the town hall (G1, G2)",
+  "abilities": "RETAIN",
+  "robustness": "RETAIN; ADD G3"
+ },
+ "changes": [
+  {
+   "id": "G1",
+   "title": "Count the whole enemy force our army fights in front of a base",
+   "area": [
+    "micro",
+    "adaptation"
+   ],
+   "evidence": [
+    "Replay of the parent policy on its 16 traces: while our army was in contact with a force of weight 10 or more in gather or defend mode it lost about 60,300 value; 38,200 of it while the policy counted less than half of that force.",
+    "This happened in 15 of 16 games, in the first big wave fight of most. 10-90% of those enemies stood 18-28 from the nearest town hall; the parent counts 20.",
+    "Game 07, 8:32-9:12, the worst home fight (2650 lost, 1525 killed): counted threat 0-3 with 10 Roaches, 6 Hydralisks and 2-3 Ravagers 5-8 from our Roaches; mode defend -> gather at 8:42; three Roaches walked back to (40,82) while eleven fought at (47,100)."
+   ],
+   "requirements": [
+    "Field force in gather/defend from 455 s: contact 13, chain 9, leash 30/34, weight 4/2.5 and 8% of own strength.",
+    "Excluded: structures, workers, Queens, enemies within 14 of a remembered enemy town hall; scouts, raiders and hunters make no contact.",
+    "Threat list, strength and centre include it, so production, grouping, Lurkers and Queens use the true size.",
+    "Release at 0.5 engaged share when a field force is counted.",
+    "Attack and retreat modes and everything before 455 s unchanged."
+   ]
+  },
+  {
+   "id": "G2",
+   "title": "Queens reach the field fight",
+   "area": [
+    "micro",
+    "abilities"
+   ],
+   "evidence": [
+    "In 19 of the 28 undercounted field fights that cost 300 value or more no Queen was within 13 of the enemy centre (median tick; several of these were far from the Queen posts); game 07 at 8:32: 0 of 3. The support rule needs a counted threat of 4, which the undercount hid."
+   ],
+   "requirements": [
+    "Support radius 28 while a field force is counted, 24 otherwise."
+   ]
+  },
+  {
+   "id": "G3",
+   "title": "Time limit for field contacts",
+   "area": [
+    "robustness"
+   ],
+   "evidence": [
+    "Precaution for G1: a threat blocks launches and expansions. Longest continuous field-only contact in the 16 replays: 24 s."
+   ],
+   "requirements": [
+    "End after 90 s without an enemy at a base, ignore contacts for 30 s, reset after a 5 s gap."
+   ]
+  },
+  {
+   "id": "G4",
+   "title": "Wave beaten only when it is gone",
+   "area": [
+    "adaptation",
+    "phases"
+   ],
+   "evidence": [
+    "The parent noticed the beaten wave late: game 01 17:48 (fight at 8:13), 07 12:07 (9:54 with G1), 08 12:39 (9:20 with G1).",
+    "With G1 alone, game 02 marked the wave as beaten at 9:55 after it had withdrawn unharmed, and launched 2 s before the real attack."
+   ],
+   "requirements": [
+    "At the end of a defence from 8:00 with peak 20 compare the unseen rest of that force with half of the peak."
+   ]
+  }
+ ],
+ "strategy": {
+  "win_condition": "Hold the opening with Roaches, Queens and, if needed, Drones; have 50-58 Drones on three bases by about 8:00; meet the AI's big wave (8:20-9:45) with the whole army and every Queen; then max out and attack from 11:30 with Roach/Ravager, Hydralisk and burrowed Lurker until the AI's bases are gone. In a long game, spend gas only on units that fight the ground army and never feed units one by one into an outlying base. The price: fourth base and Hive about two minutes later, and an outlying base is given up when the army there is too weak.",
+  "build_order": [
+   {
+    "id": "bo1",
+    "trigger": "0:00, 12 supply",
+    "action": "Drones from all larvae; Overlords by the supply margin",
+    "prerequisites": [],
+    "completion": "14 Drones",
+    "recovery": "Continue at the next larva; nothing is skipped",
+    "status": "retain"
+   },
+   {
+    "id": "bo2",
+    "trigger": "14 Drones (~1:05)",
+    "action": "Hatchery at the natural; a Drone walks ahead while minerals are saved",
+    "prerequisites": [
+     "natural site free"
+    ],
+    "completion": "Hatchery visible",
+    "recovery": "Retry with back-off; next site if blocked",
+    "status": "retain"
+   },
+   {
+    "id": "bo3",
+    "trigger": "Natural placed and 15 Drones (~1:35), or 1:45",
+    "action": "Spawning Pool in the main, 200 minerals reserved",
+    "prerequisites": [
+     "creep in the main"
+    ],
+    "completion": "Pool visible",
+    "recovery": "Retry at another offset; placed at once if Zerglings are seen at home",
+    "status": "retain"
+   },
+   {
+    "id": "bo4",
+    "trigger": "Pool counted, or 2:00",
+    "action": "First extractor; three Drones when ready",
+    "prerequisites": [
+     "natural placed"
+    ],
+    "completion": "Extractor ready",
+    "recovery": "Next free geyser",
+    "status": "retain"
+   },
+   {
+    "id": "bo5",
+    "trigger": "Pool ready (~2:22)",
+    "action": "Roach Warren before Queens when minerals cover only one",
+    "prerequisites": [
+     "Pool ready"
+    ],
+    "completion": "Warren visible",
+    "recovery": "Request again at another offset; Queens resume when it is placed or at 4:00",
+    "status": "retain"
+   },
+   {
+    "id": "bo6",
+    "trigger": "Warren placed (~2:25)",
+    "action": "One Queen per base, one more from 3:20; two Zerglings as scouts. In a rush game the Warren comes first and the Queens save 50 energy for one Transfuse",
+    "prerequisites": [
+     "Pool ready"
+    ],
+    "completion": "Two Queens near 3:15-3:40",
+    "recovery": "Before 5:00 at most three Queens while army is needed",
+    "status": "retain"
+   },
+   {
+    "id": "bo7",
+    "trigger": "Warren ready and army below floor or need. Rush game: from 14 s before the Warren finishes larvae and minerals wait for Roaches",
+    "action": "Roaches. Rush floor: 14 supply at 3:40, 18 at 4:30, 22 at 5:30, 28 at 6:15, 32 at 7:10. Other games: 4 at 3:50, 11 at 5:30, 18 at 7:00",
+    "prerequisites": [
+     "Warren ready",
+     "25 gas each"
+    ],
+    "completion": "Army supply at the floor",
+    "recovery": "The floor is a goal: Drones and Roaches share minerals after 4:30",
+    "status": "retain"
+   },
+   {
+    "id": "bo8",
+    "trigger": "24 Drones after 2:45 (rush: 32 Drones)",
+    "action": "Third base",
+    "prerequisites": [
+     "Pool ready",
+     "no aggression hold"
+    ],
+    "completion": "Third Hatchery visible",
+    "recovery": "Retry with back-off after the threat clears",
+    "status": "retain"
+   },
+   {
+    "id": "bo9",
+    "trigger": "Rush: 4:00 and 21 Drones. Others: Lair or 30 Drones",
+    "action": "Second extractor; four at 34 Drones with Lair, five with Lurker Den at 40, six at 44, eight at 58, ten at 64 Drones on five bases",
+    "prerequisites": [
+     "free geyser"
+    ],
+    "completion": "Extractor ready",
+    "recovery": "Expand when geysers run out",
+    "status": "retain"
+   },
+   {
+    "id": "bo10",
+    "trigger": "26 Drones, from 3:30",
+    "action": "Lair (150/100)",
+    "prerequisites": [
+     "Roach Warren ready",
+     "six Roaches after early aggression"
+    ],
+    "completion": "Lair ready",
+    "recovery": "Requested again if the morphing town hall dies",
+    "status": "retain"
+   },
+   {
+    "id": "bo11",
+    "trigger": "28 Drones and Lair started",
+    "action": "Evolution Chamber; Glial Reconstitution at 26 Drones with Lair, +1 missile at 30, +1 carapace at 38",
+    "prerequisites": [
+     "Lair started"
+    ],
+    "completion": "Upgrade listed as completed",
+    "recovery": "Research is requested again while missing; lost producers are rebuilt",
+    "status": "retain"
+   },
+   {
+    "id": "bo12",
+    "trigger": "Lair ready and 32 Drones, enemy air or 6:00",
+    "action": "Hydralisk Den, then Lurker Den at 30 Drones, second Evolution Chamber at 40",
+    "prerequisites": [
+     "Lair ready"
+    ],
+    "completion": "Dens ready",
+    "recovery": "Rebuilt when the count is zero",
+    "status": "retain"
+   },
+   {
+    "id": "bo12b",
+    "trigger": "7:35 until the big wave is beaten or 10:30",
+    "action": "Army first: 85% of larva minerals to Roaches and Hydralisks, Overlords with 20 free supply, at most 58 Drones; above 350 minerals without use one more Queen; floor 42 supply at 8:00, 64 at 8:40, 80 at 9:20",
+    "prerequisites": [
+     "Roach Warren ready"
+    ],
+    "completion": "Home defence against a strong force ends, or 10:30",
+    "recovery": "Larvae without affordable army unit become Drones up to 58, or Zerglings from a bank of 400 minerals",
+    "status": "retain"
+   },
+   {
+    "id": "bo13",
+    "trigger": "46 Drones on three bases, and the big wave beaten or 10:30",
+    "action": "Fourth base; Infestation Pit at 55 Drones after the Lurker Den, then Hive",
+    "prerequisites": [
+     "no home threat"
+    ],
+    "completion": "Four resource bases, Hive",
+    "recovery": "If no wave comes, the hold ends at 10:30 by itself; Drone recovery first if Drones were lost",
+    "status": "retain"
+   }
+  ],
+  "economy_and_expansion": [
+   "Area retained from the parent without change: it won 16 of 16 games and no finding points here.",
+   "Retain Drone targets: 20 opening, 32 (44 with three towns) early, 50 (60 on three mining bases) mid, 70 late (75 on five mining bases), limited by mining slots.",
+   "Retain (parent F3): macro games spend less on army until 7:30 (floor 11 at 5:30, 18 at 7:00; parent 14 and about 32) because no macro game was attacked before 8:36; then army first with at most 58 Drones until the wave is beaten.",
+   "Retain (parent F5): in a rush game no Drone is made in the last 14 s of the first Warren.",
+   "Retain the gas rule (one Drone per extractor above the high mark, none above twice the mark, three below the low mark) and the extractor schedule.",
+   "Retain transfers, evacuation of raided mineral lines, replacement of builder Drones and Drone recovery below 75% of the target from 12:00.",
+   "Retain (parent F4): the fourth base waits from 5:00 until the wave is beaten or 10:30; three bases offer about 48 mineral and 18 gas places.",
+   "Retain expansion choice, macro Hatchery rule, late expansion and replacement of depleted bases (at most nine).",
+   "Retain (parent F1): injects stop while 12 larvae (8 for a Queen at the front) are idle; minerals, not larvae, limited the parent. Below three larvae every Queen may inject again.",
+   "Supply: 3-10 free in a rush game (10 while saving for Roaches), 4-16 otherwise, 20 before the big wave.",
+   "Retain (parent F9): from 13:00 twelve instead of ten extractors while at least 350 minerals wait and gas is below 150, with 66 Drones and six mining bases."
+  ],
+  "construction": [
+   "Area retained from the parent without change: it won 16 of 16 games and no finding points here.",
+   "Retain placement, one builder per task, reservation, back-off, confirmation by the new structure, rebuild at count zero, and cancelling below 25% health. A Lair or Hive morph counts as the same base.",
+   "Retain (parent F4): no Spore, second Evolution Chamber, Infestation Pit, Spire or fourth base while the big wave is due or a force is attacking before 11:30.",
+   "Counts retained: 1 Pool, 1 Warren, 1 Hydralisk Den, 1 Lurker Den, 2 Evolution Chambers, 1 Infestation Pit; a Spire only against four or more Brood Lords seen together (F7).",
+   "Spores still need a seen Mutalisk and are built when the wave is over; during it Hydralisks and Queens shoot air."
+  ],
+  "technology": [
+   "Area retained from the parent without change: it won 16 of 16 games and no finding points here.",
+   "Retain the path Warren, Lair, Glial and +1 missile, Hydralisk Den, Lurker Den, Infestation Pit, Hive, level 3, with the parent's Drone minimums.",
+   "Retain (parent F4): Overlord speed and the second missile and carapace levels are not started from 7:35 until the wave is beaten; they finish too late to help in it.",
+   "Opportunity cost: these delayed items and the fourth base free roughly 1000 minerals and gas, about ten Roaches, for one fight.",
+   "Information that changes the path is retained: four Brood Lords seen within 45 s add a Spire (F7; before: any Brood Lord or eight Mutalisks); heavy air moves the army to 75% Hydralisks.",
+   "Not planned: Burrow, Infestors, Vipers, Ultralisks, Banelings. No defeat was traced to their absence."
+  ],
+  "army_composition": [
+   "Area retained from the parent without change: it won 16 of 16 games and no finding points here.",
+   "Opening: two Zergling scouts, one Queen per base. Early: Roaches with up to 16% Ravagers.",
+   "Mid (retain): 45% Roach/Ravager, 55% Hydralisk/Lurker, Lurkers 30% with at least four. Late: 35/65. Swarm, air and Ultralisk tables retained.",
+   "Retain (parent F1): Queens count as fighters. Three to six stand with the army from 6:40 to 18:00 as anti-air, damage and healing.",
+   "Retain (parent F3): when gas is the only shortage before the wave, plain Roaches are made instead of waiting for Hydralisks; a surplus buys Queens first, then Zerglings.",
+   "Army supply floor outside rush games: 11 at 5:30, 18 at 7:00, 26 at 7:30, 42 at 8:00, 64 at 8:40, 80 at 9:20, 92 at 15:00. Rush: 14 at 3:40, 22 at 5:30, 32 at 7:10, 44 at 7:50, 62 at 8:40, 76 at 9:20. Supply is not strength: launch and retreat compare weighted health-adjusted units.",
+   "Detection retained: one Overseer at 16 army supply after the Lair, two at 80 supply.",
+   "Retain (parent F7): no Corruptors unless four Brood Lords are seen together. They cost 100 gas and 2 supply and cannot hit ground units; Hydralisks and Queens shoot the one to three Brood Lords the AI fields. This gas returns to Hydralisks and Lurkers."
+  ],
+  "scouting": [
+   "Retain: Overlords at the enemy natural (until 3:30, then a watch point 24 away), the natural front and expansion sites; a post where an Overlord is hit is blocked for 120 s.",
+   "Retain: one Zergling runs enemy natural, main edge, outer approach and centre, turns away from threats, and is replaced after a delay when lost.",
+   "Retain: before 3:42 count enemy Zerglings and Roaches. Sightings are facts; 'rush' is an inference from them.",
+   "Retain: enemy units keep last-seen time and a decaying strength estimate; structures stay remembered until the site is seen empty.",
+   "Lost scouts block no decision: floors are time based, launches have the supply-180 and 150 s rules, and targets fall back to unsearched expansion sites.",
+   "Retain (parent F6): an approaching force is matched to the own base it heads for; this only moves the gathering point and needs no knowledge of the enemy plan.",
+   "Retain (parent F5): a first sign of the rush build keeps the parent's classification; Zergling, Baneling and Roach sightings near our bases decide whether Drones fight.",
+   "Retain (parent F8): enemy units near an attacked outlying base stay known for 12 s in fog, 30 s while our army is away. They are last-seen facts; units missing where we have sight are dropped.",
+   "Unchanged; G1 uses only currently visible enemies, G4 only last-seen facts."
+  ],
+  "micro": [
+   "Retain: the army gathers in rows at the staging point in front of the front base, Lurkers 3 ahead.",
+   "Retain before 14:00 and at main and natural: defenders join in groups of at least 8 supply or after 12 s and fall back to the base core when clearly weaker (below 0.5 until 0.75 strength ratio).",
+   "Retain: focus fire by target priority (Banelings, Lurkers, casters first) counting damage already assigned; Hydralisks, Zerglings and Queens step away from Banelings.",
+   "Retain: attack the nearest known town hall; retreat when the local ratio stays below 0.7 for 1.5 s or drops below 0.45; regroup until 60% is near the staging point.",
+   "Retain (parent F10): the raid of six healthy Roaches against a town more than 35 away from the enemy army at 70 army supply leaves only 60 s or more into a running attack. Retain the second hunting group in the end game.",
+   "Retain: Queens fight together 4 in front of the front base and only within 15 of the points they protect.",
+   "Retain (parent F4): launch conditions as listed under phases.",
+   "Retain (parent F1): from 6:40 to 18:00 all but one keeper Queen stand 2.4 apart behind the gathering point within 60 of home; every Queen within 24 (or needed for 35% of the threat) joins a home fight.",
+   "Retain (parent F5): before 5:00 a Queen facing more than 1.6 times the friendly strength waits beside the nearest mineral line instead of walking in.",
+   "Retain (parent F6): the gathering point moves to the approached base when the force is at least 10 nearer to it than to the normal one.",
+   "Retain (parent F8): from 14:00 an outlying base is defended only by a group of at least 0.8 of the enemy weight; otherwise the army meets at a safe base nearer home and returns together at 1.0.",
+   "Retain (parent F7): a Corruptor without a flying target stays with the army center.",
+   "Change (G1): from 7:35 in the gather and defend modes, enemy mobile ground-attack units within 13 of an army unit of ours and within 30 of a town hall (34 while defending), plus enemies within 9 of them, are part of the home threat. Minimum weight 4 to start and 2.5 to continue, and 8% of our army strength. Enemy structures, workers, Queens and units at a known enemy base never count. The whole army then attacks the centre of that force; no unit returns to the staging point during the fight.",
+   "Change (G1): late defenders join a running field fight at once when units worth 0.5 of the enemy strength are engaged; otherwise they still form groups of 8 supply or wait 12 s.",
+   "Change (G2): posted Queens support a field fight up to 28 from their post (24 in all other cases), still only if our army there has 0.35 of the enemy strength."
+  ],
+  "abilities": [
+   "Inject (25 energy): own base; parent rule (F1): only when larvae are short and 50 energy (75 for posted Queens before the wave) remains for Transfuse.",
+   "Transfuse (50 energy): unit or Queen within 7; parent rule (F1): below 50% health, and between fights for Queens and Lurkers that miss at least 90; a lock prevents double casts.",
+   "Creep tumors: change (F2): the placement ghost is ignored, a Queen placing a tumor is left alone, limit two per base before 7:35 and six later; each tumor spreads once. Not during a threat.",
+   "Corrosive Bile: range 9, one cast per 7.5 s, targets as in the parent (retain).",
+   "Lurker burrow and unburrow rules (retain).",
+   "Not applicable: Infestor, Viper, Baneling and Roach-burrow abilities; these units or upgrades are not in the army.",
+   "Retain; Transfuse gains from G2 because Queens are near the fight. No new ability."
+  ],
+  "adaptation": [
+   "Four early Zerglings or an early Roach: rush rules (retain). No sign by 3:00: greedy rules, switchable to rush until 3:42.",
+   "Zerglings without Banelings at a base before 8:00: Drones join in the number that is missing (F5). Banelings, Roaches or Hydralisks seen there: Drones stay out.",
+   "Big wave due: F3 and F4. Wave beaten: fourth base, Pit, upgrades, Drones to 70, then max out.",
+   "Mutalisks: Hydralisks, one more Queen, Spores after the wave. One to three Brood Lords: Hydralisks and Queens; four or more together: Spire and at most eight Corruptors (F7). Ultralisks and swarms: composition tables (retain).",
+   "Against oscillation: wave_met is set once and never reset, holds end at a fixed time, share memory and retreat delays are retained.",
+   "An outlying base under an army we cannot match (F8): give it up, regroup, return together, replace the base later by the expansion rule.",
+   "Enemy army clearly larger than ours at full supply (seen or estimated): the supply-full launch still goes, as before. Known cost: these launches trade at about 0.68 value lost per value killed; see the deferred item in boundaries.",
+   "Change (G4): the big wave counts as beaten only if enemies last seen during the defence, within 45 of a base and outside our present sight, are worth less than half of the peak. A withdrawn wave keeps the pre-wave rules, which still end at 10:30."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "0:00",
+    "objective": "Two bases, Pool and Warren without supply block",
+    "priorities": [
+     "Drones",
+     "natural",
+     "Pool",
+     "extractor"
+    ],
+    "economy": "20 Drones",
+    "attack": "none",
+    "defense": "Drones respond to units at the mineral line",
+    "transition": "Pool ready",
+    "fallback": "If Zerglings come first the Pool is placed at once"
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready",
+    "objective": "Hold the natural and keep adding Drones",
+    "priorities": [
+     "Warren",
+     "Queens",
+     "army floor",
+     "Drones",
+     "third base"
+    ],
+    "economy": "32-44 Drones",
+    "attack": "none before 11:30",
+    "defense": "Roaches and Queens at the front base; Drones join against Zerglings without Banelings until 8:00",
+    "transition": "Lair ready or 6:00",
+    "fallback": "If the natural falls, defend the main, then rebuild the natural after the threat clears"
+   },
+   {
+    "phase": "mid_game",
+    "entry": "Lair ready or 6:00",
+    "objective": "Three full bases, dens, first upgrades, and the army peak at the big wave",
+    "priorities": [
+     "Drones until 7:30",
+     "army first until the wave is beaten",
+     "+1, Glial, Lurkers",
+     "fourth base after the wave"
+    ],
+    "economy": "50-58 Drones, six extractors",
+    "attack": "none before 11:30 except supply 180 after the wave, or a counterattack at 84 supply; no raid leaves the gathering army (F10)",
+    "defense": "army, Lurkers and Queens gather at the base the enemy approaches; the whole force met in front of a base counts as the threat (G1), Queens support it (G2)",
+    "transition": "Hive, 60 Drones on three mining bases, or 12:00",
+    "fallback": "If no wave comes by 10:30 the holds end and expansion, upgrades and the 180-supply attack resume; a forced attack follows from 13:00"
+   },
+   {
+    "phase": "late_game",
+    "entry": "Hive, 60 Drones on three bases, or 12:00",
+    "objective": "Max out, win fights with upgrades and Lurkers, remove bases one by one",
+    "priorities": [
+     "attack again after each regroup",
+     "bases four to nine",
+     "level 3 upgrades",
+     "raids"
+    ],
+    "economy": "70-75 Drones",
+    "attack": "84 supply from 11:30 with 1.2x known enemy strength; or supply 180 with 72 hatched army supply (50 after 25 s); or 150 s after the last attack with 70 supply; raids from 60 s into a running attack (F10)",
+    "defense": "recall only for a threat above 35% of army strength that beats the home defenders; from 14:00 an outlying base is defended by a matching group or after a regroup (F8); the whole force met in front of a base counts as the threat (G1), Queens support it (G2)",
+    "transition": "25:00, no known enemy structure after a search, or no mining base after 15:00",
+    "fallback": "Regroup at the staging point, recover Drones, replace units, launch again"
+   },
+   {
+    "phase": "end_game",
+    "entry": "25:00, no remembered enemy structure after 12:00, or mined out after 15:00",
+    "objective": "Destroy every structure before 40:00",
+    "priorities": [
+     "known town halls",
+     "other structures",
+     "unsearched expansion sites",
+     "second hunting group",
+     "replacement bases"
+    ],
+    "economy": "replace depleted bases, spend the bank on army",
+    "attack": "nearest known structure first; half the army searches a second site when none is known",
+    "defense": "Queens, static defence from the bank, reinforcements in groups (F8)",
+    "transition": "game end",
+    "fallback": "The list of searched sites resets and the search repeats"
+   }
+  ],
+  "robustness": [
+   "Failed placement or lost builder: back-off, new offset, new builder.",
+   "Destroyed tech is requested again at count zero; a lost base is replaced by the expansion rule.",
+   "Supply loss: Overlords by the margin rule. Worker loss: shared larvae, then recovery share 0.4 from 12:00.",
+   "Exhausted resources: base replacement and a Zergling mineral sink.",
+   "Holds cannot lock the game: pre-wave rules end at 10:30, forced attack from 13:00 at 70 supply without any scouting information.",
+   "Stalled game: 150 s re-attack clock and expansion-site search.",
+   "Composition counter: no permanent order for a counter unit; Corruptor and heavy-air rules follow sightings of the last 45 s (F7).",
+   "Regrouping cannot lock the game: it ends when the group matches the enemy, at 188 supply with 0.7, when main or natural is attacked, or when the threat is gone; each is checked every tick (F8).",
+   "Change (G3): a defence against a field contact with no enemy at a base ends after 90 s and such contacts are ignored for 30 s, so an idle or unreachable enemy cannot block launches. A gap of 5 s resets the clock."
+  ],
+  "capability_gaps": [
+   "No walking-distance query: straight-line distance and the supplied expansion list are used.",
+   "No view through fog and no enemy intentions: the rush branch is inferred from seen units; without a sighting the time-based floor applies.",
+   "Intent SUCCESS is not engine acceptance: completion is judged from later observations, with retries.",
+   "The opponent's build is chosen by the game and cannot be read before the match.",
+   "The time of the AI's wave is not observable in advance: 7:35-10:30 is taken from 16 recorded games. Fallback: the floor is time based and the holds expire.",
+   "Walking paths are not observable: the regroup base is chosen by straight-line distance. Fallback: it must be nearer to our start than the threat and is replaced when threatened.",
+   "Terrain height and cliffs are not in the observation, so a contact can be an enemy that is hard to reach. Fallback: G3."
+  ]
+ },
+ "feedback_response": [],
+ "measurable_predictions": [
+  "In gather/defend from 7:35 the counted threat is below half of the enemies in contact in under 10% of such ticks in most games (parent: 6-80%; candidate on the replays: 0-10% in 13 games, 18-44% in 00, 01 and 03).",
+  "The first big wave fight (8:10-10:50) has no switch to gather while a force of weight 10 is in contact near home.",
+  "At least one Queen is within 13 of the enemy centre in most wave fights.",
+  "wave_met is set before 10:55 in every game with a wave fight (parent: up to 17:48).",
+  "First launch stays between 10:25 and 14:15.",
+  "Tick time p95 stays below 10 ms and the final state below 45 KB."
+ ],
+ "regression_risks": [
+  "The army leaves the staging point earlier to meet a force in contact; a larger second group behind it would meet an army in motion. Watch fights at 8:00-10:30 that cost more than 0.6 per value killed.",
+  "More time in defend mode delays launches in the late game. Watch gaps of more than 150 s between attacks after 12:00.",
+  "Queens walk off creep and die. Watch Queen losses before 12:00.",
+  "A wave that withdraws keeps the fourth base on hold until 10:30."
+ ],
+ "boundaries": [
+  "The idea is wrong if wave fights in new games cost as much per value killed as before although the threat is counted correctly.",
+  "Deferred: 31,900 value lost in retreat mode and 343,000 in attack mode over 16 games. The attacks win every game and no safe improvement was identified.",
+  "Deferred: 6,000-16,000 unspent minerals at the end of won games; supply is full then."
+ ],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Enemy force in front of a base is undercounted, so the army splits",
+   "evidence": [
+    "Replay of the parent policy on its 16 traces: while our army was in contact with a force of weight 10 or more in gather or defend mode it lost about 60,300 value; 38,200 of it while the policy counted less than half of that force.",
+    "This happened in 15 of 16 games, in the first big wave fight of most. 10-90% of those enemies stood 18-28 from the nearest town hall; the parent counts 20.",
+    "Game 07, 8:32-9:12, the worst home fight (2650 lost, 1525 killed): counted threat 0-3 with 10 Roaches, 6 Hydralisks and 2-3 Ravagers 5-8 from our Roaches; mode defend -> gather at 8:42; three Roaches walked back to (40,82) while eleven fought at (47,100)."
+   ],
+   "expected_win_impact": "low: the parent already wins all recorded games; it matters in games closer than 07",
+   "confidence": "high: the cause is visible tick by tick; the size of the benefit is uncertain",
+   "reason": "Only systematic decision error found in the home fights"
+  },
+  {
+   "id": "P2",
+   "problem": "Beaten wave recognised minutes late or a withdrawn wave taken as beaten",
+   "evidence": [
+    "The parent noticed the beaten wave late: game 01 17:48 (fight at 8:13), 07 12:07 (9:54 with G1), 08 12:39 (9:20 with G1).",
+    "With G1 alone, game 02 marked the wave as beaten at 9:55 after it had withdrawn unharmed, and launched 2 s before the real attack."
+   ],
+   "expected_win_impact": "low: one to three minutes of delayed expansion in three games",
+   "confidence": "medium: replayed, not played",
+   "reason": "Depends on P1"
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "It explains most avoidable losses at home, including the closest game.",
+ "success_criteria": [
+  {
+   "metric": "ready_drones_at_600",
+   "direction": "increase",
+   "min_delta": 0.5
+  }
+ ],
+ "milestones": {
+  "2:30": "Warren placed",
+  "3:50": "rush: Roaches from all saved larvae, two Queens with up to 50 energy",
+  "5:00": "about 30 Drones in macro games, 20-26 in rush games",
+  "8:00": "army value 2600-4000, three bases",
+  "10:00": "45-59 Drones, army value 4300-8000 (07: 3125)",
+  "10:50-14:20": "twelve units in the enemy half",
+  "11:30-17:00": "190 supply",
+  "20:00": "at least 14 Hydralisks and Lurkers, no Corruptors, no Spire"
+ }
+}

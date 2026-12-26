@@ -1,0 +1,493 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "scratch1-run1-gen6",
+ "parent_id": "scratch1-run1-gen5",
+ "evidence": [
+  "evidence/DIGEST.md + result.json: parent scratch1-run1-gen5 won 20/24 (all 18 Medium..CheatVision games, 8:01-13:51, plus 22 CheatMoney 9:43 and 23 CheatInsane 14:45) and lost 06 CheatMoney (30:21), 07 CheatInsane (13:02), 14 CheatMoney (12:31), 15 CheatInsane (12:40). Every remaining loss is against a cheating AI.",
+  "Offline scan of the parent traces (POWER table of the parent): the largest enemy army power visible at once reached >= 34 at 365 s (07), 341 s (15), 365 s (14) and 514 s (06), i.e. in all four losses, and only in two wins (13 CheatVision at 500 s, 23 CheatInsane at 619 s, both after the game was already decided in our favour). The 18 other wins never showed >= 34 (max 31 in 18 Hard).",
+  "07 trace 341-571 s: first push (20 units, power 32) met 26 enemy units (power 46) at 365 s and retreated; re-attacks at 420 s and 493 s met 14 and 31 enemy units and lost 4 + 6 units for 175 + 400 value (replay fights 2-3); the army then idled at the third and at 571 s the AI wave (36 units, power 62, Infestors and Lurkers) met our 29 units (power 59) + 4 Queens in front of the third (107,71): 29 -> 7 units in 20 s (590 s). Replay fight 4: 10475 lost vs 5825.",
+  "15 trace 340-640 s: identical pattern (retreats at 375/455/540 s, defense at 567 s with 19 units power 42 vs 25 enemy units power 52 including 3-4 Infestors; 19 -> 7 units by 585 s). Replay fight 3: 8450 vs 4550.",
+  "14 trace 338-560 s: first push stayed in attack mode 155 s while reinforcements trickled in (army 20 -> 10 units by 396 s), gas bank 3-150; at 544-552 s the AI wave (24 units, power 48) met 23 units (power 35) at our natural and the army died in 8 s.",
+  "replay_report timeline 07/15 9:30: we had 76-78 workers vs the AI's 72 but army value 3200-4575 vs 6600-8200; ARMY_FLOOR (70 supply at 10:00, economy-capped at 4 + 0.8 x drones) lets larvae go to drones up to 72. The AI reached 190 supply at 9:31 (07) / 10:00 (15) and banked 6-7k minerals by the end, so it is supply-capped, not income-limited.",
+  "Drone losses when bases fall: 07 18 + 20 + 38 drones, 15 20 + 16 + 38, 14 22 + 40 (digest fights). The parent has no drone retreat; drones keep mining under the enemy army.",
+  "Enemy compositions in the losses at 10:00 (digest army tables): Roach/Hydralisk with 3-8 Infestors and Lurkers (07, 15), Ultralisks later (06); our composition kept 12 % Zerglings plus mineral-dump Zerglings (gas_blocked_fallback), which Fungal Growth and Banelings kill for free.",
+  "Parent behaviour that works and is retained: opening, Roach/Ravager timing at ~5:40 (first_twelve_army_in_enemy_half_seconds 356-439 s), macro and upgrades end all 18 non-cheat games by 8:01-13:51; parent diagnostics: rejected_intents 0-14, policy_tick_ms_p95 0.8-1.7, final state 2.5-7.7 KB.",
+  "previous_attempts.json: gen2 (home-hold posture without economy change) died earlier in 15; gen3/4 changed only late defense and tied 23-24 pairs; gen5 (earlier push) converted 22/23. Holding alone is not enough: the posture must also convert drones to army and fight on our creep with static defense, and must keep attacking.",
+  "API.md / python_sc2_reference.json: intents train/build(near placement via find_placement)/research/cast/move/attack/gather only; no enemy supply, kill credit, creep grid, ability cooldown or buff semantics are observable; units expose buff_ids but no documented Fungal id is used."
+ ],
+ "hypothesis": "Against Medium..CheatVision the parent's two-base Roach/Ravager timing and macro already win; against cheating AIs the game is decided by the AI's max-out wave at 9:00-9:30, which our over-droned (70+ drones), partly bled (re-attacks into a larger army) and open-ground army loses 2:1. A sticky strong-opponent posture triggered by seeing >= 34 enemy army power at once (all four losses, no non-cheat game before it is decided) should convert drones beyond 62 into army, add three forward Spines and three Queens on creep, stop attacks that lack a 1.3x edge over the remembered enemy army, retreat attacks that bleed, defend behind the threatened Hatchery instead of in the open or the main, evacuate drones from overrun bases, and counter-attack immediately after a held wave. That should win the decisive defense in at least two of the four lost seeds while leaving every game without the trigger byte-for-byte identical to the parent's decisions.",
+ "strategy": {
+  "win_condition": "Kill the opponent with the retained 5:40 Roach/Ravager timing and its reinforced follow-up (all non-cheat opponents); against an opponent that shows a larger army (strong posture), survive its max-out wave on our creep with Spines, Queens and an army-first economy, then counter-attack while it rebuilds and finish with maxed Roach/Ravager/Hydralisk attacks and base hunting.",
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "game start (8 drones, 12 supply cap)",
+    "action": "train Drones from every larva while supply_left >= 2 (opening drone cap 20); retained parent",
+    "prerequisites": [],
+    "completion": "13 supply",
+    "recovery": "larvae idle only when minerals < 50; no change needed"
+   },
+   {
+    "id": "B2",
+    "trigger": "supply_left + 8 x pending < 2 below 13 supply (diagnostic ~0:18-0:28)",
+    "action": "Overlord from larva (needs_overlord/train_overlord, retained)",
+    "prerequisites": [
+     "larva",
+     "100 minerals reserved"
+    ],
+    "completion": "Overlord egg observed (pending order 1344)",
+    "recovery": "RUNNING reserves 100 minerals until affordable"
+   },
+   {
+    "id": "B3",
+    "trigger": "16 supply or 95 s, no early pressure without a Pool",
+    "action": "natural Hatchery at map.expansions[1] with exact placement; drone pre-moves when 190 minerals banked (diagnostic 1:16-1:18)",
+    "prerequisites": [
+     "drone",
+     "300 minerals"
+    ],
+    "completion": "townhall count rises",
+    "recovery": "failed placement retried; 3 failures block the site 60 s and switch to near placement; stale pre-move released (C1 retained)"
+   },
+   {
+    "id": "B4",
+    "trigger": "natural placed and 16 supply",
+    "action": "first Extractor on the geyser nearest the main (diagnostic 1:23-1:25); 2 workers until 18 drones, then 3",
+    "prerequisites": [
+     "visible geyser"
+    ],
+    "completion": "extractor count rises",
+    "recovery": "request times out after 1.6 s without the build order and is retried"
+   },
+   {
+    "id": "B5",
+    "trigger": "17 supply with 2 halls, or 110 s, or early pressure",
+    "action": "Spawning Pool beside the main mineral line (diagnostic 1:53-1:55)",
+    "prerequisites": [
+     "200 minerals"
+    ],
+    "completion": "Pool structure observed",
+    "recovery": "retry with shifted point after 2 failures"
+   },
+   {
+    "id": "B6",
+    "trigger": "Pool ready (~2:42)",
+    "action": "one Queen per ready hall (+1 creep Queen from 2:30), one Zergling pair for scouting, Roach Warren immediately (C4 retained, diagnostic 2:42-2:45)",
+    "prerequisites": [
+     "Pool ready",
+     "150 minerals per Queen",
+     "150 for Warren"
+    ],
+    "completion": "Queen orders 1632 and Warren observed",
+    "recovery": "Queens reserve only while below one per hall"
+   },
+   {
+    "id": "B7",
+    "trigger": "Warren started; 28 and 36 drones",
+    "action": "Extractors 2 and 3",
+    "prerequisites": [
+     "Warren"
+    ],
+    "completion": "3 extractors",
+    "recovery": "free_geysers skips enemy/taken geysers"
+   },
+   {
+    "id": "B8",
+    "trigger": "Warren ready (~3:35)",
+    "action": "Roaches by TIMING_FLOOR (army supply 8 at 4:00, 24 at 5:00, 34 at 5:30), drone cap 38 from 200 s, Ravagers 1 per 3-4 Roaches once 200 gas is banked",
+    "prerequisites": [
+     "Warren ready",
+     "25 gas per Roach"
+    ],
+    "completion": "32 army supply",
+    "recovery": "gas-blocked larvae fall back to drones below the cap, then Zerglings (none after Banelings/Infestors)"
+   },
+   {
+    "id": "B9",
+    "trigger": "army supply >= 32 (diagnostic 5:37-5:45; 7:00 deadline)",
+    "action": "launch the Roach/Ravager push at the enemy natural/known structures; reinforce in cohorts",
+    "prerequisites": [
+     "32 army supply",
+     "power >= 1.2 x remembered enemy power"
+    ],
+    "completion": "attack mode; ends on retreat, defense or victory",
+    "recovery": "local losing (mine < 0.7 x enemy) retreats; under the strong posture also the attrition rule (S4)"
+   },
+   {
+    "id": "B10",
+    "trigger": "push launched or 7:00",
+    "action": "third Hatchery, Lair, first Evolution Chamber (C5 retained), Hydralisk Den after Lair, +1 missile then +1 carapace, Glial",
+    "prerequisites": [
+     "push launched"
+    ],
+    "completion": "Lair 6:49-6:54, Den 6:57-7:13 (diagnostic)",
+    "recovery": "high threat suspends non-defensive construction and research"
+   },
+   {
+    "id": "B11",
+    "trigger": "strong posture flag (S1; diagnostic 5:40-8:40 in the cheat games)",
+    "action": "S2-S6: drone cap 62, army floor 1.2 x enemy estimate, 3 forward Spines + forward Spore against Lurkers, +3 Queens at the forward base, estimate-gated attacks with counter and fallbacks",
+    "prerequisites": [
+     "visible enemy army power >= 34 before 15:00"
+    ],
+    "completion": "flag set (sticky)",
+    "recovery": "spine placement failing 3 times pauses forward defense 60 s; the posture never blocks the maxed or fallback attacks"
+   }
+  ],
+  "economy_and_expansion": [
+   "Retained (parent): drone_target = 16 per active base + 3 per live extractor + 2, opening cap 20, early-game cap 44, timing cap 38 from 200 s until the first push ends, global cap 72.",
+   "Changed (S2, strong posture only): drone target capped at 62 before 15:00 and 70 afterwards (three saturated bases plus 5-6 gases; later replacement bases). Evidence: 07/15 had 76-78 drones and half the AI's army value at 9:30.",
+   "Changed (S2): under the posture the army floor is at least 1.2 x enemy_estimate and its economy bound is 4 + 1.6 x drones (parent 0.8), so larvae go to army first while the estimated enemy army is larger; drones refill up to the cap only when the floor is met.",
+   "Retained: bases wanted 3 at 30 drones/4:30 (after the push or 5:30), 4 at 52 drones/9:00, 5 at 13:00, 6 at 18:00 with 800 minerals; expansion site = nearest safe free location biased away from the enemy start; mined-out halls confirmed after 8 s without patches; macro Hatchery only when larva-starved with 700 minerals (larva source, not a resource base).",
+   "Retained gas: 3 extractors to the timing, 4 with Lair at 44 drones, 5 at 54, 6 at 60, 8 at 66 with 4 bases, 2 per active base from 11:00; gas_saving moves surplus gas workers to minerals at 900 gas / < 300 minerals.",
+   "Changed (S6): a base with >= 6 enemy army power within 12 of its hall during a high threat, while the army is not engaging there with at least half that power, is evacuated for 20 s: its mineral drones mineral-walk to a patch of the safe base farthest away; no saturation transfer may target it while evacuated; drones return through normal balancing afterwards.",
+   "Queens (retained + S3): one inject Queen per hall (max 4) + 1 creep Queen; under the posture +3 defensive Queens (cap 10). Queens are the mineral sink against a gas-starved economy.",
+   "Supply (retained C2): larva-aware Overlord buffer; Overlords continue under the posture because army production is supply-heavy."
+  ],
+  "construction": [
+   "Retained: Hatchery/Extractor/Pool/Warren/Evolution Chamber/Den/Infestation Pit/Spire wishlist in priority order; the first unaffordable item reserves its cost; outstanding requests reserve their cost and their drone; confirmation by a rising structure count, failure when the drone lost its build order (1.6 s) or after 45 s.",
+   "Retained: natural Spine against early pressure (before 7:00); Spores per hall when air is seen; Spire only against Brood Lords.",
+   "Changed (S3): under the posture build up to 3 Spine Crawlers around the forward base (front_hall = ready hall nearest the enemy start) at 6 toward the enemy start with lateral slots 0/+3.5/-3.5, one request at a time (keys F:0..2), at most 7 Spines in total; they are listed right after expansions so they precede new tech while unaffordable.",
+   "Changed (S3): with the Lurker flag a detecting Spore Crawler at 3 toward the enemy from the forward hall (key G:front).",
+   "Changed (S3): three failed forward Spine/Spore requests pause forward defense for 60 s (front_block) so an unplaceable point (no creep, blocked) cannot reserve minerals and block the wishlist indefinitely.",
+   "Rebuild: lost forward Spines are re-requested automatically because the count is recomputed every tick; a Lair/Hive morph keeps the same tag and remains a townhall, so it is never mistaken for a lost base."
+  ],
+  "technology": [
+   "Retained: Lair after the push (or 40 drones / 5:30), Glial Reconstitution, +1 missile, +1 carapace, Grooved Spines + Muscular Augments, Metabolic Boost after Glial from 6:00, +2/+2 at Lair, Infestation Pit at 11:00 with 55 drones, Hive, +3/+3, Overlord speed from 8:00.",
+   "Retained: technology and construction pause during high threats; research reserves its cost once half the gas is banked.",
+   "No tech change: the losses were decided by army size and fight location, not by missing tech (07/15 upgrades 7 vs AI 8-9 at 10:00). Spire/Corruptors stay reserved for Brood Lords; Infestor/Viper tech is not added because casters need targeting the observation cannot verify (no cooldown/ability availability)."
+  ],
+  "army_composition": [
+   "Retained before the Den: Roach 90 % / Zergling 10 % of army supply; Ravagers morphed 1 per 4 Roach-line units (1 per 3 with >= 200 gas, max 12; +2 against Lurkers).",
+   "Retained after the Den: Roach 50 % / Hydralisk 38 % / Zergling 12 %; air flag: Hydralisk 62 %, Roach 30 %, Zergling 8 %; Brood Lords with Spire: Corruptor 25 %.",
+   "Changed (S7): Infestors (>= 2 seen) are treated like Banelings: Zergling share moves to Roach and gas-blocked larvae make Zerglings only with >= 400 minerals.",
+   "Strong posture (S2/S3): same shares, but more total army (floor 1.2 x estimate, drone cap 62) and 6-8 Queens + 3 Spines as the defensive frontline/anti-air/heal layer.",
+   "Detection: 1 Overseer from Lair, 2 from 8:00, +1 against Lurkers (retained) plus the forward Spore against Lurkers (S3).",
+   "Deliberate omissions: Banelings, Infestors, Lurkers, Mutalisks and Ultralisks are not built; the cheat AI wins caster/air trades and our gas income is the limiting resource; Roach/Ravager/Hydralisk/Queen covers ground, air and siege needs with the available micro."
+  ],
+  "scouting": [
+   "Retained: Overlord posts outside the enemy natural, our natural, expansions 3-7 and the centre approach; endangered Overlords retreat home and block the post 180 s; end game posts on every remaining expansion.",
+   "Retained: Zergling scout route enemy natural -> main -> three nearest expansions -> centre at Pool time and every 120 s.",
+   "Retained memory: enemy structures until seen cleared; enemy units for 45 s; per-type peaks; adaptation flags (early_pressure, roach_pressure, banelings, air, lurkers, broodlords, main_cleared).",
+   "Changed (S1): state.enemy_est keeps the largest enemy army power observed (visible at once or remembered over 45 s) with a linear decay to 40 % over 360 s when not re-observed; enemy_estimate = max(decayed peak, remembered power). This is an inferred lower bound, not hidden information; the true AI supply is unknown.",
+   "Changed (S1): the sticky strong_enemy flag is set when the enemy army visible at once has power >= 34 before 15:00; flags record the first-seen time; infestors flag (>= 2 Infestors) added (S7).",
+   "Lost scouts: the Zergling scout is replaced 120 s later; Overlord posts are re-assigned from free Overlords."
+  ],
+  "micro": [
+   "Retained: focus fire in engagement_micro (in-range first, priority table, low health, overkill limit 1.3 x HP + volley); Ravager Corrosive Bile on Spines/Spores/Lurkers/casters/clumps; Transfusion; Overseers follow the anchor.",
+   "Retained: attack with leading-cluster anchor, regroup at > 40 % spread, reinforcement cohorts (8 supply or 20 s); local retreat when local power < 0.7 x local enemy (>= 6) or depleted; retreat to the rally then gather.",
+   "Changed (S4, posture): attacks start only with army power >= 1.3 x enemy_estimate and >= 36 army supply, or when maxed (>= 180 supply), or after 180 s without an attack once power >= the estimate (anti-turtle fallback); every start waits 20 s after a retreat (no flip-flop even when maxed).",
+   "Changed (S4, posture): an attack retreats when field power falls below 55 % of its peak during the attack and the estimate is at least our power (stops the 14-style trickle).",
+   "Changed (S4, posture): when a defense ends (no threat for 4 s) after a wave with peak power >= 15 and our power is >= max(25, 0.8 x that peak), the army counter-attacks immediately.",
+   "Changed (S5): defense holds 4 behind the threatened townhall (its Spines/Queens/creep in front) instead of at the main ramp; under the posture engagement starts at 1.0 x threat power including nearby Queens and Spines (parent 0.75), and immediately when the enemy is within 10 of a structure; once engaged it holds down to 0.45 x (C9 retained).",
+   "Changed (S5, posture): the gather rally is 3 toward the enemy from the forward Hatchery (between Hatchery and Spines) instead of 8 toward the map centre.",
+   "Scouts/Overlords/Overseers remain separate from the field army; Queens are not part of attack waves."
+  ],
+  "abilities": [
+   {
+    "ability": "Inject Larva (251)",
+    "caster": "inject Queen assigned to a ready hall",
+    "rule": "energy >= 25, hall ready, not already injecting; walk back when > 7 away and idle",
+    "change": "retained"
+   },
+   {
+    "ability": "Transfusion (1664)",
+    "caster": "Queen with >= 50 energy",
+    "rule": "own unit with >= 90 max HP below 45 % within 8 and enemies within 14; 1.5 s per-Queen lockout",
+    "change": "retained; more Queens under the posture means more transfusions in the defense"
+   },
+   {
+    "ability": "Queen creep tumor (1694) / tumor spread (1733)",
+    "caster": "non-inject Queen / burrowed tumor",
+    "rule": "no threat; toward the enemy start; failed spots blocked 40 s; each tumor spreads twice",
+    "change": "posture: idle non-inject Queens return to the forward base so creep and Queens concentrate there"
+   },
+   {
+    "ability": "Corrosive Bile (2338)",
+    "caster": "Ravager",
+    "rule": "7.5 s per-Ravager timer; Spines/Spores/Lurkers 10, casters/Lurkers/Brood Lords 7, structures 5, clumps of >= 3; no duplicate spot",
+    "change": "retained"
+   },
+   {
+    "ability": "Ravager (2330) / Overseer (1448) / Lair (1216) / Hive (1218) morphs",
+    "caster": "Roach / Overlord / Hatchery / Lair",
+    "rule": "as parent; confirmed by cocoons/orders; a morph keeps the townhall tag",
+    "change": "retained"
+   },
+   {
+    "ability": "Fungal Growth avoidance",
+    "caster": "n/a",
+    "rule": "not implemented: no documented buff/effect observation for Fungal or ability cooldowns; mitigated by Zergling suppression (S7) and Bile priority on Infestors",
+    "change": "capability gap"
+   }
+  ],
+  "adaptation": [
+   "Early pressure (>= 6 Zerglings before 4:30) or Roach pressure (>= 5 Roaches before 5:30): retained floors 10/24, natural Spine, Pool before the natural.",
+   "Banelings or Infestors: no Zerglings in the composition (S7).",
+   "Air (Spire/Greater Spire or >= 2 Mutalisks): Hydralisk 62 %, Spores per hall, +2 Queens (retained).",
+   "Lurkers: +1 Overseer, +2 Ravagers, forward Spore under the posture (S3).",
+   "Brood Lords: Spire + Corruptors (retained).",
+   "Strong opponent (visible army power >= 34): posture S2-S6; it never switches back (sticky) because the cheat AI's economy lead persists; the estimate decay and fallback attacks keep the army from staying home indefinitely.",
+   "Incomplete scouting: without sightings the estimate decays toward 40 % of the last peak and remembered_power is 0, so attack gates relax; the maxed and 180 s fallback attacks still fire."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "game start",
+    "objective": "hatch-gas-pool economy to 20 drones",
+    "priorities": [
+     "drones",
+     "Overlord at 13",
+     "natural Hatchery at 16",
+     "Extractor",
+     "Pool at 17"
+    ],
+    "transition": "Pool ready or 2:30 -> early_game",
+    "fallback": "early Zergling pressure: Pool before natural, Zerglings, Spine (retained)"
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready",
+    "objective": "Queens, Roach Warren, 38 drones and a 32-supply Roach/Ravager army",
+    "priorities": [
+     "Queens per hall",
+     "Roach Warren at Pool completion",
+     "TIMING_FLOOR Roaches",
+     "Extractors 2-3",
+     "Ravagers from banked gas"
+    ],
+    "transition": "5:30 or Lair with 3 halls -> mid_game; push launch at 32 army supply",
+    "fallback": "army floor raises and home defense against early waves (retained); 7:00 deadline releases the third/Lair/Evo"
+   },
+   {
+    "phase": "mid_game",
+    "entry": "5:30 or Lair + 3 halls",
+    "objective": "end the game with the push and its reinforcements; otherwise third/fourth base, Lair tech, upgrades; under the posture survive the AI's max-out wave on our creep and counter",
+    "priorities": [
+     "push reinforcement",
+     "third base",
+     "Lair/Den/upgrades",
+     "posture: army floor 1.2 x estimate, 62-drone cap, 3 forward Spines, +3 Queens",
+     "posture: attack only with 1.3x edge, maxed, after a held wave, or after 180 s quiet"
+    ],
+    "transition": "12:00 or 170 supply -> late_game",
+    "fallback": "attrition retreat; defense behind the threatened base; drone evacuation; counter after a held wave"
+   },
+   {
+    "phase": "late_game",
+    "entry": "12:00 or 170 supply",
+    "objective": "maxed Roach/Ravager/Hydralisk with +2/+3 and Hive; trade on our terms and attack when maxed",
+    "priorities": [
+     "replace depleted gas",
+     "Hive +3/+3",
+     "spend banked minerals (Roach/Queens/Zergling fallback)",
+     "maxed attacks"
+    ],
+    "transition": "22:00, enemy main cleared with no known structures, or 15:00 with <= 2 active bases -> end_game",
+    "fallback": "drone cap 70 under the posture after 15:00; macro Hatchery when larva-starved"
+   },
+   {
+    "phase": "end_game",
+    "entry": "as above",
+    "objective": "find and destroy remaining structures; replace mined-out bases",
+    "priorities": [
+     "Overlord posts on every expansion",
+     "army splits over two stale bases with >= 16 units",
+     "expansions to fresh sites"
+    ],
+    "transition": "game end",
+    "fallback": "attack gate drops to 60 supply after 15:00 (retained); posture fallback attacks every 180 s"
+   }
+  ],
+  "capability_gaps": [
+   {
+    "gap": "No enemy supply, bank or kill-credit observation",
+    "fallback": "enemy_estimate = decayed peak of visible/remembered POWER (lower bound); attack gates use it with explicit maxed and 180 s fallbacks"
+   },
+   {
+    "gap": "No creep/placement query for Spines",
+    "fallback": "near placement (adapter find_placement within 20) around the forward hall; 3 failures pause forward defense 60 s"
+   },
+   {
+    "gap": "No ability cooldown/availability or Fungal/effect observation",
+    "fallback": "per-unit timers for Bile/Transfusion (retained); Zergling suppression against Infestors instead of dodging"
+   },
+   {
+    "gap": "Adapter results are not fed back",
+    "fallback": "requests confirmed only by observed structures/orders; failures time out and retry"
+   }
+  ]
+ },
+ "changes": [
+  {
+   "id": "S1",
+   "title": "Strong-opponent detection and enemy army estimate",
+   "area": "scouting/adaptation",
+   "requirements": "observe calls update_enemy_estimate after remember_enemies: idx.enemy_visible_power = POWER sum of visible enemy army; state.enemy_est = {peak, time} updated when max(visible, remembered_power 45 s) >= decayed_peak; decayed_peak = peak x max(0.4, 1 - age/360); enemy_estimate(state, now) = max(decayed_peak, remembered_power). update_flags sets sticky flags.strong_enemy = now when visible power >= 34 (STRONG_POWER) and now <= 900; idx.strong mirrors it for rally_point. The record is a fixed two-field dict (no growth).",
+   "evidence": "visible power >= 34 in 07/15/14/06 (341-514 s); max 31 in non-trigger games"
+  },
+  {
+   "id": "S2",
+   "title": "Army-first economy under the posture",
+   "area": "economy_and_expansion/army_composition",
+   "requirements": "drone_target: when strong, min(capacity, 62 before 900 s else 70). army_floor: when strong, floor = max(floor, 1.2 x enemy_estimate) and bound 4 + 1.6 x drones (else parent 4 + 0.8 x drones). Non-strong behaviour unchanged.",
+   "evidence": "07/15 9:30: 76-78 drones, army value 3200-4575 vs 6600-8200"
+  },
+  {
+   "id": "S3",
+   "title": "Forward Spines, Lurker Spore and extra Queens",
+   "area": "construction/abilities",
+   "requirements": "structure_wishlist (after expansions): when strong, Pool ready, >= 2 ready halls and now >= state.front_block: 'front_spine' while front_spine_count (Spines within 12 of front_hall + F: requests) < 3 and total Spines < 7; 'front_spore' with the lurkers flag when no Spore within 10 and no G:front request. execute_front_defense: one F: request at a time, slot = count % 3, point = toward(front, enemy_start, 6) shifted laterally 0/+3.5/-3.5 (Spore: 3, no shift), near placement, shifted toward the hall after 2 failures. resolve_build_requests: 3 failures of an F:/G:front key set state.front_block = now + 60. queen_target: +3 when strong, cap 10. queen_creep: when strong with >= 2 ready halls, non-inject Queens idle at front_hall.",
+   "evidence": "07/15 defenses fought in the open with 4 Queens and 0-1 Spines at the attacked base"
+  },
+  {
+   "id": "S4",
+   "title": "Estimate-gated attacks, attrition retreat, counter-attack and anti-turtle fallbacks",
+   "area": "micro/phases",
+   "requirements": "army_strategy gather: strong -> strong_attack_ready (supply >= 36 and power >= 1.3 x estimate; or supply_used >= 180 with >= 40 army supply; or >= 180 s since max(last_attack_end, strong flag time) with >= 40 supply and power >= estimate; never within 20 s of a retreat), else default_attack_ready (parent gates unchanged). attack: attack_power = max(attack_power, power); attack_attrition (strong only): power < 0.55 x attack_power and estimate >= power -> retreat. defend: def_peak = max threat power during the defense (reset on entering defend); when the threat has been gone 4 s, counter_attack_ready (strong only, def_peak >= 15, power >= max(25, 0.8 x def_peak)) starts an attack, else gather. start_attack records attack_supply/attack_power/attacks; set_mode records last_attack_end when leaving attack.",
+   "evidence": "07 re-attacks at 420/493 s lost 10 units for 575 value; 14 first push trickled 155 s; parent gen2 holding without attacks lost earlier"
+  },
+  {
+   "id": "S5",
+   "title": "Defense behind the threatened base on our creep",
+   "area": "micro",
+   "requirements": "defense_hold_point: nearest ready hall to the threat point, 4 beyond it away from the threat (fallback: main toward natural as parent). defend_orders moves non-engaging army there. defence_engage_decision: inside -> engage; else ratio 0.45 once engaged, 1.0 under the posture, 0.75 otherwise, counting field army, Queens within 30 and ready Spines within 12 of the threat. rally_point under the posture: 3 toward the enemy start from front_hall.",
+   "evidence": "07 571-590 s and 15 567-585 s defenses lost in front of the third; parent hold point was the main ramp"
+  },
+  {
+   "id": "S6",
+   "title": "Drone evacuation from overrun bases",
+   "area": "economy_and_expansion/robustness",
+   "requirements": "update_evacuations (observe, after compute_threat): high threat, a base hall with >= 6 enemy army power within 12, and no engaged defense with >= 0.5 x that power within 20 -> state.evac[hall tag] = now + 20; idx.evac_halls lists active ones; prune_state drops expired/dead-hall entries. worker_management.evacuate_threatened_drones: drones whose order targets that base's patches or hall, or idle within 10 of the hall, gather a patch of the safe base (no enemy within 14) farthest from it, once per drone. base_deficits skips evacuated halls.",
+   "evidence": "07 lost 76 drones, 15 74, 14 62 in base fights after the army died"
+  },
+  {
+   "id": "S7",
+   "title": "Zergling suppression against Infestors",
+   "area": "army_composition/adaptation",
+   "requirements": "update_flags sets flags.infestors at >= 2 visible Infestors (111/127). splash_seen(state) = banelings or infestors; composition_shares moves the Zergling share to Roach and gas_blocked_fallback makes Zerglings only with >= 400 minerals when splash_seen.",
+   "evidence": "Infestors in 07 (8 at 10:00), 15, 14, 06; 37 + 28 Zerglings lost in the decisive defenses"
+  }
+ ],
+ "parent_retention": [
+  {
+   "area": "build order / opening",
+   "decision": "retain",
+   "reason": "not punished in 24/24 parent games; push at 337-345 s wins all non-cheat games"
+  },
+  {
+   "area": "economy and expansion",
+   "decision": "retain except S2 (posture drone cap/floor) and S6 (evacuation)",
+   "reason": "parent economy reaches the planned supply; losses show over-droning vs cheat AIs and drone losses in overrun bases"
+  },
+  {
+   "area": "construction",
+   "decision": "retain except S3 forward Spines/Spore",
+   "reason": "defenses in 07/15 had no static defense at the attacked base"
+  },
+  {
+   "area": "technology",
+   "decision": "retain",
+   "reason": "no evidence that tech timing decided a loss (upgrade counts close to the AI's)"
+  },
+  {
+   "area": "army composition",
+   "decision": "retain shares; S7 removes Zerglings against Infestors; S2 changes army size under the posture",
+   "reason": "Zerglings were the largest unit loss in the decisive defenses"
+  },
+  {
+   "area": "scouting",
+   "decision": "retain routes and memory; S1 adds the estimate and posture flag",
+   "reason": "detection inputs already exist in the observation"
+  },
+  {
+   "area": "micro and tactics",
+   "decision": "retain focus fire, biles, attack/regroup; S4/S5 change gates, hold point and rally under the posture",
+   "reason": "re-attacks bled units and defenses were fought in the open"
+  },
+  {
+   "area": "abilities",
+   "decision": "retain; Queens concentrate at the forward base under the posture",
+   "reason": "no ability bug observed"
+  },
+  {
+   "area": "phases",
+   "decision": "retain definitions; posture overlays mid/late game",
+   "reason": "phase transitions behaved as intended"
+  }
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Against cheating AIs our over-droned army loses the AI's max-out wave at 9:00-9:30 in the open in front of the third; the game ends minutes later.",
+   "evidence": [
+    "07 trace 571-590 s: 29 -> 7 units in 20 s",
+    "15 trace 567-585 s: 19 -> 7 units",
+    "07/15 9:30: 76-78 drones, army value half the AI's"
+   ],
+   "expected_win_impact": "high: decides all four remaining losses",
+   "confidence": "medium: the mechanism is clear in every loss, but the cheat AI may still win a better-prepared defense",
+   "reason": "Only the four cheat seeds can improve; all of them die to this wave."
+  },
+  {
+   "id": "P2",
+   "problem": "After the first push is repelled, re-attacks into a larger army (07 420/493 s, 15 420/530 s) and trickling reinforcements (14 338-495 s) lose units without damage.",
+   "evidence": [
+    "07 replay fights 2-3: 575 lost vs 575",
+    "14 trace 338-396 s: 20 -> 10 units"
+   ],
+   "expected_win_impact": "medium: preserves 10-20 army supply for the decisive defense",
+   "confidence": "medium: open-loop replay shows the gate holding in 07/14/15",
+   "reason": "Cheap to fix and feeds P1."
+  },
+  {
+   "id": "P3",
+   "problem": "Drones die in overrun bases (62-76 per loss) and Zerglings are fed to Infestors/Banelings.",
+   "evidence": [
+    "07/15/14 digest fights 4-6",
+    "flags infestors at 453-645 s in the losses"
+   ],
+   "expected_win_impact": "low: matters only after a lost defense",
+   "confidence": "medium",
+   "reason": "Robustness for long games such as 06 (30:21)."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "Every remaining loss is decided by the AI's max-out wave against an army that is too small and fights in the open; the posture changes army size, fight location, static defense and attack discipline together, and is gated so the 20 won seeds keep the parent's decisions.",
+ "measurable_predictions": [
+  "In games without visible enemy army power >= 34 (all Medium..VeryHard and most CheatVision/CheatMoney seeds) policy decisions equal the parent's except Zergling suppression after Infestors and drone evacuation (offline replay of the parent's recorded observations: identical intents on every tick in 17 of the 18 never-triggering parent traces; 10 differs only by the Infestor rule); outcomes and durations stay within the parent's range (wins at 8:00-14:00).",
+  "In the cheat seeds that trigger the posture (expected 06, 07, 14, 15 and possibly 13/23): drones stay <= 62 before 15:00, ready_queens_at_600 >= 6, 2-3 Spine Crawlers appear within 12 of the forward hall within ~90 s of the flag, and no attack starts between the first retreat and the AI's wave unless power >= 1.3 x the estimate.",
+  "The AI's first big wave (07/15/14-style, ~9:00-9:30) is fought within ~10 of our forward hall with Spines and >= 5 Queens present, and our army value lost / enemy value lost in that fight improves from ~1.8-3.8 (parent) to <= 1.2; a counter-attack (attack mode within 10 s of the defense ending) follows in at least half of the held waves.",
+  "At least 2 of the 4 lost seeds (06, 07, 14, 15) become wins or 40:00 time limits; no won seed regresses.",
+  "Drone losses per lost base fall (digest: drones lost in fights at our bases) because mineral drones leave bases overrun with >= 6 enemy power.",
+  "rejected_intents stays near 0, policy_tick_ms_p95 stays < 3 ms and final_policy_state_bytes stays within the parent's range (2.5-10 KB)."
+ ],
+ "regression_risks": [
+  "The posture triggers in a winnable game (13 CheatVision, 23 CheatInsane) and its 1.3x attack gate delays the finishing attacks; mitigated by the 180 s fallback, maxed rule and estimate decay.",
+  "Holding at home lets the cheat AI expand and max out unopposed; if the decisive defense is still lost, games end at a similar time (no gain) - falsifies the strategy.",
+  "Forward Spines placed off creep or in the wrong base direction waste 100 minerals + a drone each (3-failure pause bounds the waste).",
+  "Drone evacuation could move drones away while our army is about to win the fight (rule requires no engaged defense with >= 0.5x local power).",
+  "Zergling suppression after Infestors in non-cheat games (seen in 10 Hard at 352 s) slightly changes the mineral sink.",
+  "Counter-attacks after a held wave may chase an intact retreating army; the local losing/attrition retreats bound the damage."
+ ],
+ "boundaries": [
+  "Opening, push timing, macro schedule, tech and upgrades are the parent's; no new unit type or tech building.",
+  "No hidden information: the estimate uses only units the policy saw; the AI difficulty is not observable and is not inferred beyond the visible-army trigger.",
+  "Only API.md intents and observation fields; no capability caps or budget-driven reductions.",
+  "Falsified if, in the triggered seeds, the decisive defense is still lost at a similar value ratio despite Spines/Queens/army-first economy, or if any of the 18 non-cheat seeds regresses."
+ ],
+ "success_criteria": [
+  {
+   "metric": "ready_queens_at_600",
+   "direction": "increase",
+   "min_delta": 1.0
+  },
+  {
+   "metric": "ready_drones_at_600",
+   "direction": "decrease",
+   "min_delta": 3.0
+  }
+ ]
+}

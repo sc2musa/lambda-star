@@ -1,0 +1,288 @@
+{
+ "agent_name": "coding_agent",
+ "decision": "candidate",
+ "candidate_id": "stage1-multi-nocritic-gen2",
+ "parent_id": "initial",
+ "evidence": [
+  "planner/plan.json C01-C10",
+  "evidence traces 00-07 (parent and stage1-multi-nocritic-gen1) replayed offline",
+  "state_growth.py --match 00-initial --policy output: mean 50.9 ms, worst 226 ms, state peaks at 590 KiB at loop 23992 and ends at 311 KiB as own units fall (parent: 131.6 ms, 5658 KiB still rising); --match 04-initial: mean 46.7 ms, worst 159 ms, ends at 218 KiB. No key keeps rising while own_units levels off.",
+  "equivalence check of the new per-tick observation_index: indexed count/pending/safe equal the original full-scan formulas in 130525 comparisons over 10102 ticks (04-stage1-multi-nocritic-gen1, 02-initial), 0 mismatches"
+ ],
+ "primary_hypothesis": "Keeping the parent macro while reading only timing-based all-ins (late enemy natural, early Roach Warren/Baneling Nest, mass lings, or >=6 enemy army supply near our bases) and holding them with a bounded tier B (2 Spines, 3-4 Queens, 8+ Roaches, drones 16-22, released on R1/R2/R3) saves the all-in seeds without the economy damage of the old latch; rally self-defense, Infestor-first targeting, a counter-launch after won home defenses, early double Evolution Chamber upgrades and late-bank expansions convert the standard games.",
+ "predicted_observable_change": "Milestones early_read_<value>, early_defense_set_N/release_N/tier_a, rebound_end and counter_launch_N appear. In all-in games tier 2 arms at about 3:05-4:50 with Spines at the natural and Roach production ahead of drones; in standard games no tier B. Fewer Overlords lost to scouting after 4:00 (enemy-half flying tasks go to spare Overseers only). Evo #1 with the Lair, +1 missile earlier. Attack (not move) intents for assembling/regrouping units with an enemy within 10. Late banks over 800 minerals turn into bases and statics. Offline state stays under about 0.6 MB and tick time drops from about 130 ms to about 50 ms on the 40-minute replays.",
+ "possible_regressions": [
+  "Tier B could arm against a standard opener that loses its natural hatchery early (N_late via absence); only offline traces were checked.",
+  "Spine placement uses a geometric fallback (no creep/ramp data); failures move it toward the main and, after 3, replace it with 2 Roaches.",
+  "Counter-launch kill/loss values are a conservative estimate from tag disappearance near our townhalls, not confirmed kills.",
+  "Overlord confinement after 4:00 can delay enemy-tech scouting when no spare Overseer exists.",
+  "Bank expansions/statics spend minerals that the parent used for remaxing."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance loads output (name stage1-multi-nocritic-gen2 = request candidate_id); parent UNIT_TYPES retained (41); no undefined function calls; every non-leaf function is called; validate_intent applied to every emitted intent in all tests",
+  "early-read replay over all 16 supplied traces (first 420 s): standard games read standard (00-parent read suspect because the parent never scouted -> brief tier A only), all-in games read allin at 185-286 s (05-candidate 186 s N_late+W_early, 06-parent 286 s P_army); no tier B in any standard trace",
+  "state_growth.py --match 00-initial --policy output: mean 50.9 ms, worst 226 ms, state peaks at 590 KiB at loop 23992 and ends at 311 KiB as own units fall (parent: 131.6 ms, 5658 KiB still rising); --match 04-initial: mean 46.7 ms, worst 159 ms, ends at 218 KiB. No key keeps rising while own_units levels off.",
+  "equivalence check of the new per-tick observation_index: indexed count/pending/safe equal the original full-scan formulas in 130525 comparisons over 10102 ticks (04-stage1-multi-nocritic-gen1, 02-initial), 0 mismatches",
+  "C09 AST diff vs parent: next_army_type, launch_readiness, raid_actions, queen_actions, ravager_bile, detector_control, macro_hatchery_due unchanged; execute_opening (BO07 16 workers under a tier), worker_target/gas_demand/queen_target (tier overrides), growth_expansion_due (tier B block + C07 bank), begin_retreat (K05 home precedence) changed only as stated",
+  "synthetic/replay fixture PASS: C02b natural complete at 181 s + Warren progress 0.11 -> standard, tier 0",
+  "synthetic/replay fixture PASS: C02a natural 0.55 at ~181 s + complete Warren at ~187 s -> tier 2",
+  "synthetic/replay fixture PASS: C02e no exception when the natural Hatchery tag disappears in tier B",
+  "synthetic/replay fixture PASS: BO-D2 hold point falls back to the main ramp when the natural is gone",
+  "synthetic/replay fixture PASS: BO-D3 R2 quiet release at >= 390 s",
+  "synthetic/replay fixture PASS: BO-D3 R3 hard-cap release at 450 s with lingering enemies",
+  "synthetic/replay fixture PASS: fixture: own natural hatchery found",
+  "synthetic/replay fixture PASS: C02c 7 Zerglings + 1 Roach (5.5 supply) near our natural -> no tier",
+  "synthetic/replay fixture PASS: C02c 4 Roaches (8 supply) near our natural -> tier 2",
+  "synthetic/replay fixture PASS: BO-D1 tier B requests a Spine Crawler (build 98) near the natural",
+  "synthetic/replay fixture PASS: BO-D1 fixture note: recorded state already had 2 natural Spines",
+  "synthetic/replay fixture PASS: BO-D1 drone target clamp(living,16,22)",
+  "synthetic/replay fixture PASS: BO-D1 gas demand <= 1 in tier B",
+  "synthetic/replay fixture PASS: BO-D1 next_technology blocked in tier B",
+  "synthetic/replay fixture PASS: BO-D1 queen target >= 3 in tier B",
+  "synthetic/replay fixture PASS: BO-D2 army mode defend at the tier hold point",
+  "synthetic/replay fixture PASS: BO-D1 Roach production during tier B with larvae and 600 minerals (train 110 seen)",
+  "synthetic/replay fixture PASS: K10 no tier-B combat move/attack point farther than 40 from the natural",
+  "synthetic/replay fixture PASS: BO-D3 R1 release about 25 s after the attack is repelled",
+  "synthetic/replay fixture PASS: BO-D3 rebound starts on release",
+  "synthetic/replay fixture PASS: BO-D3 one re-arm on P_army before 450 s",
+  "synthetic/replay fixture PASS: BO-D3 no third arm (sets stays 2)",
+  "synthetic/replay fixture PASS: S01 Overlord #1 assigned at 0:00 and sent to the enemy natural watch point",
+  "synthetic/replay fixture PASS: S01 opening Overlord released by 240 s (or on anti-air)",
+  "synthetic/replay fixture PASS: S02 two dedicated ling scouts assigned once lings exist",
+  "synthetic/replay fixture PASS: S02 ling scouts carry role scout (not home reserve)",
+  "synthetic/replay fixture PASS: C03 enemy_tech task at 300 s with no spare Overseer gets no Overlord actor",
+  "synthetic/replay fixture PASS: C03 blocked _alternate task spawns no further alternate",
+  "synthetic/replay fixture PASS: C03 blocked root task spawns exactly one alternate",
+  "synthetic/replay fixture PASS: K11 Overlord with an enemy Queen within 9 moves to the nearest townhall",
+  "synthetic/replay fixture PASS: C04 Lair pending with 30 drones yields an Evolution Chamber build item",
+  "synthetic/replay fixture PASS: C04 idle Evo with 59 absent and 0 Hydralisks yields research 59",
+  "synthetic/replay fixture PASS: T06 no new research while tier B is active",
+  "synthetic/replay fixture PASS: T03 Glial row resolves by id after the UPGRADES reorder",
+  "synthetic/replay fixture PASS: C05 regroup: Hydralisk with an enemy Roach 5 away receives attack (not move)",
+  "synthetic/replay fixture PASS: C05 regroup: unit 20 from the rally with a nearby enemy is moved back toward its slot",
+  "synthetic/replay fixture PASS: K03 Infestor targeted before a low-HP Roach",
+  "synthetic/replay fixture PASS: K03 Baneling targeted first",
+  "synthetic/replay fixture PASS: K08 Roach slot is nearer the objective than the Hydralisk slot",
+  "synthetic/replay fixture PASS: C06 episode killed 2400 / lost 900 with 70 supply and 10 Hydras -> counter due",
+  "synthetic/replay fixture PASS: C06 counter-launch fires as an assault",
+  "synthetic/replay fixture PASS: C06 counter objective skips the fortified (6 Spines) natural and the enemy main",
+  "synthetic/replay fixture PASS: C06 killed 1200 -> no counter-launch",
+  "synthetic/replay fixture PASS: C07 supply 175 / 900 minerals / 3 healthy bases -> bank expansion due",
+  "synthetic/replay fixture PASS: C07 5 healthy bases -> no bank expansion",
+  "synthetic/replay fixture PASS: C07 base under 30% of its initial minerals counts as depleting -> replacement due",
+  "synthetic/replay fixture PASS: C08 tasks stay bounded with synthetic task churn",
+  "synthetic/replay fixture PASS: C08 formation cache stays bounded across route-version churn",
+  "synthetic/replay fixture PASS: C08 state bytes stay below 600 kB over 25 minutes",
+  "synthetic/replay fixture PASS: C08 own_last_seen bounded by live units (+30 s of dead)"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C01-identity",
+   "functions": [
+    "initial_state"
+   ],
+   "checks": [
+    "code_policy.PolicyInstance loads output (name stage1-multi-nocritic-gen2 = request candidate_id); parent UNIT_TYPES retained (41); no undefined function calls; every non-leaf function is called; validate_intent applied to every emitted intent in all tests"
+   ]
+  },
+  {
+   "change_id": "C02-allin-read-and-tier-defense",
+   "functions": [
+    "record_opening_facts",
+    "opening_signals",
+    "classify_opening",
+    "update_early_read",
+    "update_tier",
+    "update_tier_fallback",
+    "tier_hold_point",
+    "tier_spines",
+    "cancel_exposed_third",
+    "tier_defense_production",
+    "tier_hold_zone",
+    "tier_hold_unit_control",
+    "worker_target",
+    "gas_demand",
+    "queen_target",
+    "next_technology",
+    "execute_opening",
+    "select_army_mode",
+    "movement_destination",
+    "queen_heal_target",
+    "rebound_worker_turn"
+   ],
+   "checks": [
+    "C02b natural complete at 181 s + Warren progress 0.11 -> standard, tier 0",
+    "C02a natural 0.55 at ~181 s + complete Warren at ~187 s -> tier 2",
+    "C02e no exception when the natural Hatchery tag disappears in tier B",
+    "BO-D2 hold point falls back to the main ramp when the natural is gone",
+    "BO-D3 R2 quiet release at >= 390 s",
+    "BO-D3 R3 hard-cap release at 450 s with lingering enemies",
+    "C02c 7 Zerglings + 1 Roach (5.5 supply) near our natural -> no tier",
+    "C02c 4 Roaches (8 supply) near our natural -> tier 2",
+    "BO-D1 tier B requests a Spine Crawler (build 98) near the natural",
+    "BO-D1 fixture note: recorded state already had 2 natural Spines",
+    "BO-D1 drone target clamp(living,16,22)",
+    "BO-D1 gas demand <= 1 in tier B",
+    "BO-D1 next_technology blocked in tier B",
+    "BO-D1 queen target >= 3 in tier B",
+    "BO-D2 army mode defend at the tier hold point",
+    "BO-D1 Roach production during tier B with larvae and 600 minerals (train 110 seen)",
+    "K10 no tier-B combat move/attack point farther than 40 from the natural",
+    "BO-D3 R1 release about 25 s after the attack is repelled",
+    "BO-D3 rebound starts on release",
+    "BO-D3 one re-arm on P_army before 450 s",
+    "BO-D3 no third arm (sets stays 2)",
+    "early-read replay over all 16 supplied traces (first 420 s): standard games read standard (00-parent read suspect because the parent never scouted -> brief tier A only), all-in games read allin at 185-286 s (05-candidate 186 s N_late+W_early, 06-parent 286 s P_army); no tier B in any standard trace"
+   ]
+  },
+  {
+   "change_id": "C03-scouting-overlord-confinement",
+   "functions": [
+    "opening_overlord_actions",
+    "assign_ling_scouts",
+    "ling_scout_actions",
+    "ling_scout_replacement",
+    "picket_warning_defense",
+    "overlord_safety_and_spread",
+    "scout_schedule",
+    "block_scout_task",
+    "reconcile_scout_tasks",
+    "add_scout_task",
+    "assign_roles"
+   ],
+   "checks": [
+    "S01 Overlord #1 assigned at 0:00 and sent to the enemy natural watch point",
+    "S01 opening Overlord released by 240 s (or on anti-air)",
+    "S02 two dedicated ling scouts assigned once lings exist",
+    "S02 ling scouts carry role scout (not home reserve)",
+    "C03 enemy_tech task at 300 s with no spare Overseer gets no Overlord actor",
+    "C03 blocked _alternate task spawns no further alternate",
+    "C03 blocked root task spawns exactly one alternate",
+    "K11 Overlord with an enemy Queen within 9 moves to the nearest townhall"
+   ]
+  },
+  {
+   "change_id": "C04-upgrade-timing",
+   "functions": [
+    "next_technology",
+    "research_eligible",
+    "tech_and_research",
+    "upgrade_row",
+    "first_hydra_support"
+   ],
+   "checks": [
+    "C04 Lair pending with 30 drones yields an Evolution Chamber build item",
+    "C04 idle Evo with 59 absent and 0 Hydralisks yields research 59",
+    "T06 no new research while tier B is active",
+    "T03 Glial row resolves by id after the UPGRADES reorder"
+   ]
+  },
+  {
+   "change_id": "C05-rally-self-defense-and-targeting",
+   "functions": [
+    "update_rally_engagement",
+    "rally_self_defense",
+    "target_priority",
+    "choose_weapon_target",
+    "formation_slot",
+    "combat_actions",
+    "begin_retreat"
+   ],
+   "checks": [
+    "C05 regroup: Hydralisk with an enemy Roach 5 away receives attack (not move)",
+    "C05 regroup: unit 20 from the rally with a nearby enemy is moved back toward its slot",
+    "K03 Infestor targeted before a low-HP Roach",
+    "K03 Baneling targeted first",
+    "K08 Roach slot is nearer the objective than the Hydralisk slot"
+   ]
+  },
+  {
+   "change_id": "C06-counter-launch-and-fortification",
+   "functions": [
+    "update_defense_episode",
+    "close_defense_episode",
+    "counter_core",
+    "counter_objective",
+    "fortification_weight",
+    "try_counter_launch",
+    "begin_launch",
+    "select_objective"
+   ],
+   "checks": [
+    "C06 episode killed 2400 / lost 900 with 70 supply and 10 Hydras -> counter due",
+    "C06 counter-launch fires as an assault",
+    "C06 counter objective skips the fortified (6 Spines) natural and the enemy main",
+    "C06 killed 1200 -> no counter-launch"
+   ]
+  },
+  {
+   "change_id": "C07-bank-bases-and-static-defense",
+   "functions": [
+    "bank_expansion_due",
+    "bank_second_expansion",
+    "bank_static_defense",
+    "base_depleting",
+    "growth_expansion_due"
+   ],
+   "checks": [
+    "C07 supply 175 / 900 minerals / 3 healthy bases -> bank expansion due",
+    "C07 5 healthy bases -> no bank expansion",
+    "C07 base under 30% of its initial minerals counts as depleting -> replacement due"
+   ]
+  },
+  {
+   "change_id": "C08-state-pruning",
+   "functions": [
+    "prune_state",
+    "prune_own_unit_records",
+    "prune_scout_tasks",
+    "prune_histories_and_timers",
+    "prune_memory_and_builds",
+    "observation_index"
+   ],
+   "checks": [
+    "C08 tasks stay bounded with synthetic task churn",
+    "C08 formation cache stays bounded across route-version churn",
+    "C08 state bytes stay below 600 kB over 25 minutes",
+    "C08 own_last_seen bounded by live units (+30 s of dead)",
+    "state_growth.py --match 00-initial --policy output: mean 50.9 ms, worst 226 ms, state peaks at 590 KiB at loop 23992 and ends at 311 KiB as own units fall (parent: 131.6 ms, 5658 KiB still rising); --match 04-initial: mean 46.7 ms, worst 159 ms, ends at 218 KiB. No key keeps rising while own_units levels off.",
+    "equivalence check of the new per-tick observation_index: indexed count/pending/safe equal the original full-scan formulas in 130525 comparisons over 10102 ticks (04-stage1-multi-nocritic-gen1, 02-initial), 0 mismatches"
+   ]
+  },
+  {
+   "change_id": "C09-retention-guard",
+   "functions": [
+    "next_army_type",
+    "launch_readiness",
+    "raid_actions",
+    "queen_actions",
+    "detector_control"
+   ],
+   "checks": [
+    "C09 AST diff vs parent: next_army_type, launch_readiness, raid_actions, queen_actions, ravager_bile, detector_control, macro_hatchery_due unchanged; execute_opening (BO07 16 workers under a tier), worker_target/gas_demand/queen_target (tier overrides), growth_expansion_due (tier B block + C07 bank), begin_retreat (K05 home precedence) changed only as stated"
+   ]
+  },
+  {
+   "change_id": "C10-deferred-transitions",
+   "functions": [
+    "next_army_type"
+   ],
+   "checks": [
+    "DEFERRED by plan: not implemented; parent composition retained (C09 diff shows next_army_type unchanged)"
+   ]
+  }
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "interface_gaps": [
+  "No ramp or creep data in the observation: main ramp approximated as 10 from our start toward the natural; Spines placed with near placement.",
+  "No kill attribution: enemy kills estimated as visible enemy combat tags within 30 of our townhalls that disappear while our units are near."
+ ],
+ "unresolved_limitations": [
+  "All checks are offline (recorded-trace replay and synthetic fixtures); nothing was run in a live SC2 game. Recorded observations do not react to our commands, so replay timings and state sizes approximate live play.",
+  "C10 is deferred by the plan and not implemented.",
+  "Trace-level predictions (Overlord losses <= 8 per 20 min, upgrades at 600 s >= parent + 1, P1 bases >= 4 at 20:00, rejected_intents 0) need games."
+ ]
+}

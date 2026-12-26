@@ -1,0 +1,57 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run2-gen8",
+  "editing_parent_id": "scratch2-run2-gen4",
+  "evidence": [
+    "Parent traces: early_roaches set in 24/24 games (Warren seen at 199-207 s), so prepare ran in every game and ready_drones_at_300 was 19-26.",
+    "Parent traces: first wave forced in defensive posture at 430-490 s in 20/24 games; away fights 400-600 s lost 16.5k value vs 11.6k killed; games 12 and 20 had the army away or destroyed at the 488/510 s push.",
+    "gen7 (observable read) reached 37-38 drones at 5:00 in macro reads and won 10/12 macro seeds vs the parent's 8/12."
+  ],
+  "primary_hypothesis": "Reading rush builds only from observed signals (unscouted fallback = parent behaviour) lets macro-build games follow the parent's own drone schedule, and holding the first wave in defensive posture until a push is repelled (counter-attack) or posture is normal keeps the whole army at the fortress for CheatInsane's decisive first push; with the parent's mid/late game retained this should convert some of the macro-seed losses (01, 13, 16, 00) without changing rush-seed behaviour.",
+  "predicted_observable_change": "Policy state intel shows macro_read at 235 s in macro-build games (rush games keep early_roaches/early_lings at 131-207 s); ready_drones_at_300 rises to ~35-41 in macro reads (paired mean >= +5), ready_drones_at_600 paired mean >= +3; no emergency spines/roaches/lings before 5:30 in macro reads; in games that enter defensive posture the first wave launches after a repelled push (army.repelled_at) or when posture is normal instead of at 7:10-8:10; later waves, raids and the end-game hunt still leave the base.",
+  "possible_regressions": [
+    "A roach rush hidden from the scouts gets a macro read; the defence then relies on pressure detection at the halls (watch drone losses 4:00-4:45).",
+    "Banelings/lings arriving before 6 lings are visible in a macro read (worker_defense, queens and pressure remain).",
+    "Holding the first wave lets the AI expand unharassed (watch enemy workers at 10:00).",
+    "Counter-attacks may meet a quickly rebuilt enemy army (retreat rules limit the loss).",
+    "Faster droning raises supply demand (watch supply_blocked_seconds_at_300).",
+    "Outcomes on one seed vary widely between runs; small paired differences are weak evidence."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output') loads the bundle (199 functions, root name scratch2-run2-gen8, UNIT_TYPES identical to the parent).",
+    "Open-loop replay of all 24 parent traces to game end (91,364 ticks) through the candidate: no exception, mean tick 0.5-2.0 ms, max 23.4 ms, state <= 25.5 KB; read = macro_read in 00,01,02,04,07,10,13,14,16,18,19, unscouted in 05, early_roaches 194-196 s in 03,06,09,11,17,21,23, early_lings 131-175 s in 08,12,15,20,22.",
+    "Open-loop replay of all 24 gen7 traces to game end (92,554 ticks): no exception, max tick 25.4 ms, state <= 27.1 KB; same read families (01-7 unscouted); every surviving game launches waves (1-15 per game).",
+    "Supplied state_growth.py on 01-scratch2-run2-gen7 (6,249 ticks, 37 min): total state 2-20 KB, no key grows with time while units level off; own growth check on 14-scratch2-run2-gen7 (38 min): <= 22.8 KB.",
+    "Parent-vs-candidate full-tree comparison on identical observations 200-330 s: macro games 13/16/02 -> candidate 27/42/29 Drone trains vs parent 6/11/7 and no emergency Spine/Roach/Zergling intents, prepare_ticks 0/365; rush games 03/08 identical intents to the parent, 15 within 1-2 trains; unscouted 05 prepares from 235 s.",
+    "Targeted synthetic checks (33/33 pass): T1 read (Warren inferred start 150 s vs 128.6 s; 1 Roach at 196 s vs 230 s; 3 Roaches at 224 s; Roach in our half at 280 s; 6 lings at 180 s vs 205 s; 2 vs 1 ling in our half; unscouted at 235 s with prepare ending at 330 s; Banelings at 280 s after a macro read; flags written once); T2 wave_ready (defensive posture withholds the forced first wave, normal posture keeps it, incoming >= 10 supply blocks unless maxed, counter-attack only within 30 s, with >= 24 supply and power >= enemy estimate); T3 multi-tick army_strategy push episode (12 roaches at a hall -> defend, repelled_at = last threat + 4 s, push_peak reset; an 8-supply raid opens no window); T4 hall supply (20% progress adds 0 and makes the opening Overlord due at 18/20, 80% adds 4).",
+    "Not run: live SC2 games (not allowed in this call); the economic and combat effects are predictions."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": ["read_opening", "count_signal", "in_our_half", "warren_started_early", "update_main_checked", "rush_signal", "update_intel", "update_pressure", "emergency_defense", "emergency_roach_target", "initial_state"],
+      "checks": ["T1 synthetic read checks (19 cases)", "open-loop read over 48 traces", "parent-vs-candidate intents 200-330 s on games 02/03/05/08/13/15/16"]
+    },
+    {
+      "change_id": "C2",
+      "functions": ["wave_ready", "counter_attack_ready", "track_push_episode", "army_strategy", "initial_state"],
+      "checks": ["T2 wave_ready cases (8)", "T3 multi-tick push episode via army_strategy (3)", "open-loop full replays: first-wave timing and wave counts per game"]
+    },
+    {
+      "change_id": "C3",
+      "functions": ["pending_hall_supply", "opening_supply_due", "supply_production"],
+      "checks": ["T4 hall supply cases (3)", "open-loop full replays without exception"]
+    },
+    {
+      "change_id": "C4",
+      "functions": ["module docstring", "root.json name"],
+      "checks": ["PolicyInstance load reports name scratch2-run2-gen8"]
+    }
+  ],
+  "unresolved_limitations": [
+    "Open-loop replays reuse recorded observations, so they verify code paths, the read and command proposals, not the closed-loop economy or fight outcomes.",
+    "Read thresholds are calibrated on this AI/map's first sightings; a different scouting path could shift sightings past the cutoffs (the unscouted fallback then restores parent behaviour)."
+  ]
+}

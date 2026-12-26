@@ -1,0 +1,148 @@
+{
+ "schema_version": 1,
+ "name": "scratch1-run2-gen7",
+ "root": {
+  "id": "root",
+  "type": "parallel",
+  "children": [
+   {
+    "id": "world",
+    "type": "action",
+    "function": "update_world"
+   },
+   {
+    "id": "worker_defense",
+    "type": "action",
+    "function": "worker_defense"
+   },
+   {
+    "id": "opening",
+    "type": "sequence",
+    "children": [
+     {
+      "id": "opening_active",
+      "type": "condition",
+      "function": "opening_active"
+     },
+     {
+      "id": "opening_build",
+      "type": "action",
+      "function": "opening_build_order"
+     }
+    ]
+   },
+   {
+    "id": "emergency",
+    "type": "action",
+    "function": "emergency_defense"
+   },
+   {
+    "id": "macro",
+    "type": "sequence",
+    "children": [
+     {
+      "id": "opening_complete",
+      "type": "condition",
+      "function": "opening_complete"
+     },
+     {
+      "id": "macro_steps",
+      "type": "parallel",
+      "children": [
+       {
+        "id": "recovery",
+        "type": "action",
+        "function": "economy_recovery"
+       },
+       {
+        "id": "supply",
+        "type": "action",
+        "function": "supply_production"
+       },
+       {
+        "id": "queens_train",
+        "type": "action",
+        "function": "queen_production"
+       },
+       {
+        "id": "expand",
+        "type": "action",
+        "function": "expansion_construction"
+       },
+       {
+        "id": "tech",
+        "type": "action",
+        "function": "tech_construction"
+       },
+       {
+        "id": "research",
+        "type": "action",
+        "function": "research_upgrades"
+       },
+       {
+        "id": "morphs",
+        "type": "action",
+        "function": "unit_morphs"
+       },
+       {
+        "id": "larva",
+        "type": "action",
+        "function": "larva_production"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "workers",
+    "type": "action",
+    "function": "worker_management"
+   },
+   {
+    "id": "queens",
+    "type": "action",
+    "function": "queen_control"
+   },
+   {
+    "id": "creep",
+    "type": "action",
+    "function": "creep_spread"
+   },
+   {
+    "id": "army_strategy",
+    "type": "action",
+    "function": "army_strategy"
+   },
+   {
+    "id": "bile",
+    "type": "action",
+    "function": "ravager_abilities"
+   },
+   {
+    "id": "scouting",
+    "type": "action",
+    "function": "scouting"
+   },
+   {
+    "id": "lurkers",
+    "type": "action",
+    "function": "lurker_control"
+   },
+   {
+    "id": "army",
+    "type": "action",
+    "function": "army_control"
+   },
+   {
+    "id": "overlords",
+    "type": "action",
+    "function": "overlord_control"
+   },
+   {
+    "id": "overseers",
+    "type": "action",
+    "function": "overseer_control"
+   }
+  ]
+ }
+}

@@ -1,0 +1,31 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage1-single1-gen4",
+ "parent_id": "stage1-single1-gen2",
+ "evidence": [
+  "plan.json evidence: gen2 won 8/8 vs Harder Zerg; in every game 242-375 gas was banked at 5:00 beside 15-110 minerals and idle larvae; vespene_at_600 reached 799/663 (matches 04/07); the rush seeds 5-7 had 40-47 drones at 10:00.",
+  "Shadow replay of the 8 recorded gen2 observation traces through the candidate: the gas cut first fires at 171-190 s; the rush regime is active during the 1-base reads of matches 04-06 with 2 workers per extractor; at 600 s, match 04 runs 1 worker/extractor (parent 2) with 799 gas banked."
+ ],
+ "primary_hypothesis": "Gas workers follow the actual gas sinks by stage (before Lair, rush or home threat, after Lair), with monotone cuts and refill lines. This moves 1-2 drones per extractor to minerals while gas is banked and adds mineral income where larvae sat idle, without delaying Lair tech or Roach production during a rush. Every other gen2 behavior is unchanged.",
+ "predicted_observable_change": "Traces show state.gas_regime (opening_minerals/before_lair/rush/after_lair), diag.gas_cut_first_at at about 170-195 s, diag.gas_changes of about 10-15 per game, and diag.extractor_pauses > 0. Extractors hold 1-2 workers while 150-650+ gas is banked. vespene_at_300 should fall by >= 60 on average, vespene_at_600 by >= 50, and ready_drones_at_600 should rise by >= 1, mostly in seeds 5-7. Lair, Hydra Den and +1 timings stay within about 30 s of gen2. Opening order, army composition, attack/defend doctrine and micro are byte-for-byte the parent's code.",
+ "possible_regressions": [
+  "Lair tech or Hydra production delayed by low gas (mitigation: after_lair refills to 3 below 200 gas; each regime change starts from 3).",
+  "Roach production stalling on gas during a rush (mitigation: the rush regime keeps >= 2 per extractor and refills below 125).",
+  "Drone shuttling between gas and minerals (mitigation: hysteresis lines, a threat regime sticky for 20 s, balance_gas paces 1 drone per extractor per 2.5 s).",
+  "The deterministic seeds replay differently from the first gas cut on, so the 8 known wins are not guaranteed to repeat."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output) loads: name stage1-single1-gen4, UNIT_TYPES identical to the parent, ACTIONS keys identical to the parent; bundle_sha256 972b1a04e11ba7d7963ac956291756db7ea6d32f902a9cda34a76584d5fecc8c.",
+  "Synthetic unit tests (39/39 passed): opening under 14 workers -> 0 per extractor; before_lair 160->2, 230->1, 180/120 keep 1, 95->3, 120 keep 3, 160->2, 240->1, minerals 450 -> 3, minerals 350 keeps 3; rush 50->3, 300/600/150->2 (never below 2), 110->3; before-Lair cut to 1 then an observed Hatchery order 1216 -> after_lair at 3; an unconfirmed Lair proposal in state.recent leaves the regime before_lair; after_lair 700->1, 1300->0, 900/500/250 keep 0, 150->3, minerals 1000->3, 400->2, 700->1, 300 keeps 1, 199->3; a flickering roach threat over 20 ticks keeps the rush regime with <= 1 allocation change and returns to before_lair (1 per extractor) 21 s after the last threat; a bank oscillating 150+/-20 for 200 ticks -> <= 1 change; manage_extractors emits no build while paused (per 1, 240 gas) and emits a build on a geyser unit target with 60 gas; manage_workers pulls exactly one gas drone to a mineral patch when per drops to 1.",
+  "Shadow replay of all 8 recorded gen2 games (2204-3179 ticks each, whole tree, real observations incl. rushes, defenses, attacks, unit deaths, Lair/Hive, max supply) against both candidate and parent: no exception; candidate mean tick 2.19-2.51 ms, worst 6.76-8.57 ms; train/move/attack/cast/research intent counts equal or within +/-11 of the parent; gather intents higher in shadow, because recorded observations never reflect our gas reassignment (expected).",
+  "state_growth.py --match 06-stage1-single1-gen2 --policy output: 3179 ticks, mean 1.1 ms, worst 5.1 ms; total state 1-11 KB, following own_units (26-247); no key grows with elapsed time. New state is scalars only.",
+  "Not run: live SC2 games (forbidden in this call); game strength is unverified."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "C1", "functions": ["set_economy_targets", "set_gas_allocation", "gas_workers_per_extractor", "gas_regime", "apply_gas_bands", "lair_started_fact", "initial_state"], "checks": ["unit: opening_under_14_workers / opening_to_before_lair_full", "unit: before_lair band sequence (10 cases)", "unit: rush floor 2 (5 cases)", "unit: lair_order_switches_regime_and_refills", "unit: unconfirmed_lair_proposal_not_a_fact", "unit: after_lair band sequence (11 cases)", "unit: flicker_threat_rush_regime_sticky / flicker_changes_bounded / flicker_returns_to_before_lair_after_20s", "unit: oscillating_bank_150pm20_changes", "unit: balance_gas_pulls_one_drone_to_minerals", "shadow replay 8 games: regime counts and per-extractor samples at 60 s steps"]},
+  {"change_id": "C2", "functions": ["extractor_allowed", "manage_extractors"], "checks": ["unit: extractor_paused_when_under_worked_and_banked", "unit: extractor_builds_when_gas_low", "shadow replay: extractor_pauses 8-194 ticks per game, build intents 23-36 vs parent 27-38"]},
+  {"change_id": "C3", "functions": ["initial_state", "observe", "assess", "produce_from_larva", "army_actions"], "checks": ["code_policy load + UNIT_TYPES/ACTIONS equality with parent", "diff vs parent limited to the docstring, gas constants, two state fields, set_economy_targets gas block, the new gas functions and the manage_extractors gate", "state_growth.py match 06", "root.json name stage1-single1-gen4"]}
+ ]
+}

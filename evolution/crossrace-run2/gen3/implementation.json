@@ -1,0 +1,124 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "crossrace-run2-gen3",
+ "parent_id": "crossrace-run2-gen2",
+ "evidence": [
+  "Parent gen2 went 10W 6L 4TL. Seven of its ten non-wins (losses 10, 13, 15; time limits 00, 03, 07, 16) are decided after 12:00 by attrition against ground-heavy Terran/Protoss armies that mostly cannot shoot air (replay army tables; game 10 trace 1139-1145 s, 31 units down to 7).",
+  "+3 upgrades were never researched in games 10 and 13 (Hive at 12:21/11:55). The parent reserved gas only for Glial and the +1/+2 rows.",
+  "At 5:00, 15 of 20 parent games had 0-80 minerals with 186-316 gas banked, and supply blocks at 32/32 lasted 7-21 s around 3:30.",
+  "Early losses 01 (Adept harass), 02 (cloaked Banshees) and 04 (ZvZ wave) are a separate class (P4, deferred in plan.json)."
+ ],
+ "primary_hypothesis": "Keeping the parent's opening, wave defence and attack gates, and adding a Hive-timed Brood Lord/Corruptor component versus Terran/Protoss (with an earlier Pit/Hive and gas-reserved +3 upgrades), turns late attrition losses and time limits into wins. Small C1 corrections (early Lair gas band, supply margin 10 at 20-60 supply) add Drones before the first wave.",
+ "predicted_observable_change": "Versus Terran/Protoss: a Spire around 10:00-10:30 (wave met or 630 s, 55 Drones); a Greater Spire morph right after the Hive; 4 Corruptors before the Greater Spire; Brood Lords (4-16) from ~13:00 with 3-10 escort Corruptors; flyer attack +1 once 4 Brood Lords exist. Infestation Pit around 9:00-9:15 (replays: 547-552 s); second Evolution Chamber with the Lair and 36 Drones; +3 missile/carapace started earlier. Ground army waits for the Brood Lords instead of arriving alone; Corruptors shoot Colossi and air and otherwise trail the Brood Lords; end-game hunt groups contain no flyers. Opening: gas bank at 5:00 near 120-250 instead of 186-316, and shorter 32/32 supply blocks. Versus Zerg: unchanged from the parent apart from C1/C2 timings.",
+ "possible_regressions": [
+  "Spire 150/150, Greater Spire 150/200 (unit_data) and 250 gas per Brood Lord delay Hydralisk/Lurker reinforcement around 10:00-13:00; a mid-game AI push could find a thinner army.",
+  "Pacing to Brood Lords (speed 1.97) slows attacks; in a long siege the ground army may wait under Tank fire. The pace rule applies only when no enemy is within 16 of the army centre.",
+  "Corruptor morphs are re-ordered every 1.2 s if the engine does not show the cocoon; the morph rule is the same as the parent's Lurker morph, but it is untested live.",
+  "Gas band [250,120] until 7:00 can starve the Lair-time Roach/Ravager gas if the AI attacks early; the band reverts to [400,200] when the wave is met.",
+  "Earlier Pit (540 s) costs 100/100 during the AI's first-wave window; it is blocked while an attack is incoming or the home fight is unfavourable."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory('output') loads policy.py + root.json (name crossrace-run2-gen3) without PolicyError.",
+  "Full-tree replay through code_policy.tick (intents validated by validate_intent) of recorded gen2 games 00, 01, 04, 07, 10, 13, 15: no exceptions; mean 1.0-3.1 ms/tick, worst 17.5 ms; final state 14-25 KB. Pit first planned at 547-552 s, Spire at 605-630 s versus T/P; none versus Zerg (game 04).",
+  "Fixture S1 (game 10 state at 928 s, Terran, wave met): Spire build intent emitted (placement near).",
+  "Fixture S2/S2b: idle ready Spire + Hive -> exactly one train 102 on that Spire; next tick, with the 1220 order on the Spire, no duplicate 102 and no new Spire build.",
+  "Fixture S3: Greater Spire ready -> Corruptors (train 112) chosen from larvae.",
+  "Fixture S4/S4b/S4c: 8 healthy Corruptors -> exactly one train 114 per tick, a different Corruptor on the next tick; after 5 become cocoons (113), no further morph with 3 Corruptors left (= corruptor_keep 3).",
+  "Fixture S5/S5b: a Viking within 10 -> no Brood Lord morph; corruptor_keep rises with remembered anti-air flyers (S5c's own expectation was miscalculated: the replayed state already held 3 such flyers, so keep 10 = 2+int(0.75*11) is correct).",
+  "Fixture S6/S6b: research 68 (flyer attack +1) emitted with 4 Brood Lords and not without; S7: brood_plan_active false versus Zerg.",
+  "Fixture C1: Corruptor fight_unit attacks a Colossus (type 4) by tag; C2: with only a sieged Tank, it moves to the Brood Lord centroid (81,90); C3: a Brood Lord attacks a ground unit within range 10.",
+  "Fixture P1/P2: attack mode, no enemies: Roaches 28 ahead of the Brood Lords are sent to the pace point 6 ahead of the Brood Lord centroid; level with them they advance to the target (120,120).",
+  "Fixture H1: end-game hunt group of 12 contains only ground units (6 Brood Lords stay in the main army).",
+  "Fixture E1/E2/E3 (game 10 at 300 s): gas_bank_band = [250,120] with the Lair before 7:00; supply_margin = 10 at 40 supply; update_gas_staffing lowers 3 -> 2 per extractor at 200 gas/100 minerals.",
+  "Injected-unit replays (Greater Spire + 6 Corruptors + 6 Brood Lords added to every observation, one removed every 400 ticks) of games 10 (from tick 2600) and 00 (from tick 2700): no exceptions; game 00 emitted train 112 x25, train 114 x65 (re-orders of fixture Corruptors that never turn into cocoons), research 68 x3, escort moves x754; state 23-34 KB without growth.",
+  "input/state_growth.py --match 00-crossrace-run2-gen2 --policy output: 6721 ticks, mean 3.2 ms, worst 15.0 ms; total state 24-42 KB, flat while own_units rose 180 -> 386; no key grows with time.",
+  "No live SC2 game was run (forbidden in this call); every result above is synthetic or recorded-observation replay."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "gas_bank_band",
+    "update_gas_staffing",
+    "supply_margin"
+   ],
+   "checks": [
+    "Fixture E1 gas band [250,120]",
+    "Fixture E3 middle step per<=2",
+    "Fixture E2 margin 10 at 40 supply",
+    "Full-tree replays 00/01/04/07/10/13/15 without exceptions"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "evo2_due",
+    "infestation_pit_due",
+    "structure_plan",
+    "manage_research"
+   ],
+   "checks": [
+    "Replays 10/13/15/07: Infestation Pit first planned at 547-552 s",
+    "Replays 10/13: Evolution Chamber build intents from 246/283 s (2 and 4 intents; first and second chamber not separated in this tally)",
+    "Fixture S6 (928 s, ample resources): +3 rows 61/58 research intents emitted; the gas reservation itself is not isolated by a fixture",
+    "Full-tree replays without exceptions"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "brood_plan_active",
+    "spire_due",
+    "greater_spire_due",
+    "morph_spire",
+    "execute_structures",
+    "count_of",
+    "has_tech",
+    "composition_key",
+    "brood_pre_corruptor_due",
+    "choose_army_unit",
+    "corruptor_keep",
+    "recent_anti_air_flyers",
+    "broods_desired",
+    "brood_morph_candidates",
+    "morph_brood_lord",
+    "manage_morphs",
+    "research_ready",
+    "brood_gas_due",
+    "gas_target",
+    "focus_target",
+    "corruptor_has_target",
+    "brood_anchor",
+    "escort_army",
+    "brood_pace_point",
+    "control_army",
+    "hunt_actions"
+   ],
+   "checks": [
+    "Fixtures S1-S7",
+    "Fixtures C1-C3",
+    "Fixtures P1-P2",
+    "Fixture H1",
+    "Injected-unit replays of games 10 and 00",
+    "state_growth on match 00"
+   ]
+  },
+  {
+   "change_id": "C4",
+   "functions": [
+    "root.json name",
+    "module docstring",
+    "UNIT_TYPES (113 added)"
+   ],
+   "checks": [
+    "code_policy load reports name crossrace-run2-gen3",
+    "state_growth flat (no new state collections)"
+   ]
+  }
+ ]
+}

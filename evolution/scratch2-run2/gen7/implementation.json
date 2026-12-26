@@ -1,0 +1,85 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch2-run2-gen7",
+ "parent_id": "scratch2-run2-gen4",
+ "evidence": [
+  "Parent gen4 15/24; early_roaches prepare fired in 24/24 parent games (~199 s) and stalled drones in macro-roach games (plan.json evidence).",
+  "Parent first Zergling 2:44-2:49 / Queen 3:03 vs D/E ling arrivals; D/E record 1/5.",
+  "Open-loop replay of the final policy over all 48 evidence traces to 420 s classifies every game as its engine-known family (macro_read A/B, unscouted 00/05, early_roaches C 194-196 s, early_lings D/E 131-175 s)."
+ ],
+ "primary_hypothesis": "Pool-first opening plus an opening read that prepares only on observable rush signals (or an unscouted main) keeps the parent's defense against roach/ling rushes while letting macro-roach games drone to ~38-40 workers at 5:00 instead of ~25, which the parent's retained fortress/wave mid-game converts into more wins.",
+ "predicted_observable_change": "First Zergling <= 2:35 and first Queen <= 2:40; in macro reads intel macro_read at 225 s, no emergency_defense intents before 270 s and ready_drones_at_300 >= 32; roach rush games show early_roaches <= 200 s and spines by ~4:00; ling floods show early_lings <= 195 s. Mid-game behaviour identical to the parent apart from economy-driven timing.",
+ "possible_regressions": [
+  "Roach-rush family C: ~3-8 fewer drones at 4:30-6:00 in the simulator (pool-first + earlier prepare).",
+  "A CheatInsane timing after a macro read is answered only by the parent's pressure/incoming rules.",
+  "Extra early Overlords from the pending-hall supply rule."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory('output') loads policy.py/root.json (name scratch2-run2-gen7).",
+  "Behaviour suite (39 assertions, all pass): warren 50% at 170 s (start 150 s) is not a rush; warren 90% at 165 s (start 130 s) reads roach rush; finished warren at 183 s reads roach rush; finished warren at 190 s is not a rush; 1 roach at 199 s reads roach rush; 1 roach at 201 s is not a rush; 3 roaches at 217 s read roach rush; 3 roaches at 219 s are not a rush; 5 lings at 194 s read ling flood; 5 lings at 196 s are not a flood; 8 lings at 234 s read ling flood; 7 lings at the enemy base at 230 s are not a flood; 4 lings in our half at 239 s read ling flood; baneling nest at 230 s prepares; baneling nest first seen at 250 s (main scouted) does not prepare; banelings at 299 s prepare; own ling within 10 of the enemy start sets main_checked; no rush signal + scouted main by 225 s = macro_read, no prepare; macro read stays unprepared with 2 lings at 260 s; no unit at the enemy main by 225 s = unscouted, prepare; unscouted prepare ends at 330 s; remembered roaches (8 supply) in our half at 300 s = early_incoming, prepare; supply_production ignores a 50%-built hatchery and orders an Overlord at 5 free supply (used >= 50); opening orders an Overlord at 19/20 while the natural is 40% built; emergency_defense orders the due Overlord before roaches at 39/40; ling raid at our hall before 360 s aborts the opening (parent rule kept); sim macro: pool placed by 75 s, natural by 100 s; sim macro: first Zergling <= 155 s and first Queen <= 160 s (parent sim 172/180); sim macro: macro_read at 225 s and prepare never true; sim macro: no emergency_defense production; sim macro: drones at 300 s >= parent + 8; sim macro: third hatchery placed before 250 s; sim macro: roach warren still started by 200 s; sim roach rush: early_roaches by 200 s; sim roach rush: 2 spines by 240 s, >= 4 roaches by 270 s; sim ling flood: early_lings by 195 s; sim ling flood: >= 8 lings, 2 queens and a spine by 210 s; sim dead scouts: unscouted at 225 s and prepare from then; sim macro to 600 s: state stays small and no rejected intents",
+  "Open-loop replay of all 48 evidence traces (gen4 and gen6) to 420 s with the final policy: no exceptions, reads per family as listed in evidence, 0 emergency intents in 14 macro-read traces, mean tick ~0.5 ms, max 11.0 ms, state <= 9.6 KB at 420 s.",
+  "input/state_growth.py --policy output on 00-scratch2-run2-gen4 (5964 ticks, mean 1.6 ms, worst 13.2 ms, state <= 20 KB) and 06-scratch2-run2-gen6 (6019 ticks, mean 1.6 ms, worst 12.2 ms, state <= 24 KB): no collection grows with elapsed ticks.",
+  "Synthetic closed-loop simulator (not SC2): supply-blocked seconds to 360 s macro 14.3 vs parent 15.7; roach scenario 26.4 vs 15.7 (recorded as regression risk); lings 14.3 vs 7.1."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "OPENING",
+    "opening_build_order",
+    "opening_supply",
+    "opening_supply_due",
+    "opening_act"
+   ],
+   "checks": [
+    "sim macro: pool placed by 75 s, natural by 100 s",
+    "sim macro: first Zergling <= 155 s and first Queen <= 160 s",
+    "opening orders an Overlord at 19/20 while the natural is 40% built",
+    "ling raid at our hall before 360 s aborts the opening (parent rule kept)"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "update_intel",
+    "read_opening",
+    "rush_signal",
+    "update_pressure",
+    "update_world"
+   ],
+   "checks": [
+    "read_rules unit cases (warren progress inference, roach/ling/bane thresholds, our-half lings, main_checked, macro_read, unscouted, early_incoming)",
+    "48-trace open-loop replay classification",
+    "sim roach/lings/dead-scout scenarios"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "supply_production",
+    "emergency_defense",
+    "opening_supply_due"
+   ],
+   "checks": [
+    "supply_production ignores a 50%-built hatchery and orders an Overlord",
+    "emergency_defense orders the due Overlord before roaches at 39/40",
+    "sim macro: drones at 300 s >= parent + 8; no emergency_defense production; macro_read and never prepare"
+   ]
+  },
+  {
+   "change_id": "C4",
+   "functions": [
+    "root.json name",
+    "module docstring"
+   ],
+   "checks": [
+    "loader reports name scratch2-run2-gen7"
+   ]
+  }
+ ]
+}

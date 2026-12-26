@@ -1,0 +1,1011 @@
+{
+ "agent_name": "critic_agent",
+ "task": "postmortem",
+ "candidate_id": "stage1-multi-gen2",
+ "editing_parent_id": "stage1-multi-gen1",
+ "analyzed_policies": {
+  "stage1-multi-gen1": {
+   "path": "evidence/policies/stage1-multi-gen1",
+   "code_sha256": "aa7253b92c64aecffb0ebe33cfca0ddfc57ecf0668a80e8277e89b5cecbace3c",
+   "note": "identical to INPUT/parent; plan = evidence/compared_plan.json"
+  },
+  "initial": {
+   "path": "evidence/policies/initial",
+   "code_sha256": "c0eaceb76fe2af6a7def5e2555107e57ffb7ad74e2a482aadb00c5b0ffea13cd",
+   "note": "previous parent; graded only against its own round-1 diagnosis"
+  }
+ },
+ "covered_match_ids": [
+  "00-initial",
+  "00-stage1-multi-gen1",
+  "01-initial",
+  "01-stage1-multi-gen1",
+  "02-initial",
+  "02-stage1-multi-gen1",
+  "03-initial",
+  "03-stage1-multi-gen1",
+  "04-initial",
+  "04-stage1-multi-gen1",
+  "05-initial",
+  "05-stage1-multi-gen1",
+  "06-initial",
+  "06-stage1-multi-gen1",
+  "07-initial",
+  "07-stage1-multi-gen1"
+ ],
+ "batch_summary": {
+  "stage1-multi-gen1": "7 Victory (9:09-35:48), 1 Defeat (seed 700400007, 28:10)",
+  "initial": "2 Victory (39:06, 39:36), 4 Defeat (7:55-38:25), 2 time limit",
+  "evaluation": "select_candidate: 5 improved pairs, 0 regressed, 3 tied (seeds 3, 7, 8)",
+  "selfplay": "none supplied",
+  "invalid_launches": "none"
+ },
+ "findings": [
+  {
+   "id": "F1",
+   "match_id": "06-stage1-multi-gen1",
+   "severity": "critical",
+   "owner_hint": "planner_agent+coding_agent",
+   "game_time": "3:07-9:25 (loops ~4200-12650)",
+   "nodes": "macro_actions: army_production (policy.py:2329-2376), worker_target (1626-1658), update_threat_level/clear_threat (975-1031), gas_demand (1661-1680)",
+   "intended": "Plan BO12/AD1: under HIGH threat hold Drones at the current count with a minimum of 20, 10-12 Roaches, 2-3 Spines; after the attack is repelled, Drones take 2 of 3 larvae and a counterattack fires if our army is >=1.3x the enemy army.",
+   "cause": "Earliest divergence in the only loss. HIGH was set at 187.5 s (enemy Roach seen at 3:07; late natural 2:23). The high branch then spent every mineral before Drones: the reservation ledger cycles roach_defense_floor -> supply -> emergency_ground -> base_inject_queen -> spare_queen -> home_98 (Spine) from 205 s to 455 s. Drones were also consumed by 3 Spines, the Warren and a 2nd Extractor (plan BO10). worker_target was 20, but army_first plus the reservations meant no Drone train intent was emitted from 150 s until 401.1 s (trace line 1205), just after the clear. Gas was mis-staffed: with 11-13 Drones, 2 mined gas and the 2nd Extractor had 0 harvesters from ~240 s until 437 s, while gas banked 80-160 and minerals stayed at 5-120. The enemy attack (17 Zerglings + 9 Roaches) was held at 4:56-5:30 at an even trade. The policy recorded 2200 lost vs 2250 killed, so the AD1 clear waited for enemy_in_our_half + 30 s and the defense episodes re-armed twice (350 s and 435 s Banelings). Threat cleared at 396.8 s (attack_repelled). No threat_clear_counter fired: our army weight (8 Roaches, 2 Queens) was below 1.3x the visible enemy weight of 17. The plan is internally inconsistent here: BO12 asks for a 20-Drone floor, but E2/A1 put Roach floor, Queens and Spines ahead of it, and nothing replaces Drones consumed by defensive structures. Coding followed E2 and did not enforce the floor.",
+   "observed_effect": "Drones 16 -> 13 at 3:34 -> 11-13 until 7:00 -> 31 at 9:03, against the enemy 18 -> 52. Mineral rate was 587-699/min vs 867-1287 (replay L16-L39). Lair started at 9:25 vs 5:01-5:33 in the macro seeds; 3rd Hatchery at 9:30. At 6:00 we had 12 workers / 32 supply vs 23 / 33. The economic deficit was never recovered: 42 vs 68 workers at 12:00, and the enemy reached 190 supply at 15:36 while we never did.",
+   "uncertainty": "High. The same opening was beaten in seeds 5/6, where the enemy committed more and lost more, so the deficit here partly reflects a stronger (even-trade) enemy timing. Whether a 20-Drone floor would still have held the 4:56 attack is untested; it costs about 4 Roaches of minerals before the fight.",
+   "evidence_refs": [
+    {
+     "path": "evidence/06-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "635c72bdd2b714b1d2f80fad2687e947633ac1812893971b728efcfc48d63b46",
+     "line_start": 437,
+     "line_end": 677,
+     "note": "threat medium at 143.6 s, high at 187.5 s; drones 16->12, larvae 4-9, worker_target 20"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "635c72bdd2b714b1d2f80fad2687e947633ac1812893971b728efcfc48d63b46",
+     "line_start": 602,
+     "line_end": 1412,
+     "note": "ledger reservations roach_defense_floor/spare_queen/emergency_ground/base_inject_queen/home_98; drones 11-13; no Drone train intent from 150 s until 401.1 s (line 1205)"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "635c72bdd2b714b1d2f80fad2687e947633ac1812893971b728efcfc48d63b46",
+     "line_start": 1187,
+     "line_end": 1217,
+     "note": "threat_cleared attack_repelled at 396.8 s; first_defense_result own_lost 2200 vs enemy_lost 2250; counter_request None; army_value_seen 17"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/replay.jsonl",
+     "sha256": "6d17fbf7dcb903ca1cfc186afcafda1fa90596ba19ca4ffcb018af235f273f1f",
+     "line_start": 14,
+     "line_end": 39,
+     "note": "stats 3:05-9:03: P1 workers 15->13->12->31 vs P2 19->52"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/replay.jsonl",
+     "sha256": "6d17fbf7dcb903ca1cfc186afcafda1fa90596ba19ca4ffcb018af235f273f1f",
+     "line_start": 118,
+     "line_end": 118,
+     "note": "fight 4:56-5:30: P1 lost 1100 (8 Roach, 2 Queen), P2 lost 1325 (17 Zergling, 9 Roach)"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/digest.md",
+     "sha256": "78409e44c07838f39cb7f614030da4d409a08fd96bb19afc4c868b5f709c5782",
+     "line_start": 10,
+     "line_end": 14,
+     "note": "every-3-min economy"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/digest.md",
+     "sha256": "78409e44c07838f39cb7f614030da4d409a08fd96bb19afc4c868b5f709c5782",
+     "line_start": 41,
+     "line_end": 42,
+     "note": "tech timings: Lair 9:25 (P2 Lair 6:16)"
+    }
+   ]
+  },
+  {
+   "id": "F2",
+   "match_id": "06-stage1-multi-gen1",
+   "severity": "high",
+   "owner_hint": "planner_agent",
+   "game_time": "9:00-28:10",
+   "nodes": "combat_actions launch_readiness (policy.py:3277-3305); macro worker ladder/expansion (E1/E4); next_army_type (2263-2311)",
+   "intended": "Plan mid_game: 4-5 bases and 66 Drones with Roach/Hydra and anti-air, ~190 supply by 12:30-13:30, defend on creep and counterattack, then launch via M4.",
+   "cause": "Planner gap. After falling about 20 workers behind (F1), the policy followed the normal macro ladder (worker_target 44 -> 60 -> 70, desired bases 5-6) with no rule that compares our army with the enemy army it had seen. intel.army_value_seen rose from 17 at 600 s to 47 at 720 s and 102 at 840 s (heavy_air: Brood Lords). Over 10:00-15:00 the bot made 50 Drones but only 15 Roaches, 7 Hydras and 4 Queens. It started 5 Hatcheries (9:30-15:30) and 8 Spores, and gas banked 533-701 while larvae sat at 25-44 with minerals of 20-105. No launch condition could be met: supply never reached 185, army supply never reached 100/120, and dominance needed 1.5x the enemy. launches stayed empty for the whole game. Expansion builders died at three sites (site_4, site_2, site_8 builder_died).",
+   "observed_effect": "Army value 3300 vs 6125 at 12:00 and 3625 vs 9300 at 14:03. The enemy hit at 14:16 (Mutalisk/Baneling, L120) and 15:31-20:00 (L122: we lost 14075 incl. 47 Roach, 85 Zergling, 14 Spines; they lost 7175) with Infestors, Vipers and Brood Lords at 3/3. The bot rebuilt with Roach/Zergling, collapsed base by base from 22:59 (L128-L133) and lost at 28:10. 0 enemy structures destroyed; peak 4 units in the enemy half; the army never left home.",
+   "uncertainty": "Medium. Building army earlier means fewer Drones, and whether 2:1 army parity at 12:00 was reachable from a 12-worker 6:00 economy is untested. The defense micro (fungal/abduct, transfuse) cannot be judged from 30 s samples.",
+   "evidence_refs": [
+    {
+     "path": "evidence/06-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "635c72bdd2b714b1d2f80fad2687e947633ac1812893971b728efcfc48d63b46",
+     "line_start": 1622,
+     "line_end": 2612,
+     "note": "intel army_value_seen 12.7 -> 46.9 -> 102.3, air/heavy_air true; worker_target 44-70; expansion desired 5"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "635c72bdd2b714b1d2f80fad2687e947633ac1812893971b728efcfc48d63b46",
+     "line_start": 2492,
+     "line_end": 3722,
+     "note": "larvae 25-44 idle with minerals 25-460; expansion attempts builder_died; army mode gather/defend only"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "635c72bdd2b714b1d2f80fad2687e947633ac1812893971b728efcfc48d63b46",
+     "line_start": 5070,
+     "line_end": 5070,
+     "note": "final state: launches []"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/replay.jsonl",
+     "sha256": "6d17fbf7dcb903ca1cfc186afcafda1fa90596ba19ca4ffcb018af235f273f1f",
+     "line_start": 42,
+     "line_end": 63,
+     "note": "stats 10:00-15:00: P1 army_value 1975-3625 vs P2 3675-9300"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/replay.jsonl",
+     "sha256": "6d17fbf7dcb903ca1cfc186afcafda1fa90596ba19ca4ffcb018af235f273f1f",
+     "line_start": 120,
+     "line_end": 134,
+     "note": "fights 14:16-28:10, all at P1 bases"
+    },
+    {
+     "path": "evidence/06-stage1-multi-gen1/digest.md",
+     "sha256": "78409e44c07838f39cb7f614030da4d409a08fd96bb19afc4c868b5f709c5782",
+     "line_start": 22,
+     "line_end": 37,
+     "note": "army composition and largest engagements"
+    }
+   ]
+  },
+  {
+   "id": "F3",
+   "match_id": "07-stage1-multi-gen1",
+   "severity": "high",
+   "owner_hint": "coding_agent+planner_agent",
+   "game_time": "15:00-34:00",
+   "nodes": "army_production (policy.py:2329-2376: break when typ unaffordable), next_army_type (2263-2311), gas_demand (1661-1680, max 6)",
+   "intended": "Plan A3/E3/E9: Hive Ultralisks at 20-25% of army supply (>=4 by ~19:00), 6 operating extractors with replacement, bank sink at minerals >1500, remax from bank.",
+   "cause": "Gas starvation plus a production path with no mineral-only fallback. From 15:00 the composition tables return only gas-costing types (Hydra 50, Corruptor 100, Ultralisk 200, Ravager 75). army_production breaks when that type is unaffordable (policy.py:2374-2376), so larvae and minerals pile up. gas_demand caps operating extractors at 6: at 25:00 there were 12 extractors, 6 depleted, 6 operating with 17 gas workers and 62-64 Drones on 9 mining bases. Plan E3/E4 fixed 6 operating geysers while bases rose to 9-10, and its bank sink lists no mineral-only army.",
+   "observed_effect": "824 of 2147 sampled ticks (every 3rd tick, 900-2040 s) had >=1000 minerals, >=10 larvae, >=8 free supply and <150 gas. Supply was 152/150/156 at 15:00/20:00/25:00 with 68-157 idle larvae and minerals 980-6570. At 25:00 (line 4501) the tick emitted no train intent with 1345 free minerals and 86 gas. Ultralisk Cavern started 18:00, but the first Ultralisk came at 20:39, 3 by 25:00, and 15 in total. Gas bank 14-146 from 15:00-30:00 against minerals 970-4720 (digest L15-L22).",
+   "uncertainty": "Low for the mechanism and the measured idle resources. Medium for the game effect: about 30-40 missing supply for ~15 min plausibly prolonged even trades, but the counterfactual fights are unplayed.",
+   "evidence_refs": [
+    {
+     "path": "evidence/07-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "3d5c2262c8099e51846a722380bbdb52449e2201daafde2c123c92ed71b48a5f",
+     "line_start": 2701,
+     "line_end": 6301,
+     "note": "sampled ticks at 900/1200/1500/1800/2100 s: larvae 68-157, extractors 6-15, gas workers 17-18, minerals 980-6570"
+    },
+    {
+     "path": "evidence/07-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "3d5c2262c8099e51846a722380bbdb52449e2201daafde2c123c92ed71b48a5f",
+     "line_start": 4501,
+     "line_end": 4502,
+     "note": "25:00: 12 extractors (6 with 0 contents), 0 train intents, ledger minerals 1345, gas 86, gas_demand 6, bank_sink true"
+    },
+    {
+     "path": "evidence/07-stage1-multi-gen1/replay.jsonl",
+     "sha256": "a556250877c06a26f0c4762a8718cffd78310067cf4b2f9f8ee434a253ff927b",
+     "line_start": 308,
+     "line_end": 308,
+     "note": "P1 builds: Cavern 18:00, first Ultralisk 20:39; units made per 5 min"
+    },
+    {
+     "path": "evidence/07-stage1-multi-gen1/digest.md",
+     "sha256": "828fd525f92c9305f3622213d51cf2d662f3b0828aa08cb0ce1126a12b6d05c4",
+     "line_start": 15,
+     "line_end": 23,
+     "note": "bank 970/39 at 15:00, 1895/14 at 21:00, 4720/126 at 33:00"
+    }
+   ]
+  },
+  {
+   "id": "F4",
+   "match_id": "07-stage1-multi-gen1",
+   "severity": "medium",
+   "owner_hint": "planner_agent",
+   "game_time": "7:15-33:34",
+   "nodes": "launch_readiness max_timing/dominance (policy.py:3296-3300), retreat lost_40_percent_in_20s (3559-3561), enter_or_leave_end_game",
+   "intended": "Plan M4b/M6/P5: max-supply commit with retreat hysteresis; end_game sweep once the enemy army is broken; wins before ~32:00.",
+   "cause": "Doctrine (Planner). max_timing fires on our supply alone (>=185, or 13:30 with 100 army supply) with no check against the remembered enemy army or its static defense. dominance uses only currently visible enemy units. Launches therefore went into a near-equal enemy army on its creep (Infestors, Vipers, Spines and Mutalisks; the enemy also led upgrades from ~13:00 and reached 3/3 at 16:48 vs our 22:24). The retreat rule then correctly pulled back after a 40% loss. Plan P5 time-based end_game (>=25:00 and >=150 army supply) is unreachable when ~64 Drones and 12-13 Queens fill supply, so end_game was entered only by dominance at 2014.6 s.",
+   "observed_effect": "9 launches: 8 retreated, 7 of them on lost_40_percent_in_20s. Example: the 12:33 max_timing (84 supply, 45 units, arrived together in the enemy half by 12:45) lost 3950 vs 1450 at the enemy natural (L149) and retreated at 12:57. Army trade over the game was 58525 lost vs 58125 killed. The win came from attrition: the 27:30-30:32 fight killed 31 Drones (L165) and the enemy fell to 44 workers / 2200 army at 30:00 (L123). Victory at 35:48 against the plan target of 32:00 and the 40:00 cap. 110 enemy structures were destroyed (digest L4).",
+   "uncertainty": "Medium. The enemy upgrade lead (3/3 by 16:48) and the gas-starved supply (F3) both lowered launch strength. Fungal/abduct effects are not observable in the replay summary.",
+   "evidence_refs": [
+    {
+     "path": "evidence/07-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "3d5c2262c8099e51846a722380bbdb52449e2201daafde2c123c92ed71b48a5f",
+     "line_start": 1307,
+     "line_end": 6347,
+     "note": "army mode transitions: launches at 435/753/828/942/1064/1385/1561/1680/1937 s, retreats lost_40_percent_in_20s, end_game at 2014.6 s"
+    },
+    {
+     "path": "evidence/07-stage1-multi-gen1/army_activity.jsonl",
+     "sha256": "76fce61bc96c1c0cf3e1a4a76ebab9cc631ed0ab20b231f159b3009a5c79f707",
+     "line_start": 147,
+     "line_end": 160,
+     "note": "12:10-13:15 launch: 45-48 units, 39-40 in the enemy half at 12:45-12:50, 25 left at 13:00, retreat orders"
+    },
+    {
+     "path": "evidence/07-stage1-multi-gen1/replay.jsonl",
+     "sha256": "a556250877c06a26f0c4762a8718cffd78310067cf4b2f9f8ee434a253ff927b",
+     "line_start": 52,
+     "line_end": 53,
+     "note": "12:30 stats: P1 army 6825 vs P2 7350"
+    },
+    {
+     "path": "evidence/07-stage1-multi-gen1/replay.jsonl",
+     "sha256": "a556250877c06a26f0c4762a8718cffd78310067cf4b2f9f8ee434a253ff927b",
+     "line_start": 148,
+     "line_end": 175,
+     "note": "all 29 fights"
+    },
+    {
+     "path": "evidence/07-stage1-multi-gen1/replay.jsonl",
+     "sha256": "a556250877c06a26f0c4762a8718cffd78310067cf4b2f9f8ee434a253ff927b",
+     "line_start": 122,
+     "line_end": 123,
+     "note": "30:00: P2 44 workers, army 2200"
+    }
+   ]
+  },
+  {
+   "id": "F5",
+   "match_id": "01-stage1-multi-gen1",
+   "severity": "medium",
+   "owner_hint": "planner_agent",
+   "game_time": "7:17-18:13",
+   "nodes": "launch_readiness dominance/max_timing; begin_retreat",
+   "intended": "M4/M6: commit when favorable; counterattack after favorable defense; finish the game.",
+   "cause": "Same launch pattern as F4, against a weaker enemy. Dominance launches at 7:17 and 10:00 (40-70 supply) and a max_timing at 12:07 met enemy armies at their natural and retreated on lost_40_percent_in_20s. Each regroup plus remax was enough because our income was higher (65 vs 64 workers at 10:00, 8-10 bases).",
+   "observed_effect": "Victory at 18:13. 4 of 5 launches retreated. Fights at the enemy natural: 7:40 lost 1400 vs 575 (L79), 10:04 3950 vs 2200 (L80), 12:22 4700 vs 4100 (L82). The 15:05 launch never retreated: 15:27-17:30 killed 68 Drones and 41 other targets (L88), with structure kills from 13:30. This verifies that the army left home, reached the enemy bases and destroyed structures.",
+   "uncertainty": "Low for the facts. Whether fewer early probes would have won earlier is untested.",
+   "evidence_refs": [
+    {
+     "path": "evidence/01-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "c1457edc2ab06875ec16f906d177718157edd5cf3e73cda5aba20f7db706f368",
+     "line_start": 1322,
+     "line_end": 3257,
+     "note": "launch/retreat/end_game transitions"
+    },
+    {
+     "path": "evidence/01-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "c1457edc2ab06875ec16f906d177718157edd5cf3e73cda5aba20f7db706f368",
+     "line_start": 3280,
+     "line_end": 3280,
+     "note": "final launches record"
+    },
+    {
+     "path": "evidence/01-stage1-multi-gen1/replay.jsonl",
+     "sha256": "45f5396e88b871fbc3dfd62e7438a600055bc04c2781143dc16fe56aa364d96e",
+     "line_start": 78,
+     "line_end": 91,
+     "note": "fights"
+    }
+   ]
+  },
+  {
+   "id": "F6",
+   "match_id": "00-stage1-multi-gen1",
+   "severity": "info",
+   "owner_hint": "retain",
+   "game_time": "2:25-13:33",
+   "nodes": "update_threat_level (macro), worker ladder, launch_readiness dominance",
+   "intended": "AD3 macro opening when the enemy natural starts by 2:00; Drones within 4 of the parent at 6:00; 3rd base ~8:00.",
+   "cause": "The working core. Threat was classified macro at 145 s from the enemy natural start. The economy ran ahead of the parent (39 vs 32 workers at 6:00), the 3rd Hatchery came at 7:30 and Lair at 5:01. Two dominance launches (6:59, 8:40) retreated on the 40% rule. The third (11:00) committed and won.",
+   "observed_effect": "Victory at 13:33. Enemy Hatcheries killed at 9:03 and 11:41; 42 Drones killed at 11:17-13:30 (L60); army trade 12150 vs 6750. Policy state ended at 119 KB with p95 tick 11.6 ms (parent 5.4 MB, 258.5 ms).",
+   "uncertainty": "Low. This was a macro seed in which the enemy did not pressure early.",
+   "evidence_refs": [
+    {
+     "path": "evidence/00-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "bf1849d3d9d029128f2749b8dad383ee94ee95186e5dce88f68b56c9fb748268",
+     "line_start": 437,
+     "line_end": 437,
+     "note": "threat macro at 145 s"
+    },
+    {
+     "path": "evidence/00-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "bf1849d3d9d029128f2749b8dad383ee94ee95186e5dce88f68b56c9fb748268",
+     "line_start": 1247,
+     "line_end": 2372,
+     "note": "launches 419/520/660 s and end_game at 762.9 s"
+    },
+    {
+     "path": "evidence/00-stage1-multi-gen1/replay.jsonl",
+     "sha256": "8cfb97a39c2a9cbedd953b182ec876e91665772020201c71649f3971776f3c0c",
+     "line_start": 58,
+     "line_end": 61,
+     "note": "fights"
+    },
+    {
+     "path": "evidence/00-stage1-multi-gen1/digest.md",
+     "sha256": "5d3f3d4b17d39f46ffac15ce541889706bd765e4f22264619cd3e30a0735a871",
+     "line_start": 1,
+     "line_end": 6,
+     "note": "outcome summary"
+    }
+   ]
+  },
+  {
+   "id": "F7",
+   "match_id": "02-stage1-multi-gen1",
+   "severity": "info",
+   "owner_hint": "retain",
+   "game_time": "7:53-15:26",
+   "nodes": "launch_readiness; end_game squads",
+   "intended": "Max-supply commit ~12:30-14:00 and multi-squad cleanup.",
+   "cause": "The working core, with the F4/F5 launch pattern. The 7:53 dominance and 11:50 max_timing launches retreated (L67: 2900 vs 2200; L69: 4625 vs 3350). The 12:57 launch held. end_game came at 858.6 s with a flank squad.",
+   "observed_effect": "Victory at 15:26. 13:09-15:13 killed 70 Drones and 4 Hatcheries (L71); 190 supply reached at 12:01.",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/02-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "0e8c29844145e7d3bff2a9f7640e5144eb2b0fba079f3b72d2bf96f88feb60ce",
+     "line_start": 1427,
+     "line_end": 2582,
+     "note": "launch/retreat/end_game transitions"
+    },
+    {
+     "path": "evidence/02-stage1-multi-gen1/replay.jsonl",
+     "sha256": "dee0b94c40f63902d7428283f9fda1bd65824b355078dd3edc41be7c0efa1096",
+     "line_start": 66,
+     "line_end": 73,
+     "note": "fights"
+    }
+   ]
+  },
+  {
+   "id": "F8",
+   "match_id": "03-stage1-multi-gen1",
+   "severity": "info",
+   "owner_hint": "retain",
+   "game_time": "7:40-10:35",
+   "nodes": "launch_readiness dominance; end_game hunter squad",
+   "intended": "Dominance commit when our army is >=1.5x the enemy estimate.",
+   "cause": "A single 53-supply dominance launch at 460 s reached the enemy natural at 474 s and never retreated. The enemy (2 bases, 2575 peak army) was out-scaled.",
+   "observed_effect": "Victory at 10:35. 7:53-10:31 killed 41 Drones and 26 Roaches for 2650 lost (L46). First Hatchery kill at 8:08.",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/03-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "74f84e49cd0a6f9650cf12690e6f9ff0b0270efe3d54a4e1770540fbf91ba065",
+     "line_start": 1382,
+     "line_end": 1877,
+     "note": "launch at 460 s, end_game at 600 s"
+    },
+    {
+     "path": "evidence/03-stage1-multi-gen1/replay.jsonl",
+     "sha256": "137087cdb3b85e6f64489c98056eddb0477409b6fe29c75165196d67feacfec4",
+     "line_start": 46,
+     "line_end": 47,
+     "note": "fights"
+    }
+   ]
+  },
+  {
+   "id": "F9",
+   "match_id": "04-stage1-multi-gen1",
+   "severity": "info",
+   "owner_hint": "retain",
+   "game_time": "2:30-9:09",
+   "nodes": "update_threat_level (medium->high via six_army_units_left_enemy_base), clear_threat counter_request, launch threat_clear_counter",
+   "intended": "AD1/AD2 threat branch: hold the early timing on creep, then counterattack.",
+   "cause": "Threat went medium at 150 s (enemy natural absent), high at 255 s (six army units left the enemy base; this is the CR-2 escalation working in play) and cleared at 320 s after the 4:35 Zergling/Baneling bust was repelled. clear_threat issued a counter request and an 18-supply counter launched at 316 s.",
+   "observed_effect": "Victory at 9:09. At 4:35 we lost 25 and the enemy 700 (7 Zergling, 7 Baneling; L42). The counter killed 26 Drones and the whole enemy tech tree (L44). The parent reached the 40:00 time limit on this seed, so the pair improved.",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/04-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "76b9ab72c593be28cd318cc96a73b22c6b0f447f8955746a9d38e7a217e6fb9a",
+     "line_start": 452,
+     "line_end": 962,
+     "note": "threat medium 150 s -> high 255 s -> cleared 320 s"
+    },
+    {
+     "path": "evidence/04-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "76b9ab72c593be28cd318cc96a73b22c6b0f447f8955746a9d38e7a217e6fb9a",
+     "line_start": 962,
+     "line_end": 1637,
+     "note": "threat_clear_counter launch and engagement"
+    },
+    {
+     "path": "evidence/04-stage1-multi-gen1/replay.jsonl",
+     "sha256": "2a10bd43f50e052187f694273bd61eb8ba570f4d480a777c2af3cbb4b6f9f2ef",
+     "line_start": 22,
+     "line_end": 23,
+     "note": "5:00 stats: P1 army 1450 vs P2 625"
+    },
+    {
+     "path": "evidence/04-stage1-multi-gen1/replay.jsonl",
+     "sha256": "2a10bd43f50e052187f694273bd61eb8ba570f4d480a777c2af3cbb4b6f9f2ef",
+     "line_start": 42,
+     "line_end": 44,
+     "note": "fights"
+    }
+   ]
+  },
+  {
+   "id": "F10",
+   "match_id": "05-stage1-multi-gen1",
+   "severity": "info",
+   "owner_hint": "retain",
+   "game_time": "2:25-10:33",
+   "nodes": "update_threat_level (high via enemy_roach_by_3_55), clear_threat no_attack_by_6_30, threat_clear_counter",
+   "intended": "AD1 high response, then clear at 6:30 with >=8 Roaches and counterattack.",
+   "cause": "High at 190 s from a Roach seen. Drones were held at 15-16 with 10 Roaches, 3 Queens and a Spine by 5:00, roughly matching the enemy army (1550 vs 1750). The enemy did not attack. The threat cleared at 390 s and a 40-supply counter launched immediately.",
+   "observed_effect": "Victory at 10:33. The counter killed 21 Zerglings, 14 Roaches and 9 Drones for 1425 lost (L46), then the main (L47). The parent lost this seed at 8:04, so the early branch converted a loss into a win.",
+   "uncertainty": "Medium on why the enemy did not commit (alternative: our visible Roach/Spine count deterred the AI). The 6:30 clear plus counter is what decided the game.",
+   "evidence_refs": [
+    {
+     "path": "evidence/05-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "942aa351fdd356b98e2192c61381120143e2e1c2f929950b0345875d9cffc50e",
+     "line_start": 437,
+     "line_end": 1172,
+     "note": "threat medium 145 s -> high 190 s -> cleared 390 s"
+    },
+    {
+     "path": "evidence/05-stage1-multi-gen1/policy-player-1.jsonl.gz",
+     "sha256": "942aa351fdd356b98e2192c61381120143e2e1c2f929950b0345875d9cffc50e",
+     "line_start": 1172,
+     "line_end": 1892,
+     "note": "counter launch and end_game"
+    },
+    {
+     "path": "evidence/05-stage1-multi-gen1/replay.jsonl",
+     "sha256": "2df201e9ac2b0764b39f404f09d669e1182b8acfd5e75e7774c3f1255600729a",
+     "line_start": 22,
+     "line_end": 23,
+     "note": "5:00 stats"
+    },
+    {
+     "path": "evidence/05-stage1-multi-gen1/replay.jsonl",
+     "sha256": "2df201e9ac2b0764b39f404f09d669e1182b8acfd5e75e7774c3f1255600729a",
+     "line_start": 46,
+     "line_end": 47,
+     "note": "fights"
+    }
+   ]
+  },
+  {
+   "id": "F11",
+   "match_id": "00-initial",
+   "severity": "info",
+   "owner_hint": "historical",
+   "game_time": "0:00-40:00",
+   "nodes": "parent initial expansion/launch logic",
+   "intended": "Parent plan (round 1).",
+   "cause": "Parent defects already diagnosed in round 1 (round-1 F7/F11): expansion stalled at 2 bases at the end vs 12, launches cycled through rendezvous/regroup, and state reached 5.4 MB.",
+   "observed_effect": "Time limit at 40:00 (0.5). Army trade 71775 vs 60300 was favorable but the bank reached 8510 and the economy failed. The candidate won this seed at 13:33 (F6).",
+   "uncertainty": "Low; historical comparison only.",
+   "evidence_refs": [
+    {
+     "path": "evidence/00-initial/army_activity.jsonl",
+     "sha256": "3dec38d5537b9532d0c5bc717763cb7346969f3616a9278d9c5eef31bbc3c024",
+     "line_start": 302,
+     "line_end": 481,
+     "note": "modes contact_rendezvous at 25:00, defend with 0 army at 39:55"
+    },
+    {
+     "path": "evidence/00-initial/policy-player-1.jsonl.gz",
+     "sha256": "790aa679b81bc023bc84fd8a6cbf78f48082b7eac227b48119544254dd57fae7",
+     "line_start": 7202,
+     "line_end": 7203,
+     "note": "final state at 2400 s"
+    },
+    {
+     "path": "evidence/00-initial/digest.md",
+     "sha256": "2c1abddf327b74b04fb61d2207a85ea3162288609278105d20adde0dac4763f6",
+     "line_start": 1,
+     "line_end": 7,
+     "note": "summary"
+    }
+   ]
+  },
+  {
+   "id": "F12",
+   "match_id": "01-initial",
+   "severity": "info",
+   "owner_hint": "historical",
+   "game_time": "0:00-18:12",
+   "nodes": "parent defend/home_relevant_defense_shortfall",
+   "intended": "Parent plan.",
+   "cause": "Parent: 3 Hatcheries in total and a defend-dominated mode after max (50% of samples). The home collapsed at 15:35.",
+   "observed_effect": "Defeat at 18:12; 1 enemy structure killed. The candidate won this seed at 18:13 (F5).",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/01-initial/army_activity.jsonl",
+     "sha256": "3862c5a7c2b850445fb303940fafe79dbdb1ad334a769b9226b1cfcbe6e1dc76",
+     "line_start": 188,
+     "line_end": 214,
+     "note": "defend with 22 then 0 army"
+    },
+    {
+     "path": "evidence/01-initial/policy-player-1.jsonl.gz",
+     "sha256": "ac30b9eb4b9d618ef809934df507d54d905715c72c9290e49cbdf129a2afe1f4",
+     "line_start": 2702,
+     "line_end": 3278,
+     "note": "late_game to defeat"
+    },
+    {
+     "path": "evidence/01-initial/digest.md",
+     "sha256": "d8a2729bb0d5d2bd705751a7701f84c431e22224aaadafe1767b0432ae53dd38",
+     "line_start": 1,
+     "line_end": 7,
+     "note": "summary"
+    }
+   ]
+  },
+  {
+   "id": "F13",
+   "match_id": "02-initial",
+   "severity": "info",
+   "owner_hint": "historical",
+   "game_time": "0:00-39:36",
+   "nodes": "parent engage/advance cleanup",
+   "intended": "Parent plan.",
+   "cause": "Parent: won after the enemy army collapsed, but cleanup took until 39:36 with an 18.4k bank (round-1 F8).",
+   "observed_effect": "Victory at 39:36 (tie with the candidate win at 15:26 under the outcome score).",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/02-initial/army_activity.jsonl",
+     "sha256": "c9290cff4e1d743891c458a9511fc03403dc47ce24174395f8226d7a62d7e5a7",
+     "line_start": 362,
+     "line_end": 476,
+     "note": "engage local_relevant_advantage with 62-64 units, minerals 9300-18355"
+    },
+    {
+     "path": "evidence/02-initial/policy-player-1.jsonl.gz",
+     "sha256": "60480f7b2702fc5b85cd635f311694398d910808a7c2370737f83794b12f3fa1",
+     "line_start": 3602,
+     "line_end": 7129,
+     "note": "late game"
+    },
+    {
+     "path": "evidence/02-initial/digest.md",
+     "sha256": "eb56e93088cccd0671e966236ba52ca4ea918c641cda326f60f63dfe3ed7d194",
+     "line_start": 1,
+     "line_end": 7,
+     "note": "summary"
+    }
+   ]
+  },
+  {
+   "id": "F14",
+   "match_id": "03-initial",
+   "severity": "info",
+   "owner_hint": "historical",
+   "game_time": "0:00-38:25",
+   "nodes": "parent regroup health/cohesion gate",
+   "intended": "Parent plan.",
+   "cause": "Parent: 3 Hatcheries; launch floor/health/cohesion regroup (39% of samples); bank 12.5k.",
+   "observed_effect": "Defeat at 38:25. The candidate won this seed at 10:35 (F8).",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/03-initial/army_activity.jsonl",
+     "sha256": "106c58c7980f0209adfc52cc2ae03d0482ac574a46de01e69b6ddf2a128eddbe",
+     "line_start": 342,
+     "line_end": 462,
+     "note": "regroup launch_floor_health_cohesion_or_home_cover, then defend with 0 army"
+    },
+    {
+     "path": "evidence/03-initial/policy-player-1.jsonl.gz",
+     "sha256": "95842f7036e219c663c3893b02661b0c1bfb0c363cfd1f99a8e4eb6ca85fc20d",
+     "line_start": 4502,
+     "line_end": 6915,
+     "note": "end_game to defeat"
+    },
+    {
+     "path": "evidence/03-initial/digest.md",
+     "sha256": "efb2e62399bffa1cae489e72c2dcc71b60bb5613eba6f44d6f23e4da389c1f03",
+     "line_start": 1,
+     "line_end": 7,
+     "note": "summary"
+    }
+   ]
+  },
+  {
+   "id": "F15",
+   "match_id": "04-initial",
+   "severity": "info",
+   "owner_hint": "historical",
+   "game_time": "0:00-40:00",
+   "nodes": "parent regroup gate",
+   "intended": "Parent plan.",
+   "cause": "Parent: 4 Hatcheries vs 15, unfavorable trades (29950 vs 50825), regroup 44% of samples.",
+   "observed_effect": "Time limit (0.5). The candidate won this seed at 9:09 (F9).",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/04-initial/army_activity.jsonl",
+     "sha256": "5c56aa40190b60805d0aeaf485a36b002d16942f821a6954ffa35c306292e7de",
+     "line_start": 302,
+     "line_end": 481,
+     "note": "regroup at 25:00, defend with 0 army at 39:55"
+    },
+    {
+     "path": "evidence/04-initial/policy-player-1.jsonl.gz",
+     "sha256": "a6eae02176d88107d1ba939e03423f1072378e30287facea8ea32571067f4099",
+     "line_start": 3602,
+     "line_end": 7203,
+     "note": "late game to time limit"
+    },
+    {
+     "path": "evidence/04-initial/digest.md",
+     "sha256": "d0cba335612a8ee86407081e15f1f35e3b80cc7fae53480727c4a833ab15881f",
+     "line_start": 1,
+     "line_end": 7,
+     "note": "summary"
+    }
+   ]
+  },
+  {
+   "id": "F16",
+   "match_id": "05-initial",
+   "severity": "info",
+   "owner_hint": "historical",
+   "game_time": "0:00-8:04",
+   "nodes": "parent opening (no scouted threat branch)",
+   "intended": "Parent plan.",
+   "cause": "Parent: no scouting-keyed threat response (round-1 F1). It kept droning into a one-base Roach/Zergling timing and the natural fell at 5:37.",
+   "observed_effect": "Defeat at 8:04. The candidate won this seed at 10:33 (F10).",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/05-initial/army_activity.jsonl",
+     "sha256": "b4b52dc04570007af44892454a97459dfac78101e2ae063d6621291c1df78e1c",
+     "line_start": 60,
+     "line_end": 68,
+     "note": "assemble then defend shortfall at 4:50-5:30"
+    },
+    {
+     "path": "evidence/05-initial/policy-player-1.jsonl.gz",
+     "sha256": "eeae2450168350dfe2dcb533b4790568e3adb13ca37b00be9196cf159e294d74",
+     "line_start": 872,
+     "line_end": 1452,
+     "note": "collapse"
+    },
+    {
+     "path": "evidence/05-initial/digest.md",
+     "sha256": "14d352584a64fcdda7b132bb978c057453b839478d120075db8b98954d51d748",
+     "line_start": 1,
+     "line_end": 7,
+     "note": "summary"
+    }
+   ]
+  },
+  {
+   "id": "F17",
+   "match_id": "06-initial",
+   "severity": "info",
+   "owner_hint": "historical",
+   "game_time": "0:00-7:55",
+   "nodes": "parent opening",
+   "intended": "Parent plan.",
+   "cause": "Parent: the same early-timing loss as F16 (round-1 F3).",
+   "observed_effect": "Defeat at 7:55. The candidate survived the same opening on this seed but lost at 28:10 (F1, F2), so the pair is a tie under the outcome score. The early-defense goal itself (survive past 8:00) was met.",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/06-initial/army_activity.jsonl",
+     "sha256": "76513cc04261ea6befb8c3491d8c6bd8d4d4ece48343fb460f8414a08cb1b7f3",
+     "line_start": 60,
+     "line_end": 66,
+     "note": "assemble then defend shortfall"
+    },
+    {
+     "path": "evidence/06-initial/policy-player-1.jsonl.gz",
+     "sha256": "e7f4baa7f9944ea9bea8dfe6b431551d109aa9fddaab9d8e0cba4a70c2d4ca64",
+     "line_start": 872,
+     "line_end": 1425,
+     "note": "collapse"
+    },
+    {
+     "path": "evidence/06-initial/digest.md",
+     "sha256": "6be30eae81a3e63d04800bb0d14fee6580b5afe3d0ef8794c834e5ef786c6201",
+     "line_start": 1,
+     "line_end": 7,
+     "note": "summary"
+    }
+   ]
+  },
+  {
+   "id": "F18",
+   "match_id": "07-initial",
+   "severity": "info",
+   "owner_hint": "historical",
+   "game_time": "0:00-39:06",
+   "nodes": "parent recon/rendezvous cleanup",
+   "intended": "Parent plan.",
+   "cause": "Parent: won by home defense plus counterattack, but cleanup took until 39:06 with a 28.9k bank (round-1 F9).",
+   "observed_effect": "Victory at 39:06; the candidate won this seed at 35:48 (F3, F4). Both are wins and tied under the outcome score, and both were close to the 40:00 cap.",
+   "uncertainty": "Low.",
+   "evidence_refs": [
+    {
+     "path": "evidence/07-initial/army_activity.jsonl",
+     "sha256": "fd9ec2b46128995d5ccf88829b4319f4cbfa47360a1d3fe154ef6bbae55e8a35",
+     "line_start": 362,
+     "line_end": 470,
+     "note": "recon/contact_rendezvous with bank 25-28.8k"
+    },
+    {
+     "path": "evidence/07-initial/policy-player-1.jsonl.gz",
+     "sha256": "e4bdf02e905f19a503b6947cfdac15f6a1e1757ec3d12dbccb11466ec9bbf681",
+     "line_start": 4502,
+     "line_end": 7039,
+     "note": "end_game to victory"
+    },
+    {
+     "path": "evidence/07-initial/digest.md",
+     "sha256": "860e6e7f1df264c18484bbbb3a5b4505da0d2d9b9712f53aaaba5739cc74c016",
+     "line_start": 1,
+     "line_end": 7,
+     "note": "summary"
+    }
+   ]
+  }
+ ],
+ "macro": [
+  {
+   "analysis": "The candidate macro core works on macro seeds. Threat was classified macro at 145 s in seeds 1-4 and 8. Workers at 6:00 were 34-40 vs the parent's 27-32, Lair started at 5:01-5:33, the 3rd Hatchery came at 5:41-8:10 and 190 supply at 12:01-15:36. No expansion blocker of the round-1 kind appeared.",
+   "finding_ids": [
+    "F6",
+    "F7",
+    "F8",
+    "F5"
+   ]
+  },
+  {
+   "analysis": "The early-threat branch converted both 8-minute parent losses into survivals (seeds 6/7) and won seeds 5/6 by counterattack. On seed 7 its economic cost was not bounded. Drones fell to 11-13 for 3.5 min because Spines, the Warren and an unstaffed 2nd Extractor consumed Drones, and every mineral went to Roach/Queen/Spine reservations ahead of the plan's 20-Drone floor. The result was Lair at 9:25 and a 20-30 worker deficit that never closed. This is the earliest divergence of the only loss.",
+   "finding_ids": [
+    "F1",
+    "F9",
+    "F10",
+    "F17"
+   ]
+  },
+  {
+   "analysis": "Mid/late macro has two gaps. (a) There is no army-versus-enemy balance: on seed 7 the bot kept droning and expanding while its army was half the enemy's. (b) Late gas starvation: on seed 8 it ran 6 operating extractors on 9-10 bases, while composition tables made only gas units and production stalled instead of falling back to mineral units. That left 30-40 supply unused for ~15 min, with 100+ idle larvae and banks of up to 6.5k minerals.",
+   "finding_ids": [
+    "F2",
+    "F3"
+   ]
+  }
+ ],
+ "micro": [
+  {
+   "analysis": "The army leaves home, reaches the enemy bases and destroys structures in 7/8 games. First structure kills came at 6:09-13:30, and the enemy-half peak was 18-54 units. The only exception is seed 7, where no launch condition was ever met and 0 structures were destroyed. The retreat rule works as written: losing commits end within ~10-30 s and the army regroups and relaunches. There was no stuck-straggler or oscillation pattern in the launch transitions.",
+   "finding_ids": [
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F2"
+   ]
+  },
+  {
+   "analysis": "Engagement selection is the weak point. 16 of 23 launches across the 8 games retreated on lost_40_percent_in_20s or ratio_below_0_7. Early dominance probes (7:00-8:00, 40 supply) and max_timing pushes into enemy naturals with Infestors and Spines traded at 0.37-0.87 killed/lost (seed 2 L79/L80/L82, seed 8 L149). Against seed 8's 3/3 Infestor/Viper/Mutalisk army this cost ~13 minutes of even trades. This is a doctrine and army-quality problem (F3), not a command-execution defect. The 12:33 seed-8 push arrived cohesively (39-40 units in the enemy half) and still lost.",
+   "finding_ids": [
+    "F4",
+    "F5",
+    "F7"
+   ]
+  },
+  {
+   "analysis": "Seed 7's defensive losses (15:31-20:00: 14075 vs 7175) came from an army at 45% of the enemy's value and without anti-Brood Lord/Infestor tools. Control quality there cannot be separated from the economic deficit, so it is not assessed as a micro defect. Spell use (bile, transfuse) was not audited in detail this round.",
+   "finding_ids": [
+    "F2"
+   ]
+  }
+ ],
+ "opponent_strategy": [
+  {
+   "analysis": "The built-in Harder Zerg used two openings in this batch, identical across the two policies on the same seed. Macro: natural at 1:34-1:42 on seeds 1-4 and 8, Lair ~5:15, then Infestation Pit, Hive and Greater Spire by 11-13 min. Early pressure: natural at 2:22-2:28 on seeds 5-7, a Zergling/Baneling bust at 4:35 on seed 5 and a Roach/Zergling timing at 4:56 on seed 7. Seed 6 built 11 Roaches + 19 Zerglings by 5:00 but did not attack before our counter. The policy classified all 8 openings correctly from scouting by 2:30-4:15.",
+   "finding_ids": [
+    "F1",
+    "F6",
+    "F9",
+    "F10"
+   ]
+  },
+  {
+   "analysis": "In long games the enemy tech-switched to Infestor/Viper/Brood Lord plus Mutalisk/Corruptor (48 Mutalisks at 20-25 min on seed 8) and reached 3/3 upgrades by ~16:50, ahead of ours (seed 8 3/3 at 22:24; seed 7 never). The bot saw these units (heavy_air flags, army_value_seen 102 on seed 7), but its responses were limited to Spores, Hydras and Corruptors. There was no army-size adaptation (seed 7) and no gas expansion to afford the counter-units (seed 8).",
+   "finding_ids": [
+    "F2",
+    "F3",
+    "F4"
+   ]
+  }
+ ],
+ "robustness": [
+  {
+   "analysis": "Observed robustness: survival of early timings (3/3 late-natural seeds past 8:00), recovery from failed pushes through regroup and relaunch (seeds 1, 2, 8), multi-base replacement, and long-game state stability (final state 70-126 KB, p95 tick 6.6-21.6 ms, 0 rejected intents in all 8 games).",
+   "finding_ids": [
+    "F5",
+    "F6",
+    "F9",
+    "F10"
+   ]
+  },
+  {
+   "analysis": "Observed fragility: an even trade in the opening (seed 7) leaves the economy stunted with no catch-up path, so the bot plays from behind for 20 minutes and never attacks. Late games become gas-bound and slow to close (seed 8, 35:48, inside the cap by 4 min). With one loss and two 35-40 min games out of 8, robustness against stronger enemy tech paths is not established. Unassessed: lost scouts (the scouts survived every classification window), destroyed tech structures, and enemy air-only switches.",
+   "finding_ids": [
+    "F1",
+    "F2",
+    "F3",
+    "F4"
+   ]
+  }
+ ],
+ "recommendations": [
+  {
+   "id": "R1",
+   "finding_ids": [
+    "F1"
+   ],
+   "owner": "planner_agent",
+   "priority": "high",
+   "confidence": "medium",
+   "change": "Resolve the BO12 vs E2/A1 conflict in the high-threat branch and add an economic floor. (a) Hold at least 16 mineral-mining Drones and replace every Drone consumed by a Spine, Extractor or Warren within 20 s, ahead of the spare Queen and Roaches beyond the first 6. (b) Under HIGH, skip the 2nd Extractor while Drones <20, and pull gas workers to minerals when gas >=100 and the Roach floor is gas-covered. (c) Resume 2-of-3 Drone larvae as soon as no enemy army weight >=4 has been in our half for 15 s after a defense, without waiting for the formal clear. (d) Base the threat_clear_counter on the enemy army last seen in our half rather than the current visible weight, or accept a 1.0x ratio when the enemy just lost >=1000 value.",
+   "expected_effect": "On seed 700400007-type games: >=18 Drones by 5:45, >=36 by 9:00 and Lair before 7:30, while still holding the 4:56 timing with 2 Spines and 6-8 Roaches.",
+   "validation": "Seed 700400007 replay: P1 workers at 6:00 >=18 and at 9:00 >=36 (was 12 and 31); no window of >60 s with Drones <14 after 3:30; the 4:56 defense still ends with our natural alive. Seeds 5/6 still win by 10:40.",
+   "tradeoff": "About 3-4 fewer Roaches at 4:56. That is acceptable only if Spines and Queens still hold, so verify on seed 7 that the natural survives."
+  },
+  {
+   "id": "R2",
+   "finding_ids": [
+    "F1"
+   ],
+   "owner": "coding_agent",
+   "priority": "high",
+   "confidence": "high",
+   "change": "Implement R1 in army_production/worker_target/gas staffing. Make the high-threat Drone floor take precedence over non-emergency reservations (spare_queen, base_inject_queen beyond one Queen per townhall, roach_defense_floor beyond 6) when no enemy is within 25 of a townhall. Do not build or keep an Extractor that will not be staffed: seed 7 had the 2nd Extractor at 0 harvesters from ~240 s to 437 s.",
+   "expected_effect": "Drone training intents resume during the high branch whenever minerals allow, and no structure is idle.",
+   "validation": "Offline: replay seed-700400007 observations 200-470 s through the candidate and confirm Drone train intents are emitted while Drones <16 with no enemy within 25 of a base; no Extractor stays at 0 assigned harvesters for >30 s after completion."
+  },
+  {
+   "id": "R3",
+   "finding_ids": [
+    "F2"
+   ],
+   "owner": "planner_agent",
+   "priority": "high",
+   "confidence": "medium",
+   "change": "Add an army-parity rule for being behind. From 7:00, if the remembered enemy army weight (<=120 s) is >=1.4x ours, then: cap Drones at the current count (minimum 44), stop new expansions beyond 4 mining bases except replacements, convert the gas bank (>300) into Hydras/Ravagers/Corruptors per the composition flag, add 1-2 Spines at the most exposed base, and research Spire/Corruptors when Brood Lords or a Greater Spire are seen. Resume the normal ladder when the ratio falls below 1.1. Also add a no-launch-for-6-min fallback: if army supply >=60 and the enemy army was last seen away from its bases, raid the farthest enemy base with the M10 flank rules.",
+   "expected_effect": "Seed 7-type games keep army value within ~0.75x of the enemy at 12:00-15:00 and can trade on creep instead of collapsing; the bot stops sending builders to contested sites.",
+   "validation": "Seed 700400007: our army value at 12:00 >=0.75x P2 (was 0.54) and at 15:00 >=0.75x (was 0.32); no more than 1 builder_died per 5 min; the game passes 28:10 or wins.",
+   "tradeoff": "Lower Drone count when the estimate is inflated by one sighting. Using a 120 s memory and a 1.4x threshold limits this."
+  },
+  {
+   "id": "R4",
+   "finding_ids": [
+    "F3"
+   ],
+   "owner": "coding_agent",
+   "priority": "high",
+   "confidence": "high",
+   "change": "In army_production (policy.py:2370-2376), when next_army_type is unaffordable only because of gas, do not break. Fall back to the plan's mineral-only unit (Zerglings, or Queens up to the plan cap) while minerals >=400, larvae exist and supply_left >=2, still respecting the larva_cycle Drone share. Count extractors with vespene_contents 0 as depleted, and do not let them block replacement.",
+   "expected_effect": "Remove the idle-larva/mineral-bank state: supply reaches 185-200 within ~2 min of any gas shortfall.",
+   "validation": "On seed-700400008 recorded observations: train intents are emitted at 25:00 (trace line 4501, 1345 minerals, 86 gas). In the next long game, ticks with >=1000 minerals, >=10 larvae, >=8 free supply and <150 gas are <5% of ticks (was 38%)."
+  },
+  {
+   "id": "R5",
+   "finding_ids": [
+    "F3",
+    "F4"
+   ],
+   "owner": "planner_agent",
+   "priority": "medium",
+   "confidence": "medium",
+   "change": "Scale gas and late composition with bases. Run 8 operating extractors at >=6 mining bases and 10 at >=8, with Drones to ~76-80. Define a mineral-only filler for gas-starved states (speed Zerglings with melee upgrades, extra Queens on creep). Tie Ultralisk timing to the gas budget (Cavern only when gas income >=1100/min), and prioritise 3/3 to match the enemy (~16:50).",
+   "expected_effect": "Seed 8-type games max at ~15:00 with a stronger army; fewer even trades; wins before ~30:00.",
+   "validation": "Long games: gas rate >=1300/min at 20:00 (was ~940); supply >=185 from 15:00 for >=80% of samples; >=4 Ultralisks within 3 min of Cavern completion; victory before 32:00 on seed 700400008.",
+   "tradeoff": "More Drones on gas means less mineral income for remaxes. The current mineral bank of 1.5-6.5k shows there is slack."
+  },
+  {
+   "id": "R6",
+   "finding_ids": [
+    "F4",
+    "F5",
+    "F7"
+   ],
+   "owner": "planner_agent",
+   "priority": "medium",
+   "confidence": "medium",
+   "change": "Refine launch doctrine. (a) max_timing requires our army value >=1.2x the remembered enemy army (<=120 s), or targets the remembered enemy base farthest from the enemy army's last position instead of the natural. (b) dominance requires an enemy sighting <=30 s old with >=50% of its expected army seen; otherwise scout first with an Overseer/Zergling and launch at the next check. (c) Plan P5 end_game: replace \">=150 army supply\" with \"time >=25:00 and army value >= enemy estimate\", since Drones and Queens make 150 army supply unreachable. Keep the 40% retreat rule.",
+   "expected_effect": "Fewer losing probes (16 of 23 launches retreated) and quicker conversion once the enemy army breaks.",
+   "validation": "Across the batch: retreated launches <50%; value ratio of launch fights in the enemy half >=1.0; on seed 700400008, end_game entered within 3 min of the enemy army falling below 30% of ours."
+  }
+ ],
+ "retain": [
+  "Threat classification and early-defense branch (8/8 correct classifications; 3/3 late-natural seeds survived past 8:00)",
+  "threat_clear_counter launch (seeds 5/6 won at 9:09/10:33)",
+  "map.expansions expansion and worker ladder (34-40 workers at 6:00)",
+  "State pruning (final 70-126 KB, p95 tick 6.6-21.6 ms)",
+  "40% retreat rule and regroup/relaunch cycle"
+ ],
+ "plan_prediction_check": [
+  {
+   "prediction": "Late-natural seeds survive past 8:00",
+   "status": "met",
+   "finding_ids": [
+    "F1",
+    "F9",
+    "F10"
+   ]
+  },
+  {
+   "prediction": "Macro seeds: Drones at 6:00 within 4 of the parent",
+   "status": "exceeded (+6 to +12)",
+   "finding_ids": [
+    "F6"
+   ]
+  },
+  {
+   "prediction": "Wins finish before ~32:00",
+   "status": "not met on seed 700400008 (35:48)",
+   "finding_ids": [
+    "F4"
+   ]
+  },
+  {
+   "prediction": ">=4 Ultralisks by ~19:00 in games reaching Hive",
+   "status": "not met (first at 20:39)",
+   "finding_ids": [
+    "F3"
+   ]
+  },
+  {
+   "prediction": "Fewer than 25% of retreats within 10 s of contact; trade ratio of enemy-half fights >1.2",
+   "status": "trade ratio not met in seeds 2 and 8 launch fights",
+   "finding_ids": [
+    "F4",
+    "F5"
+   ]
+  },
+  {
+   "prediction": "Policy state flat after 12:00",
+   "status": "met",
+   "finding_ids": [
+    "F6"
+   ]
+  }
+ ],
+ "measured_performance": {
+  "candidate_final_policy_state_bytes": "70346-125684",
+  "candidate_policy_tick_ms_p95": "6.649-21.598",
+  "candidate_policy_tick_ms_max": "19.095-41.824",
+  "candidate_rejected_intents": 0,
+  "parent_final_policy_state_bytes": "245552-5848253",
+  "parent_policy_tick_ms_p95": "9.744-364.532",
+  "source": "feedback.json matches[].diagnostics.metrics"
+ },
+ "prior_issue_resolution": [
+  {
+   "id": "CR-1",
+   "status": "remained_resolved_in_play",
+   "evidence": "end_game entered only by dominance (00: 762.9 s, 01: 1016.4 s, 02: 858.6 s, 03/05: 600 s, 07: 2014.6 s); no depletion latch observed."
+  },
+  {
+   "id": "CR-2",
+   "status": "remained_resolved_in_play",
+   "evidence": "Seed 5 (04-opus) escalated medium -> high at 255 s on six_army_units_left_enemy_base (trace line 767)."
+  },
+  {
+   "id": "CR-4",
+   "status": "not_exercised",
+   "evidence": "No squad existed during a losing home defense in this batch; squads appeared only in end_game of won games."
+  }
+ ],
+ "historical_notes": [
+  "CR-3 (low, planner, nonblocking in the round-1 review: AD2 clears medium at a fixed 4:30). Not registered in review_issue_context; in this batch every medium seed escalated to high before 4:30 (seeds 5/6/7), so the fixed clear was not exercised. Unassessed.",
+  "Round-1 postmortem labels F1-F12 and R1-R8 are cited as historical diagnosis for the initial games only."
+ ],
+ "interface_notes": [
+  "army_activity.jsonl mode/reason fields are null for this policy (its state stores army.mode under state[\"army\"]); modes in this analysis come from policy_state records in the traces."
+ ]
+}

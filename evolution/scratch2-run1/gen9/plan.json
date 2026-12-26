@@ -1,0 +1,174 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "scratch2-run1-gen9",
+ "editing_parent_id": "scratch2-run1-gen6",
+ "evidence": [
+  "Parent gen6 vs built-in CheatInsane Zerg on AcropolisLE (24 seeds): 14 wins (03,04,09,10,11,13,14,16,17,18,19,20,21,23), 10 losses (00,01,02,05,06,07,08,12,15,22) (evidence/DIGEST.md).",
+  "previous_attempts.json: the ungated doctrine changes in gen1 and gen2 lost 5-8 pairs and gained 2. The gated changes in gen3 to gen8 lost no pair. gen7 (punish waves vs banes/ling flood, crisis anchor) and gen8 (crisis rebuild, bane-guard queens) changed 0 outcomes.",
+  "Feeding the parent's recorded observations back through the parent policy reproduces every recorded intent (game 09: identical over the whole trace). A candidate that emits the same intents on a trace therefore plays that seed the same way.",
+  "Hopeless spans at tick level after 5:00 occur in all 10 losses, but also in wins 04 (537 s, 11.4 s long), 10 (671 s, 7.5 s) and 16 (548 s; 716 s, 22.5 s). In groups A-D, economy and army before the first max push (8:40-9:40) are the same in wins and losses (games 00 and 13 at 8:00: 65 drones, 108 supply each). Before that fight there is no signal that appears only in losses.",
+  "Game 01 at 527-541 s: our 38-supply army chased 3 lings into 20+ roaches/infestors and lost 20 supply in 12 s. Game 13 (a win) shows the same chase at 550 s, but there the AI did not follow up.",
+  "The early-aggression signature appears only in losses and in no recorded win (intel of all 24 traces): Banelings before 240 s (games 08 and 22 at 203 s) or >= 6 lings before 150 s (game 12 at 131 s).",
+  "Game 12: after the 6-ling flood at 2:41, the parent built 2 spines, a Warren and 8 Roaches. It stayed at 13 drones from 3:30 to 4:56 with 0-75 minerals and 5-9 idle larvae while the enemy's 25 lings stayed at their own natural. Drones at 4/6/8 min: 13/21/32 vs the enemy's 20/34/55.",
+  "Games 08 and 22: drones stayed at 20-22 from 2:30 to 6:00. 8 own lings died to banelings at about 4:00, because fight() only steps lings back from banes when a Roach exists. Game 22 lost its natural at 4:28. After 7:30 the econ doctrine's army stage held drones at 26-34 while the enemy made 66-75 drones between 5:00 and 10:00.",
+  "Enemy armies in the E games at 6:00 are small (12: 8 roach, 2 ravager, 1 queen; 22: 7 ling, 5 roach, 4 bane; 08: 11 ling, 9 bane, 5 roach). Its first big push comes at 8:37-9:57 and it maxes at 11:00-11:33, about a minute later than in macro-build seeds.",
+  "gen8 vs gen6 in the E games: extra bane-guard queens kept the natural in game 22 (2 bases at 6:00), but workers stayed at 17-31 through 8:00 under the same econ/army doctrine. Defense alone did not fix the economy."
+ ],
+ "hypothesis": "The parent's 14 wins come from its default macro surviving the first max push. Its 10 losses split into two kinds. Seven are first-push collapses that no observable state separates from wins, and changing them would put fragile wins at risk. Three are early-aggression games (08/12/22) whose signature no recorded win shares. In those three the defeat is economic: an over-sized response to the ling/bane opening, followed by the econ doctrine's army stage, keeps us at 13-34 drones until 8:00 while CheatInsane drones to 55-75. The fix has three parts: hold the bust with queens (which cost no larvae), a safety army sized to the observed threat, and lings that avoid banelings; then switch to the parent's own default macro, run one minute late, instead of the army stage. That should put these games on the same footing as a default game where the enemy is also a minute late, and convert some of them. No other seed changes (verified offline: identical intents).",
+ "strategy": {
+  "win_condition": "Survive CheatInsane's first two max pushes on 4 creep-connected bases with a roach/ravager/hydra/lurker army, spines, queens and +1/+1. Then trade efficiently at our spine/lurker lines and win with assessed attack waves and end-game base hunting. This is the retained parent plan, which wins 14/24. Changed: against an early ling/baneling opening, first hold the bust cheaply, then rejoin the default macro one minute late.",
+  "build_order": [
+   {"id": "B1", "trigger": "game start", "action": "Retained: drones to 13 supply from larvae", "prerequisites": [], "completion": "supply_used >= 13", "recovery": "minerals go to drones as they arrive; an Overlord comes first if supply blocked"},
+   {"id": "B2", "trigger": "13 supply", "action": "Retained: second Overlord", "prerequisites": ["100 minerals"], "completion": "2 Overlords including eggs", "recovery": "cost reserved until affordable"},
+   {"id": "B3", "trigger": "Overlord started", "action": "Retained: drones to 16", "prerequisites": [], "completion": "16 drones including eggs", "recovery": "skipped by OPENING_TIMEOUT 180 s"},
+   {"id": "B4", "trigger": "16 drones", "action": "Retained: natural Hatchery (premoved drone, ~1:16-1:19)", "prerequisites": ["300 minerals", "natural site free"], "completion": "2 townhalls including in progress", "recovery": "after 3 placement failures the site is blocked for 120 s and the next site is used"},
+   {"id": "B5", "trigger": "natural started", "action": "Retained: drone to 17", "prerequisites": [], "completion": "17 drones", "recovery": "timeout"},
+   {"id": "B6", "trigger": "17 drones", "action": "Retained: Spawning Pool (~1:40)", "prerequisites": ["200 minerals"], "completion": "pool exists", "recovery": "rebuilt by structure_plan if destroyed"},
+   {"id": "B7", "trigger": "pool started", "action": "Retained: drone to 17", "prerequisites": [], "completion": "17 drones", "recovery": "timeout"},
+   {"id": "B8", "trigger": "pool started", "action": "Retained: first Extractor (~1:45)", "prerequisites": ["25 minerals", "visible geyser"], "completion": "1 extractor", "recovery": "geyser target retried every 3 s"},
+   {"id": "B9", "trigger": "extractor started", "action": "Retained: drones to 19", "prerequisites": [], "completion": "19 drones", "recovery": "timeout"},
+   {"id": "B10", "trigger": "19 supply", "action": "Retained: third Overlord", "prerequisites": ["100 minerals"], "completion": "3 Overlords", "recovery": "cost reserved"},
+   {"id": "B11", "trigger": "pool ready (~2:35)", "action": "Retained: Queen at main", "prerequisites": ["pool ready", "150 minerals"], "completion": "1 queen including training", "recovery": "cost reserved"},
+   {"id": "B12", "trigger": "pool ready", "action": "Retained: 4 Zerglings (scouts)", "prerequisites": ["pool ready"], "completion": "4 lings", "recovery": "skipped at timeout"},
+   {"id": "B13", "trigger": "natural ready", "action": "Retained: Queen at natural; the opening ends when all steps are done, at 3:00, or on pressure", "prerequisites": ["natural ready"], "completion": "2 queens; opening_done", "recovery": "macro leaves take over at 3:00"},
+   {"id": "BB1", "trigger": "Changed (U1): Baneling seen before 240 s, or >= 6 lings together before 150 s", "action": "Activate the bust doctrine in stage 'hold' (instead of the econ doctrine); emergency leaf on", "prerequisites": ["confirmed sighting (intel)"], "completion": "state.timing.variant == 'bust', stage 'hold'", "recovery": "the signature is evaluated once; other signatures keep their doctrines"},
+   {"id": "BB2", "trigger": "hold stage, pool ready", "action": "Changed (U3): Queens first. Target is one per ready hall (max 2), plus 2 vs banelings or plus 1 vs a ling flood, capped at 4, until 5:30. Only the first extra queen reserves 150 minerals", "prerequisites": ["idle ready hall", "150 minerals"], "completion": "queen_count (including training) >= target", "recovery": "a busy hall is skipped; cost is reserved only for the first extra queen, so spines are not starved"},
+   {"id": "BB3", "trigger": "hold stage", "action": "Retained: Roach Warren immediately. Changed (U2): natural spines 2 (banes) or 1 (flood); emergency Roaches 8 (banes) or 4 (flood)", "prerequisites": ["pool ready"], "completion": "spine/roach counts reached", "recovery": "after a failed try, spine placement rotates around the hall (retained)"},
+   {"id": "BB4", "trigger": "hold stage, safety army standing and home held", "action": "Retained econ rescue: drones up to ECON_MIN - 2 before queens, bases and the tech reserve. Changed (U2): safety army 12 supply (banes) or 6 (flood); the 'prepare' rule keeps 8 until 5:30", "prerequisites": ["larva", "50 minerals"], "completion": "drones >= threshold", "recovery": "stops while enemies at our bases outmatch army plus queens"},
+   {"id": "BB5", "trigger": "after 5:00 with 20 s calm at our bases, or at 6:30", "action": "Changed (U1/U5): release the doctrine for good. Run default macro with ECON_MIN, HARD_FLOOR and ARMY_FLOOR evaluated 60 s late until 9:00, tapering back to on-time at 11:00", "prerequisites": [], "completion": "timing.ended >= 0, end_reason bust_held or bust_timeout", "recovery": "threat, incoming and estimate floors stay real-time, so a renewed attack is still answered"}
+  ],
+  "economy_and_expansion": [
+   "Retained default (pre-push economy is identical in wins and losses): ECON_MIN 22@3:00, 32@4:00, 41@5:00, 48@6:00, 55@7:00, 61@8:00, 66@9:00. Drone target is 16 per resource base plus 3 per live extractor (max 75). Larva priority: hard floor (HARD_FLOOR, 0.6 x drones cap), then drones below schedule, soft floor, drones to target, army.",
+   "Retained bases: 2 by 1:20; third at >= 26 drones after 2:30 without pressure; 4 by 50 drones or 8:00; one more when mineral drones fill the active bases after 7:00 or the bank is >= 1200. Depleted bases (< 3000 minerals) are replaced. A macro hatchery is built at >= 900 minerals with <= 1 larva.",
+   "Retained gas: 1 extractor in the opening; 2 at 30 drones or Warren; 3@36; 4@42; 5@50 with 3 bases; 6@56; then 2 per base, up to 10 at 64 drones. Float hysteresis: off at >= 300 gas with gas >= minerals + 200, back on below 150. 100 s deadlock release. Mined-out extractors are replaced.",
+   "Retained doctrines: fortress (pure roach timing) uses FORT_ECON with a 58-drone cap; econ (roach timing plus early lings) runs an econ stage, then an army stage.",
+   "Changed (U5, bust games only): after the hold, the drone schedule and army floors run 60 s late until 9:00 and taper back to on-time by 11:00. There is no army stage, so drones grow to the default target (08/12/22 previously held 26-34 drones at 8:00).",
+   "Changed (U2/BB4, bust hold): a safety army of 6 supply (flood) or 12 (banes) comes before rescue drones; Roaches 4/8; spines 1/2. Retained distinctions: a macro Hatchery only adds larvae, and resource_townhalls counts only halls on expansion sites. Drones consumed by spines, extractors and tech are counted through structure_count and drones_total."
+  ],
+  "construction": [
+   "Retained tech placement: TECH_SPOT offsets away from the main mineral line. Expansions use a premoved drone with 300 minerals reserved. After 3 placement failures a spot is blocked for 120 s.",
+   "Retained spines: in defensive posture, or after 7:00 vs >= 50 remembered enemy supply, the forward hall gets 3 and the second-forward hall 2 (1 in build mode). Fortress uses 4+2 from 6:30; crisis uses 4-8 at the anchor. Spores go up at each resource hall when enemy air is known; spines are also built from a maxed bank.",
+   "Changed (U2): during the bust hold the natural gets 1 spine (ling flood) or 2 (banelings) instead of 2/3. Banelings kill spines (08/22 lost all 3 at 3:59-4:13), and each spine costs a drone.",
+   "Retained rebuild and confirmation: structures are counted together with pending drone build orders. A lost Pool, Warren or extractor is re-added by structure_plan. A Lair/Hive morph keeps its tag and is not treated as a lost base (detect_hall_loss)."
+  ],
+  "technology": [
+   "Retained default: Roach Warren at 28 drones or 3:00 (immediately on pressure/prepare); Lair at 36 drones or 4:15 with 2 queens; first Evo at 42 drones/3 bases or 5:15; Hydra Den at 44 drones or 6:00; Lurker Den at 48 drones or 6:45; second Evo at 56 drones or 7:30; Infestation Pit at 50 drones after 9:00, or at 11:00; Hive from 10:00.",
+   "Retained research order: Metabolic Boost, Glial (Lair), +1 missile, +1 carapace, hydra range/speed (at 4 hydras), +2/+3 (Lair/Hive), Burrow, lurker range/speed (Hive). Core upgrades reserve their cost while the producer is idle.",
+   "Retained econ-stage deferral, now also used in the bust hold: Evo, Hydra, Lurker and Pit wait for 38 drones; Lair waits for 32 drones or 5:30; all research except Metabolic Boost waits for 38 drones.",
+   "What changes the path: enemy air leads to spores, more hydras and more queens; enemy lurkers require overseers before waves; mined-out gas leads to new extractors. The bust doctrine adds no tech: the minerals it saves go to drones."
+  ],
+  "army_composition": [
+   "Retained: only Zerglings before the Warren (max 8 when banes are known), then a Roach line. With the Hydra Den, 60/40 roach/hydra (45/55 vs air). With the Lurker Den, a 40/60 roach/hydra line plus a 30% lurker share (10% vs air, 40% in timing doctrines), max 16 lurkers. Ravagers 1 per 6 roaches (1 per 4 vs lurkers, static defense, 6+ enemy roaches or a 400 gas bank), max 10. Queens 1 per hall plus a creep queen; +3 in defensive posture (max 8); +4 in crisis.",
+   "Retained roles: roaches are the frontline, hydras the anti-air DPS, burrowed lurkers control zones, queens transfuse and add anti-air, and 1-2 overseers provide detection. Mutalisks and brood lords are answered with hydras and spores. No Infestor, Viper, Ultralisk or Brood Lord by design: gas and larvae go into the proven roach/hydra/lurker army.",
+   "Changed (U2/U3, bust hold only): the safety army is 4 Roaches (flood) or 8 Roaches (banes) plus 3-4 Queens. Zerglings stay limited and avoid banelings. After the hold the default composition applies.",
+   "Army strength is never compared by raw unit counts: power is weighted by POWER per type, health and upgrades (power_bonus), and by the air/ground matchup (matchup_power)."
+  ],
+  "scouting": [
+   "Retained: two ling scouts from the first 4 lings (enemy natural, main and watch point, then 3 other expansions); one ling every 75 s afterwards (or a trained scout ling after 6:00); overlords on fixed spots; overseers travel with the army or explore unvisited sites in the late game.",
+   "Retained memory: enemy structures are remembered until seen gone. Enemy army records last 90 s with health and position and are removed when the spot is re-checked. Intel flags record first-seen times (bane_nest, roach_warren, lair, spire, banelings, mutalisk, lurker, early_lings, first_roach, early_roaches, greedy, one_base).",
+   "Signature mapping: a roach timing (first Roach at 210-250 s after a Warren) still leads to fortress, or to econ when early lings were also seen (retained). Changed (U1): a Baneling before 240 s or a ling flood before 150 s leads to the bust doctrine.",
+   "Confirmed vs inferred: signatures use confirmed sightings only. The enemy army estimate is memory (records <= 90 s old). Incoming supply counts only records seen within 15 s in our half. Lost scouts are replaced by the 75 s rescout rule."
+  ],
+  "micro": [
+   "Retained army doctrine: gather at the rally in front of the forward hall. Waves start at 26 supply after 4:45 (18 vs a greedy enemy) and are forced at 6:00 with 20; later waves need 30/50 supply and >= 1.2 x remembered enemy power. Retreat when the ratio falls below 0.4, or below 0.6 for 6 s. Home defense uses detachments; raids hit the farthest base at >= 160 supply.",
+   "Retained targeting: highest priority in range, then lowest health. An overkill guard stops assigning damage beyond 1.1 x a target's HP, and stuck units are detected. Units that cannot shoot air step away from air attackers. In a hopeless defense (< 0.6 x threat power) the army regroups at a fallback instead of feeding units in.",
+   "Retained hold stance in timing doctrines, also used during the bust hold: fight at the spine line of the threatened hall, engage only at >= 1.4 x local power for 3 s, leash 8.",
+   "Changed (U4): in bust games, Zerglings within 4 of a Baneling step back to the rally or hold point even without Roaches (08/22: 8 lings died to banes at ~4:00). Drones are not pulled against lings once Banelings are known, since a ling raid is followed by banes.",
+   "Retained crisis micro: anchored hold at the natural with leash 13; away defense only at >= 1.3 x; drones evacuate unsafe halls."
+  ],
+  "abilities": [
+   "Retained Queen abilities. Inject Larva (251): every 29 s on the bound ready hall at >= 25 energy, confirmed by the energy drop. Transfusion (1664): at >= 50 energy on a unit or hall below 50% HP and missing >= 75 HP within range 7, with a 2 s per-queen cooldown. Creep tumors (1694) from creep/inject queens; tumors re-spread (1733).",
+   "Retained Ravager Corrosive Bile (2338): aimed at static defense, burrowed lurkers and high-value targets within 9.5, never two biles on one spot. Ravagers morph via train RAVAGER out of combat at >= 70% HP.",
+   "Retained Lurker: healthy hydras morph out of combat (train LURKERMP), confirmed by the type change within 4 s; 4 failures disable morphs for 180 s. Burrow (2108) at hold/defend spots; unburrow (2110) to move.",
+   "Retained Overseer morph (1448): 1-2 after Lair. No Changeling or Contaminate (the plan does not need them). Capability gap: there is no ability availability or cooldown query, so casts are confirmed by type or energy change."
+  ],
+  "adaptation": [
+   "Banelings before 4:00 or a 12-pool flood (changed, U1-U5): bust doctrine. Queens first, 1-2 spines, 4-8 roaches, lings avoid banes, no drone pulls vs banes, then default macro 60 s late.",
+   "Roach timing without early lings: retained fortress doctrine (58 drones, 4+2 spines, early +1/+1, 40% lurker share, hold stance, no waves until the push is held).",
+   "Roach timing with early lings: retained econ doctrine (default schedule until 6:30 or 40 drones, then the army stage).",
+   "Remembered enemy army >= 1.25 x ours after 6:00: retained defensive posture (extra queens, forward spines, no stall-break waves). Enemy air: retained spores, more hydras and more queens. Enemy lurkers: an overseer is required before waves.",
+   "Collapse (14 s hopeless or a lost resource hall, between 5:00 and 15:00): retained crisis mode (anchor, evacuation, army-first larvae, spines, extra queens, no research or new bases).",
+   "No oscillation: doctrines activate once and release once; posture has a 30 s dwell and a 20 s confirmation; hopeless lasts at least 6 s."
+  ],
+  "phases": [
+   {"phase": "opening", "entry": "game start", "objective": "Retained hatch-first opening (B1-B13): Pool, gas, 2 queens, 4 scout lings.", "priorities": ["B1-B13, with drones as filler", "ling scouts and overlord spots", "signature detection (banes < 240 s, >= 6 lings < 150 s, roach timing)"], "transition": "all steps done, 3:00, or pressure", "fallback": "pressure ends the opening, and the emergency leaf builds the Warren, spines and lings/roaches; a ling flood triggers the bust doctrine (BB1-BB4)"},
+   {"phase": "early_game", "entry": "opening done", "objective": "Drone to the schedule on 2-3 bases with the Warren, Lair and a small safety army. In bust games, hold the ling/bane attack without losing the natural or the economy.", "priorities": ["drones per ECON_MIN", "Warren, Lair and third base", "bust games: queens first, 1-2 spines, 4-8 roaches, lings away from banes"], "transition": "Lair ready with 18 army supply, or 5:00", "fallback": "the hold stage lasts until 20 s of calm after 5:00, or until 6:30; econ rescue drones are made only while home is held"},
+   {"phase": "mid_game", "entry": "5:00, or Lair plus 18 army supply", "objective": "Reach 4 bases and ~60 drones with hydra/lurker tech, +1/+1 and spines before the first max push (8:40-9:40; about a minute later in bust games). Hold that push at the spine/lurker line.", "priorities": ["drone schedule (60 s late after a bust)", "hard floor and estimate floor from 7:30", "defensive posture spines and queens", "first wave only at >= 1.2 x remembered power"], "transition": "55 drones on 3 bases, or 9:00", "fallback": "hopeless defense regroups at a fallback; crisis mode starts after 14 s hopeless or a lost hall"},
+   {"phase": "late_game", "entry": "9:00, or 55 drones on 3 ready bases", "objective": "Hold the remax pushes, max out, get +2/+3 and Hive, and attack with assessed waves; replace depleted bases.", "priorities": ["waves of >= 50 supply at >= 1.2 x power", "raids at >= 160 supply", "replace mined-out bases and extractors", "spores and hydras vs air"], "transition": "after 10:00 with one wave done, <= 1 remembered enemy hall and 2 x power, or at 18:00", "fallback": "retreat at ratio < 0.6; defensive posture while outmatched; crisis mode on collapse"},
+   {"phase": "end_game", "entry": "enemy reduced to <= 1 known hall with 2 x power, or 18:00", "objective": "Finish the game: hunt every remembered structure, then explore unvisited expansions, while still producing and replacing bases.", "priorities": ["attack the nearest remembered structure", "explore sites in order until all are seen", "maxed waves do not retreat while the ratio is >= 0.5", "spines from the bank at home"], "transition": "victory", "fallback": "if waves stall, the 150 s stall-break and 185-supply rules relaunch them; depleted bases are replaced"}
+  ],
+  "capability_gaps": [
+   "No ability availability or cooldown query. Fallback: morphs, burrow and injects are confirmed by a unit-type or energy change (retained).",
+   "No pathing or creep map. Fallback: hold points, fallbacks and spine spots use straight-line geometry from halls and the threat centre; placement uses the adapter's find_placement near a point.",
+   "No hidden enemy information. Fallback: the bust signature needs a confirmed Baneling or ling sighting; a baneling bust that is not seen before it arrives is answered by the retained pressure rules instead of the bust doctrine.",
+   "Offline checks cannot run SC2. After divergence (08/12/22), replayed observations no longer reflect our orders, so the economic outcomes of U1-U5 are predictions, not measurements."
+  ]
+ },
+ "changes": [
+  {"id": "U1", "title": "Bust doctrine variant with a hold stage and one-time release", "requirements": [
+    "doctrine_variant returns 'bust' for the timing reasons early_banelings and ling_flood; roach timings keep fortress/econ",
+    "doctrine_first_stage returns 'econ' for econ and 'hold' for bust. doctrine_econ() is true for the stages 'econ' and 'hold', so the hold reuses econ_rescue, econ_stage_plan, the research deferral, the safety floor and doctrine_guard",
+    "update_bust_doctrine tracks calm_since from ctx.threat.units. It releases with end_reason 'bust_held' when now >= 300 and calm >= 20 s, or 'bust_timeout' at 390 s. Release sets active False, ended = now and stage ''",
+    "bust(ctx) = doctrine_variant == 'bust' (still true after release); bust_holding(ctx) = an active bust variant in stage 'hold'"]},
+  {"id": "U2", "title": "Proportional safety army and spines in the bust hold", "requirements": [
+    "safety_army uses BUST_SAFETY_ARMY {early_banelings: 12, ling_flood: 6} while holding",
+    "the emergency_roach_target guard uses BUST_ROACHES {early_banelings: 8, ling_flood: 4} while holding",
+    "emergency_defense want_spines uses BUST_SPINES {early_banelings: 2, ling_flood: 1} while holding"]},
+  {"id": "U3", "title": "Queens first in the bust hold", "requirements": [
+    "bust_queen_target = min(4, min(ready halls, 2) + {banes: 2, flood: 1}) before 330 s, else 0",
+    "bust_queen_intents runs in emergency_defense after the Overlord and Warren and before spines and units. It trains at an idle ready hall (queen_hall_choice) and reserves 150 only while queens < min(ready halls, 2) + 1"]},
+  {"id": "U4", "title": "Baneling discipline for lings and drones in bust games", "requirements": [
+    "fight() and hold_fight(): a Zergling within 4 of a Baneling (types 9/115) steps back when have_roach or bust(ctx)",
+    "worker_defense: in bust games with 'banelings' or 'bane_nest' intel no drones are pulled (handled like a baneling raid)"]},
+  {"id": "U5", "title": "Default macro 60 s late after the hold (no army stage)", "requirements": [
+    "bust_schedule_shift: 60 s after a released bust doctrine, tapering linearly to 0 between 540 and 660 s; 0 for every other game and while holding",
+    "schedule_time(ctx) = now - ctx.bust_shift, used for ARMY_FLOOR (army_floor), HARD_FLOOR (hard_army_floor) and ECON_MIN (econ_minimum); the threat, incoming and estimate terms stay real-time"]},
+  {"id": "U6", "title": "Identity, bit-exact default path and bounded state", "requirements": [
+    "root.json name and policy docstring use scratch2-run1-gen9; parent UNIT_TYPES retained",
+    "no new state collection or key: existing state.timing fields are reused; ctx.bust_shift is computed each tick",
+    "offline: all 21 recorded gen6 traces without the bust signature replay with 0 intent differences; 08/12/22 diverge only after the signature"]}
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {"id": "P1", "problem": "Early ling/baneling openings (08/12/22) are lost economically: an over-sized defense and the econ doctrine's army stage hold drones at 13-34 until 8:00 while CheatInsane reaches 55-75.", "evidence": ["12: 13 drones from 3:30 to 4:56 with 8 roaches, while 25 enemy lings stayed at their natural", "08/22: drones 20-22 from 2:30 to 6:00, and 26-34 at 7-8 min under ARMY_FLOOR_V2", "8 lings lost to banes at ~4:00; 22 lost its natural at 4:28"], "expected_win_impact": "medium: 3 of 24 seeds, all lost by every earlier doctrine", "confidence": "low: the economy fix is untested in games and CheatInsane's extra income remains", "reason": "Only loss-only seeds are touched, so no recorded win can regress. It fixes a measured macro failure instead of adding more static defense (tried by gen4/7/8)."},
+  {"id": "P2", "problem": "First max-push collapses (00,01,02,05,06,07,15) are decided by the AI's choices, with no loss-only signal before the fight; the army chases bait out of the spine line.", "evidence": ["00 and 13 are identical at 8:00", "chase in 01 at 527 s vs chase in 13 at 550 s", "hopeless spans also occur in wins 04/10/16"], "expected_win_impact": "high: 7 of 24 seeds", "confidence": "low: any change would also alter fragile wins (gen1/2 lost 5-8 pairs)", "reason": "Deferred: every available gate also fires in wins, and crisis-time responses (gen3/7/8) converted nothing."},
+  {"id": "P3", "problem": "Crisis responses after a broken push do not recover the game.", "evidence": ["gen7 K2/K3 and gen8 R1-R4 changed 0 outcomes"], "expected_win_impact": "low: these games are already lost", "confidence": "low: no tried variant helped", "reason": "Retained as is."}
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "P1 is the only failure with an early, confirmed signature that appears only in losses, so it can be changed without disturbing the 14 wins. Its cause (economic starvation) is different from what gen7 and gen8 changed (punish waves, queens, crisis), and the fix reuses the parent's proven default macro.",
+ "measurable_predictions": [
+  "Offline (verified): the 21 non-bust seeds emit identical intents for their whole recorded games, so their outcomes (14 wins, 7 losses) repeat exactly.",
+  "Seeds 08/12/22 diverge at 209.6/155.7/207.9 s. The bust hold ends between 300 and 390 s (offline on recorded observations: 325/300/349 s).",
+  "In 08/12/22: 3-4 queens by 4:30; at most 1-2 natural spines; Roaches capped at 4 (game 12) or 8 (08/22) during the hold; no own Zergling dies to banelings while it can still retreat.",
+  "In 08/12/22: drones >= 30 at 6:00 and >= 45 at 8:00 in at least 2 of 3 games (parent: 21-23 and 30-34); ready_drones_at_600 rises by >= 15 in those games.",
+  "Outcome: at least one of 08/12/22 becomes a win or reaches the 40:00 time limit, and no other seed changes. Falsification: drones still <= 35 at 8:00 (U5/U2 did not work), or >= 45 drones but the first enemy push (~9:00) still breaks the third with >= 30 drones lost (economy was not the bottleneck)."
+ ],
+ "success_criteria": [
+  {"metric": "ready_drones_at_600", "direction": "increase", "min_delta": 1.0},
+  {"metric": "ready_queens_at_300", "direction": "increase", "min_delta": 0.05}
+ ],
+ "regression_risks": [
+  "Queens-first delays the second spine and the Roaches against a 4:00 baneling bust, so the natural could fall sooner (22).",
+  "The 60 s schedule delay, together with releasing the doctrine, removes the army stage. A second ling/roach attack at 5:30-7:00 is then answered only by the real-time threat floors and pressure rules (game 12: 24 lings at 5:34).",
+  "Default waves resume after the hold (a forced 6:00 wave at >= 20 supply) and could trade roaches badly into banes and spines.",
+  "On future maps or opponents, a baneling opening that is not seen before 240 s keeps the old econ/pressure behavior.",
+  "Offline equality holds only for recorded seeds; any engine nondeterminism would disturb wins regardless of this change."
+ ],
+ "boundaries": [
+  "Outside bust games there is no change to the opening, scouting, default macro, other doctrines, waves, crisis, unit micro or abilities.",
+  "Values needing calibration: 300/390 s hold window, 20 s calm, 60 s shift with a 540-660 s taper, 6/12 safety supply, 4/8 roaches, 1/2 spines, +1/+2 queens (max 4) until 330 s.",
+  "Only observation fields and intents from API.md are used; no new ability IDs and no new state collections."
+ ],
+ "parent_retention": [
+  "Opening/build order: retained (no loss was punished before 2:30; all non-bust seeds emit identical intents).",
+  "Economy/expansion: the default and other doctrines are retained; changed only after a bust signature (U2/U5), based on the 08/12/22 drone-stall evidence.",
+  "Buildings: retained; spines during the bust hold are reduced (U2) because banes killed all spines in 08/22 and each spine costs a drone.",
+  "Technology/upgrades: retained (the hold reuses the econ-stage deferral; no new tech).",
+  "Army composition: retained; during the bust hold the safety army is proportional (U2) and queens come first (U3).",
+  "Scouting/adaptation: retained; the baneling/ling-flood signature now maps to the bust doctrine (U1).",
+  "Tactics/micro: retained; in bust games lings avoid banes and drones are not pulled vs banes (U4), based on the 08/22 ling-loss evidence. The AGENTS concern about the army staying home is addressed by keeping the parent's waves and end-game base hunting, which win 14 seeds; bust games return to those default waves after the hold.",
+  "Abilities: retained (inject, transfuse, creep, bile, lurker burrow, overseer).",
+  "Phases/robustness: crisis, posture, hopeless regroup, the gas deadlock release and base replacement are retained. The first-push collapse (P2) is deliberately not changed because no loss-only signal exists before it."
+ ]
+}

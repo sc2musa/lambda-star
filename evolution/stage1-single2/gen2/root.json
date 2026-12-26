@@ -1,0 +1,77 @@
+{
+ "schema_version": 1,
+ "name": "stage1-single2-gen2",
+ "root": {
+  "id": "root",
+  "type": "sequence",
+  "children": [
+   {
+    "id": "observe",
+    "type": "action",
+    "function": "observe_world"
+   },
+   {
+    "id": "strategy",
+    "type": "action",
+    "function": "plan_strategy"
+   },
+   {
+    "id": "macro",
+    "type": "parallel",
+    "children": [
+     {
+      "id": "supply",
+      "type": "action",
+      "function": "supply_actions"
+     },
+     {
+      "id": "safety",
+      "type": "action",
+      "function": "safety_production"
+     },
+     {
+      "id": "build",
+      "type": "action",
+      "function": "build_actions"
+     },
+     {
+      "id": "research",
+      "type": "action",
+      "function": "research_actions"
+     },
+     {
+      "id": "production",
+      "type": "action",
+      "function": "production_actions"
+     }
+    ]
+   },
+   {
+    "id": "units",
+    "type": "parallel",
+    "children": [
+     {
+      "id": "army",
+      "type": "action",
+      "function": "army_actions"
+     },
+     {
+      "id": "queens",
+      "type": "action",
+      "function": "queen_actions"
+     },
+     {
+      "id": "scouts",
+      "type": "action",
+      "function": "scout_actions"
+     },
+     {
+      "id": "harvest",
+      "type": "action",
+      "function": "harvest_actions"
+     }
+    ]
+   }
+  ]
+ }
+}

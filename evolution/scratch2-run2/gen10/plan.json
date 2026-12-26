@@ -1,0 +1,328 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "scratch2-run2-gen10",
+  "editing_parent_id": "scratch2-run2-gen8",
+  "matchup": "ZvZ on AcropolisLE vs built-in Zerg CheatInsane (game-default build selection), game_step 8, 2400 s game limit",
+  "hypothesis": "The parent (17/24) wins all 12 macro-read games and 5 of 7 roach-rush reads, and loses all 5 ling-flood reads (intel early_lings at 131-175 s: seeds 08,12,15,20,22). No candidate in this study has won 08, 12 or 15, and 15/20/22 were won only sporadically (3 wins in about 45 flood games over 9 candidates), whatever the opening (gen7 pool-first) or the post-rush drone priority (gen9 recovery). In these games the army never reaches the enemy half (peak 1-2 units, versus 46-77 in every win). From 4:00 to 8:00 the economy stays at 20-24 drones with 5-24 idle larvae and about 50 minerals. Income goes to Lair, Evolution Chamber, Hydralisk/Lurker Dens, research, fortress spines and queens, while CheatInsane re-drones to 30-44 workers by 6:30 and wins with a 7:00-8:50 push. The AI's weakest window is 5:30-6:30: its army is 21-31 power of Zerglings/Banelings with 2-9 Roaches and one Queen, mostly without spines, while it builds its third Hatchery (5:45-6:25). Only in flood reads, the plan stops at 24 drones and spends the 4:00-6:00 income on Roaches (about 16-20 plus Ravagers by about 5:45-6:15) instead of tech, then counter-attacks that window with continuous reinforcement. This should turn some of the 0/5 flood games into wins, or at least into games where the AI economy is damaged before its push. Because every change is gated on the early_lings fact, the 19 other games keep the parent's exact decisions, and this engine replays them deterministically.",
+  "evidence": [
+    "evidence/DIGEST.md: parent scratch2-run2-gen8 won 17/24; losses 06 (12:11), 08 (9:41), 12 (10:20), 15 (11:11), 20 (14:10), 22 (10:45), 23 (17:22), all with 0 own bases at the end. gen9 (compared candidate) also lost 08, 12, 15, 20 and 22.",
+    "Policy-state intel at <= 400 s in the 24 parent traces: early_lings at 175/131/162/164/174 s in exactly 08, 12, 15, 20 and 22 (all losses). early_roaches in 03, 06, 09, 11, 17, 21, 23 (5 wins). macro_read or unscouted in the other 12 games (12 wins). The flood signal therefore isolates the always-lost family without touching any won game.",
+    "previous_attempts.json per-seed scores: gen1..gen9 won 0 of 9 tries at seed index 08, 0/9 at 12 and 0/9 at 15; 20 was won by gen5 and gen6 and 22 by gen4. Pool-first (gen7) and drone-first recovery (gen9) both stayed 0/5 on the flood seeds.",
+    "Determinism: gen8 and gen9 gave identical outcomes and durations on every seed where their decisions were identical (e.g. 00 20:29, 01 27:18, 13 31:19 in both), so gating every change on early_lings keeps the 19 non-flood outcomes as long as the candidate's intents are tick-identical there.",
+    "feedback.json parent metrics: peak_army_in_enemy_half 1-8 and first_twelve_army_in_enemy_half_seconds missing in all 7 losses; 46-77 and 440-750 s in all 17 wins. In the losses the army never leaves home.",
+    "Trace 08-zerg-8 300-480 s: 20-27 drones, 5-17 idle larvae, minerals 0-170, banked gas 290-334 until 330 s. Money went to 2 spines, 3 queens, ravager, Metabolic Boost, Lair (363 s), Evolution Chamber (379 s), Hydralisk Den, +1 missile and Lurker Den, leaving 5 Roaches + 1 Ravager at 6:00. The 7:04 attack (12 Zerglings, 10 Banelings, 7 Roaches, 3 Hydralisks) killed 6 Roaches, 3 spines and 2 queens (replay fight 423-450 s).",
+    "Trace 12-zerg-8 360-500 s: 19-24 drones, 8-21 idle larvae, minerals 10-135, 5 Roaches. Spending went to Lair (321 s), Evolution Chamber, Metabolic Boost, +1 missile, Hydralisk and Lurker Dens and 4 fortress spines; the 8:21 push (11 Roaches, 6 Hydralisks, 2 Ravagers, 2 Infestors) killed everything.",
+    "replay.jsonl enemy stats at 5:30-6:30 in the flood games: 08 12 Zerglings + 10 Banelings + 2-6 Roaches + Queen (1425-1825 value); 12 9 Zerglings + 7 Roaches then 6 Roaches + 2 Ravagers (1100-1250); 15 6 Roaches + 4 Zerglings + Ravager + Hydralisk + Queen (1225-1875); 20 11 Zerglings + 7-9 Roaches + 2 Ravagers (1150-1850); 22 7 Zerglings + 11 Banelings + 2-6 Roaches (1375-1775). Enemy workers 25-38, third Hatchery started 5:45-6:25, first enemy spine 5:43-8:02.",
+    "Replay build stats 0-600 s, game 08: P1 made 42 drones, 26 Zerglings, 11 Roaches, 7 queens; P2 made 89 drones and 58 Zerglings and Banelings before 5:00. Our own collection rate at 5:00-6:00 was 867-895 minerals/min against the enemy's 1254-1881.",
+    "Runtime of the parent: policy_tick_ms_p95 0.84-4.31 ms, worst 31 ms, final state 4.9-17.3 KB, rejected intents 0-38; no state growth issue to fix."
+  ],
+  "priorities": [
+    {
+      "id": "P1",
+      "problem": "Against CheatInsane ling/baneling floods (5 of 24 seeds) the parent defends passively while spending a 20-24 drone income on the macro tech schedule; the AI re-drones to twice our income and kills us at 7:00-8:50; our army never leaves home.",
+      "evidence": [
+        "early_lings read in exactly the 5 flood seeds, all lost by gen8 and gen9",
+        "peak_army_in_enemy_half 1-2 in all 5 flood losses",
+        "trace 08/12: tech, research and spines bought instead of Roaches while 5-24 larvae sat idle",
+        "enemy army at 5:30-6:30 is 21-31 power, mostly Zerglings/Banelings, before spines and its third base are up"
+      ],
+      "expected_win_impact": "high: decides 5 of 24 games, none currently won",
+      "confidence": "medium: the window and the spending change are measured in all 5 traces, but whether a 16-20 Roach punch breaks CheatInsane live is untested",
+      "reason": "It is the largest repeatable loss family and the only one the policy can identify early and cleanly; every earlier fix of it (pool-first, recovery drones) failed, so the defensive plan itself has to change in these games."
+    },
+    {
+      "id": "P2",
+      "problem": "Roach-rush reads lose 2 of 7 games (06, 23) after holding the rush; their builds (Warren 1:46-1:48, spine 5:11-5:39, Lair 5:55-6:05) are indistinguishable from the won games 21 (and 03/09/17).",
+      "evidence": [
+        "enemy builds 06/21/23 match within seconds; 21 won, 06/23 lost",
+        "gen9's recovery flipped 06 to a win but 09 to a loss"
+      ],
+      "expected_win_impact": "low: 2 games, and any rule also changes 5 wins",
+      "confidence": "low: no observable signal separates the losses",
+      "reason": "Deferred: changing early_roaches behaviour risks the 5 roach-rush wins without a separating signal."
+    },
+    {
+      "id": "P3",
+      "problem": "A wave can launch in defensive posture after the 90 s enemy memory expires (06 8:21); recorded by gen9 and still unresolved.",
+      "evidence": [
+        "06-zerg-8 wave 1 at 500 s with 3 remembered records",
+        "the same rule launched first waves in the winning games 00, 01, 02, 04, 05 and 16"
+      ],
+      "expected_win_impact": "low: one game",
+      "confidence": "low: the rule also fires in wins",
+      "reason": "Deferred; the attack doctrine outside flood reads stays the parent's."
+    }
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "P1 is the only loss family that is cleanly identifiable (early_lings), large (5/24), and currently 0% won; a flood-only counter-plan cannot cost any of the 17 wins because their decisions stay tick-identical. P2 and P3 have no separating signal and are deferred.",
+  "strategy": {
+    "win_condition": "Default (macro and roach-rush reads, retained): out-drone CheatInsane to 45-58 drones by 8:00, hold its first max push at the forward spine/queen/lurker fortress, then max on roach/ravager/hydra/lurker with upgrades and grind its bases with assessed waves and the end-game hunt. Flood read (new): hold the 12-pool ling/baneling flood with the scouted-rush answer (Warren, 2 spines, queens, roaches), cap drones at 24, mass Roaches/Ravagers instead of tech, and counter-attack at about 5:30-6:30 while the AI's army is ling/bane-based and its third base and drones are being built. Reinforce while the attack lasts, then return to the parent's macro, tech and fortress plan with whatever economic lead the punch produced.",
+    "parent_retention": [
+      "Opening (hatch-first 16/17/17, B1-B13) and opening read (observable rush signals): RETAINED in every game; the flood plan starts only from the early_lings fact (131-175 s).",
+      "Economy, expansion, construction, technology, research, queens, composition, micro, abilities, scouting, posture, attack doctrine and end game: RETAINED unchanged in macro-read, roach-rush, banes-only and unscouted games (19/24 seeds, 17 wins).",
+      "CHANGED only while the flood plan is active (C1-C4): larva allocation (24 drones, then Roaches), tech/research/fortress spines/extra queens/third base paused until the punch, a dedicated launch rule, reinforcement during the punch. Evidence: 0/5 parent and 0/45-ish study-wide flood results, idle larvae and tech spending in traces 08/12, army never in the enemy half.",
+      "After the punch ends (retreat, wave lost, 240 s elapsed, or no launch by 7:30) the flood plan hands control back to the unchanged parent logic."
+    ],
+    "build_order": [
+      {
+        "id": "B1",
+        "trigger": "game start (8 drones, 12 supply cap)",
+        "action": "Drones from larvae to 13 supply (RETAINED)",
+        "prerequisites": [],
+        "completion": "13 supply including eggs",
+        "recovery": "wait for larvae/minerals; real pressure at a hall aborts the opening into emergency_defense"
+      },
+      {
+        "id": "B2",
+        "trigger": "13 supply",
+        "action": "second Overlord; 100 minerals reserved while unaffordable (RETAINED)",
+        "prerequisites": ["larva"],
+        "completion": "2 Overlords including eggs (~0:18)",
+        "recovery": "re-issued every tick while below 2"
+      },
+      {
+        "id": "B3",
+        "trigger": "Overlord started",
+        "action": "Drones to 16; an Overlord at <= 2 free supply when none is pending (RETAINED)",
+        "prerequisites": [],
+        "completion": "16 supply (~0:50)",
+        "recovery": "wait for larvae"
+      },
+      {
+        "id": "B4",
+        "trigger": "16 supply",
+        "action": "natural Hatchery: premove a mineral drone at >= 180 minerals, build at 300 with placement near (RETAINED)",
+        "prerequisites": ["300 minerals"],
+        "completion": "2 townhalls including the drone order (diagnostic 1:16-1:18)",
+        "recovery": "3 failed placements block the site for 120 s and the next site is chosen; a dead premove drone or one stale for 45 s is replaced"
+      },
+      {
+        "id": "B5",
+        "trigger": "natural ordered",
+        "action": "Drone to 17 (RETAINED)",
+        "prerequisites": [],
+        "completion": "17 supply",
+        "recovery": "wait"
+      },
+      {
+        "id": "B6",
+        "trigger": "17 supply",
+        "action": "Spawning Pool at the main tech spot, 200 reserved (RETAINED)",
+        "prerequisites": ["200 minerals"],
+        "completion": "pool or drone build order observed (1:39-1:42)",
+        "recovery": "placement rotated after each failed 4 s attempt; a destroyed pool is rebuilt by structure_plan"
+      },
+      {
+        "id": "B7",
+        "trigger": "pool ordered",
+        "action": "Drone refill to 17, then first Extractor on the nearest free geyser (geyser unit target), Drones to 19, third Overlord (RETAINED)",
+        "prerequisites": ["visible free geyser at a ready hall"],
+        "completion": "extractor ordered (~1:45), 19 supply, 3 Overlords",
+        "recovery": "extractor rebuilt by tech_construction while live extractors < target"
+      },
+      {
+        "id": "B8",
+        "trigger": "pool ready (~2:27)",
+        "action": "Queen at an idle ready hall, 4 Zerglings (scouts), second Queen at the natural (RETAINED); the opening ends at completion, 180 s, or real pressure",
+        "prerequisites": ["pool ready", "idle ready hall"],
+        "completion": "2 queens, 4 lings",
+        "recovery": "175 reserved for a queen until a hall is idle; natural lost -> queen at the main"
+      },
+      {
+        "id": "B9",
+        "trigger": "first sighting of >= 6 Zerglings before 190 s, >= 8 before 240 s or >= 2 in our half before 240 s (early_lings fact, RETAINED read)",
+        "action": "NEW (C1): flood plan stage 'build' starts. The parent's emergency answer (Roach Warren, 2 spines at the natural, Zerglings only before the Warren, a third queen while pressure lasts) runs first as before.",
+        "prerequisites": ["pool started"],
+        "completion": "state flood.stage == 'build' (diagnostic 131-175 s in seeds 08/12/15/20/22)",
+        "recovery": "the fact is never rewritten; without it the parent plan runs unchanged"
+      },
+      {
+        "id": "B10",
+        "trigger": "flood stage 'build'",
+        "action": "NEW (C1): larvae -> hard army floor (threat-raised, Zerglings before the Warren) -> Drones to 24 (incl. eggs) -> Roaches (Warren ready, gas in budget) up to 20 roach-line units -> Drones to the drone target. Overlords by the parent's supply lookahead; queens capped at 2 (3 while real pressure lasts); Lair, Evolution Chamber, Dens, research, fortress spines and a third base are not started.",
+        "prerequisites": ["Roach Warren ready for Roaches", "25 gas per Roach"],
+        "completion": "16 ready Roaches/Ravagers (diagnostic ~5:30-6:15)",
+        "recovery": "Roach eggs lost or gas short -> drones fill the larvae and Roaches resume when gas returns; enemies at our halls raise the hard floor so defense comes first"
+      },
+      {
+        "id": "B11",
+        "trigger": "flood stage 'build', army gathered, no home threat, >= 270 s, ready roach-line >= 16 (>= 12 from 360 s) and army power >= 1.0 x remembered enemy power (0.7 from 360 s)",
+        "action": "NEW (C2): launch the counter-attack wave with every army unit (parent launch_wave: 70% at the rally or 20 s gathering); flood stage 'attack'",
+        "prerequisites": ["Roaches ready"],
+        "completion": "army mode 'attack', units moving to the nearest remembered enemy structure (else enemy natural/main)",
+        "recovery": "a home threat recalls the army (parent defend rule); back in gather the wave relaunches with >= 10 roach-line units while the stage is 'attack'; no launch by 450 s -> stage 'done' (parent plan)"
+      },
+      {
+        "id": "B12",
+        "trigger": "flood stage 'attack'",
+        "action": "NEW (C3): larvae -> hard floor -> Drones to 24 -> army while army supply < 1.2 x drones (Roaches, Ravager morphs by the parent rule) -> Drones to target; Lair and third base allowed again; other tech, research and fortress spines still paused",
+        "prerequisites": [],
+        "completion": "stage 'done' when the wave retreats or is lost, or 240 s after launch",
+        "recovery": "after 'done' every parent rule (tech schedule, fortress, posture, waves) resumes unchanged"
+      }
+    ],
+    "economy_and_expansion": [
+      "RETAINED outside the flood plan: ECON_MIN 22/32/41/48/54/58/62/66 drones at 3:00-10:00, drone target 16 per resource base + 3 per live extractor (cap 75; pressure caps it at max(24, drones)), larva order drones<12 -> hard floor -> ECON_MIN -> soft floor -> drone target -> army; economy_recovery below 20 drones.",
+      "NEW flood 'build' (C1): FLOOD_DRONES = 24 drones (incl. eggs) before Roaches; this gives about 18 mineral + 6 gas drones on two bases (~1000 minerals and ~320 gas per minute). The 4:00-6:00 income (~1800-2000 minerals) then buys ~16-20 Roaches plus Overlords instead of tech. This value needs calibration.",
+      "NEW flood 'attack' (C3): army supply kept at <= 1.2 x drones; above that drones grow to the drone target (2 bases: ~38). Losses in the punch are replaced first.",
+      "Expansion: RETAINED rules (natural at 16, third at >= 26 drones, fourth at 50 drones or 8:00, depleted-base replacement, site choice away from the enemy). CHANGED (C4): no third base while the flood stage is 'build' (drones are capped at 24 and the base would be exposed to the flood); allowed again from 'attack'.",
+      "Gas (RETAINED): 1 extractor in the opening, 2 once the Warren starts, then by drones; float hysteresis (off at >= 300 gas and >= minerals + 200, on below 150, max 120 s). With Roaches consuming 25 gas per 75 minerals and Ravagers 75, two extractors match the flood plan's spending.",
+      "Queens (RETAINED schedule): inject queen per ready hall, creep queen at 30 drones, defense queens 1-4 from 5:30 with 3 halls. CHANGED (C4): while the flood plan is active, at most 2 queens (the inject queens), 3 while real pressure (enemies at our halls within 20 s) lasts, no cap when enemy air is known. Queens are larva-free anti-ling defense during the hold, but replacing dead extra queens (game 08 made 7 queens before 10:00) costs 2 Roaches each.",
+      "Worker safety (RETAINED): drones pulled only against <= 8 non-baneling raiders before 4:00; transfers every 8 s; returning drones never re-tasked; Zerg drones consumed by construction are counted through build orders."
+    ],
+    "construction": [
+      "RETAINED structure_plan, placement and confirmation in all non-flood games: Pool, Extractors, Roach Warren (28 drones/3:00 or prepare/pressure), Lair (Warren + 2 queens, 36 drones or 4:15), Evolution Chambers, Hydralisk Den, Lurker Den, Infestation Pit, Hive; tech behind the main mineral line on rotated offsets; hatcheries near expansion points; extractors on visible geyser units; counts from own units plus drone build orders; morphs counted by type/order so a Lair morph is never a lost base.",
+      "RETAINED emergency spines (2 at the natural before 5:30 under prepare/pressure) in flood games: larva-free defense against the ling flood.",
+      "CHANGED (C4) while the flood stage is 'build': only the Pool, Extractors and Roach Warren entries of structure_plan are built; Lair, Evolution Chamber, Dens, Pit and Hive entries are skipped and reserve nothing. Fortress spines and research are paused. Spores against scouted air and bank spines remain.",
+      "CHANGED (C4) while the flood stage is 'attack': the Lair is allowed again so roach speed and the later hydra/lurker path can follow; other tech waits for 'done'.",
+      "Rebuild/retry (RETAINED): destroyed Pool, Warren, extractors or halls are rebuilt because counts drop; failed placements rotate the offset after 4 s or block an expansion site after 3 attempts."
+    ],
+    "technology": [
+      "RETAINED path outside flood reads: Metabolic Boost, Glial Reconstitution (Lair), +1 missile, +1 carapace, hydra upgrades at 4 hydras, +2/+3 with Lair/Hive, Lurker upgrades at Hive; core upgrades reserve their cost.",
+      "CHANGED (C4) in flood reads: no research and no tech structure beyond the Roach Warren until the punch launches; the Lair from launch; the full parent path from 'done'. The opportunity cost is a Lair 1.5-3 minutes later than the parent's flood games (parent Lair 5:21-6:55 there) and no +1 before ~9:00. In exchange, ~650-1000 minerals and ~400-550 gas go into ~10 more Roaches/Ravagers at 6:00.",
+      "Information that changes the path (RETAINED): air flags -> spores, more queens, hydra share; lurker flags -> overseers before waves (parent rules after 'done')."
+    ],
+    "army_composition": [
+      "RETAINED outside flood reads: roaches before the Hydralisk Den (lings before the Warren or when gas-starved), 60/40 roach/hydra with the Den, 40/60 with Lurkers at 30% lurker supply (10% vs air, max 16), ravagers 1 per 6 roaches (1 per 4 vs lurkers, static defense, >= 6 enemy roaches or >= 400 gas), max 10.",
+      "Flood read (C1/C3): frontline and damage are Roaches (armored, 145 hp: Banelings do 16 to them instead of 35 to Zerglings); Ravagers by the parent morph rule (about 3-4 at 16-20 roaches) bile spines, queens and clumps; Zerglings only before the Warren or under a home threat (hard floor), never as the bulk; 2-3 queens stay home for injects, anti-ling defense and transfuse; 2 spines at the natural. Target ~16-20 roach-line units at launch, about 32-40 army supply on 24 drones.",
+      "Unit purpose (RETAINED): queens anti-air/transfuse/home defense, overseers detection (after the Lair), lings scouting.",
+      "Deliberate omissions: no Mutalisks, Infestors, Ultralisks, Brood Lords or Banelings (no evidence they beat CheatInsane better than roach/hydra/lurker/queen). In flood reads, no Hydralisks/Lurkers before the punch: they need Lair + Den + 150-250 gas of tech that the 20-24 drone economy cannot fund in the 5:30-6:30 window."
+    ],
+    "scouting": [
+      "RETAINED: first 2 Zerglings run enemy natural -> main -> watch point, one every 75 s later; overlords at the enemy watch point, our natural front and expansion sites; overseers with the army or sweeping unvisited sites late; a scout ling re-made after 6:00.",
+      "RETAINED memory: enemy structures until seen destroyed; enemy army records for 90 s with health; incoming = remembered army in our half within 15 s; facts (seen units, intel flags with first-seen time) kept separate from inferences (opening read, posture).",
+      "Used by the flood plan: the early_lings fact starts it; remembered enemy power gates the launch (1.0x before 6:00, 0.7x until 7:30); remembered enemy structures give the attack target (nearest to the army centre), otherwise the enemy natural/main from public start locations.",
+      "Lost scouts: the flood launch does not need a scout; without remembered structures the wave walks the explore list (enemy natural first). The estimate is a lower bound of the hidden enemy army; this is a stated untested assumption."
+    ],
+    "micro": [
+      "RETAINED anchored defence: with >= 2 ready spines at the threatened hall units fight targets in reach within 12 of the anchor and attack-move to enemies within 9; hopeless fights (< 0.6 x threat power) regroup instead of feeding.",
+      "RETAINED focus fire: highest TARGET_PRIORITY (Banelings 10 first), then lowest health in weapon reach, skipping targets already assigned >= 1.1 x their health; Zerglings step away from Banelings when Roaches exist; units that cannot hit air step away from air attackers.",
+      "RETAINED wave control used by the punch: gather at the rally and launch at 70% there (or after 20 s); attack-move to the target; retreat at local power ratio < 0.4 (< 0.6 after 6 s, or 60% of the wave lost); reinforcements gather at 4 units or 15 s and join the main group; home defenders detach at 1.5 x a lasting home threat; a home threat >= max(3, 0.35 x army power) recalls the wave.",
+      "Flood punch specifics (C2): queens never join the wave (slow off creep, needed at home); the punch uses all army units except scouts; a recall by a home threat does not end the punch (it relaunches from gather with >= 10 roach-line units while the stage is 'attack'); a retreat ends it so the army is not fed twice.",
+      "RETAINED queens: inject, transfuse (< 50% hp, >= 75 missing), defense station during home threats."
+    ],
+    "abilities": [
+      "Queen Inject Larva (251): ready hall bound to the queen, >= 25 energy, every 29 s, confirmed by the energy drop within 6 s (RETAINED); the flood plan's Roach bursts depend on it.",
+      "Queen Transfusion (1664): >= 50 energy, own unit/queen/hall/spine within 7 below 50% with >= 75 missing, 2 s per queen; before inject (RETAINED).",
+      "Creep Tumor (1694/1733): RETAINED rules.",
+      "Ravager morph (train 688 on a Roach, ability 2330) and Corrosive Bile (2338): RETAINED; every 7.5 s per Ravager on static defense, burrowed lurkers, stationary clusters or moving clusters >= 3, never two biles on one spot. In the punch they target enemy spines/queens/clumps.",
+      "Lurker burrow/unburrow (2108/2110), Lurker morph (502), Overseer (129), Lair/Hive morphs (100/101): RETAINED, used after 'done'.",
+      "No new ability IDs this round; all are the parent's and were checked against ids.json."
+    ],
+    "adaptation": [
+      "Ling/baneling flood (early_lings fact): emergency answer (Warren, 2 spines, Zerglings before the Warren, queens), then the flood plan: 24 drones, 16-20 Roaches/Ravagers, counter-attack 4:30-7:30, reinforce, then parent macro.",
+      "Flood that keeps attacking us during 'build': the hard floor (threat supply x 1.3 + 4) and anchored defense come first; Roaches made for the floor count toward the launch.",
+      "Remembered enemy army stronger than ours at the launch window: wait (no launch) until our power reaches 1.0x (0.7x after 6:00); at 7:30 give up and return to the parent's defensive posture/fortress plan.",
+      "Punch retreats or is lost: stage 'done' -> parent plan (fortress spines, defense queens, tech, drone schedule) with no second forced flood wave.",
+      "Roach rush (early_roaches), banelings without lings, unscouted and macro reads: RETAINED parent responses (prepare until 5:30, drone schedule, fortress, posture, waves).",
+      "Air (spire/mutalisk) seen during the flood plan: spores per base and the queen cap lifts (parent air rules)."
+    ],
+    "phases": [
+      {
+        "phase": "opening",
+        "entry": "game start",
+        "objective": "hatch-first 16 hatch / 17 pool / 17 gas with 2 queens, 4 lings, 19 drones (RETAINED)",
+        "priorities": ["drones to 16", "natural at 16", "pool and gas at 17", "queen + 4 lings at pool completion", "Overlords at <= 2 free supply"],
+        "transition": "B8 done, 180 s, or real pressure",
+        "fallback": "real pressure aborts into emergency_defense; drones pulled only against <= 8 non-baneling raiders"
+      },
+      {
+        "phase": "early_game",
+        "entry": "opening complete (~2:45-3:00)",
+        "objective": "read the enemy build; macro reads drone to the schedule; rush reads hold with the emergency answer; a flood read enters the flood plan (24 drones, Roaches)",
+        "priorities": ["emergency defense on rush signals/pressure", "flood plan larva order (C1)", "no tech beyond the Warren in flood reads (C4)", "supply lookahead", "queens <= 2 (3 under pressure) in flood reads"],
+        "transition": "300 s or Lair ready with 18 army supply (parent); flood plan launches at >= 270 s",
+        "fallback": "enemies at our halls raise the hard floor; anchored defense at the spines"
+      },
+      {
+        "phase": "mid_game",
+        "entry": "~5:00",
+        "objective": "parent: fortify the forward third and hold the first push (8:00-9:30). Flood read: launch the Roach punch at 4:30-7:30 into the AI's ling/bane army and third base, reinforce, then resume macro (Lair, third base, drones, fortress, tech)",
+        "priorities": ["flood punch launch and reinforcement (C2/C3)", "parent drone schedule and fortress outside flood reads", "first wave only in normal posture or as counter-attack (parent)"],
+        "transition": "55 drones on 3 bases or 9:00",
+        "fallback": "punch retreats -> parent defensive posture with spines and queens; hopeless fights regroup; no punch by 7:30 -> parent plan"
+      },
+      {
+        "phase": "late_game",
+        "entry": "~9:00",
+        "objective": "hold the max push, reach 190+ supply with upgrades, trade at the fortress and attack with assessed waves (RETAINED)",
+        "priorities": ["4-5 active bases with replacements", "+2/+3 and Hive", "waves at 50 supply after 10:00 with 1.2 x power or maxed", "raids at >= 160 supply"],
+        "transition": "enemy townhalls <= 1 with a strong army after a wave, or 18:00",
+        "fallback": "retreat at bad ratios, regroup, stall-break after 150 s"
+      },
+      {
+        "phase": "end_game",
+        "entry": "enemy almost out of known bases or 18:00",
+        "objective": "hunt remaining structures over remembered and unscouted expansions while replacing mined-out bases (RETAINED)",
+        "priorities": ["overlord net over all expansions", "overseer sweeps", "army hunts the nearest remembered structure, else unvisited sites", "bank spines at home"],
+        "transition": "game end",
+        "fallback": "visited sites reset and the hunt loops; a maxed army always attacks"
+      }
+    ],
+    "capability_gaps": [
+      "Enemy production, larvae, eggs and banked resources are not observable: the 5:30-6:30 window is a replay-derived expectation, not a policy input. The launch uses visible/remembered enemy army power (a lower bound) and our own roach count. Fallback: time caps (relaxed ratio from 6:00, give-up at 7:30).",
+      "No pathing/terrain or creep queries: the punch attack-moves straight to the nearest remembered enemy structure with the parent's stuck detection.",
+      "Engine acceptance of train intents is seen only next tick (eggs/orders); roach counts include eggs via egg orders for production, and only completed Roaches/Ravagers count for the launch."
+    ]
+  },
+  "changes": [
+    {
+      "id": "C1",
+      "title": "Flood plan state and larva allocation",
+      "area": "economy/build order/army production",
+      "requirements": "initial_state gains state['flood'] = {'stage': 'off', 'since': -1.0, 'launched': -1.0, 'retreats': 0} (fixed size). update_flood(ctx, state) in update_world after update_pressure: 'off' -> 'build' when intel has early_lings and now < PREPARE_UNTIL (330 s); 'build' -> 'done' at FLOOD_GIVE_UP_AT = 450 s without launch; 'attack' -> 'done' when army mode is 'retreat', when army['retreats'] exceeds the count stored at launch, or FLOOD_ATTACK_WINDOW = 240 s after launch. ctx['flood_stage'] mirrors the stage. larva_production uses flood_larva_choice while the stage is 'build' or 'attack' (parent larva_choice otherwise): drones < 12 without threat -> Drone; army < hard floor -> choose_army_unit (hold_larva respected); drones < FLOOD_DRONES (24) -> Drone; 'build': roach-line (incl. eggs) < FLOOD_ROACHES (20) with a ready Warren and 25 gas in budget -> Roach; 'attack': army supply < FLOOD_ATTACK_ARMY_SHARE (1.2) x drones -> flood_army_unit; then drones < drone target -> Drone; else flood_army_unit or None. flood_army_unit returns a Roach when the Warren is ready and gas is in budget, else None (no Zergling filler outside the hard floor)."
+    },
+    {
+      "id": "C2",
+      "title": "Flood counter-attack launch",
+      "area": "army strategy/tactics",
+      "requirements": "wave_ready delegates to flood_attack_ready while the stage is 'build' or 'attack': false before FLOOD_LAUNCH_MIN_TIME = 270 s or with home threat units; ready roach-line units (Roaches + Ravagers in the army list) must be >= 16 before 360 s, >= 12 from 360 s (FLOOD_LATE_LAUNCH_AT), >= 10 to relaunch while the stage is 'attack'; army power must be >= 1.0 x remembered enemy power before 360 s and >= 0.7 x after. launch_wave records flood.launched = now, flood.retreats = army['retreats'] and stage 'attack' when the stage was 'build'. All other wave mechanics (gather 70%/20 s, target choice, retreat ratios, reinforcement, home recall) are the parent's."
+    },
+    {
+      "id": "C3",
+      "title": "Reinforcement economy during the punch",
+      "area": "economy/army production",
+      "requirements": "During 'attack' flood_larva_choice keeps army supply at <= 1.2 x drones (Roaches first), drones to 24 first and to the drone target after; Lair and third base re-enabled (C4 filters). Stage 'done' restores every parent rule."
+    },
+    {
+      "id": "C4",
+      "title": "Pause tech, research, fortress and extra queens during the flood plan",
+      "area": "construction/technology/queens/expansion",
+      "requirements": "structure_plan keeps only Pool, Extractor and Roach Warren entries while the stage is 'build' (plus LAIR while 'attack'); research_upgrades and fortress_spine_intents return no intents and no reservations while the stage is 'build' or 'attack'; queen_target is capped at FLOOD_QUEEN_CAP = 2 while active (FLOOD_QUEEN_CAP_PRESSURE = 3 while ctx pressure is true) unless enemy air is known; desired_bases is capped at 2 while the stage is 'build'. Emergency spines, spores and the Roach Warren stay. Outside an active flood plan every function returns exactly the parent's result."
+    },
+    {
+      "id": "C5",
+      "title": "Identity",
+      "area": "identity",
+      "requirements": "root.json name and the policy docstring identify scratch2-run2-gen10; parent UNIT_TYPES retained unchanged; behaviour tree structure unchanged (update_flood runs inside update_world)."
+    }
+  ],
+  "measurable_predictions": [
+    "Non-flood seeds (00-07, 09-11, 13, 14, 16-19, 21, 23): open-loop replay of the recorded parent observation streams gives intents identical to the parent's on every tick, so their outcomes and durations repeat the parent's (17 wins: 00-05, 07, 09-11, 13, 14, 16-19, 21; losses 06, 23).",
+    "Flood seeds (08, 12, 15, 20, 22): no Lair, Evolution Chamber, Hydralisk Den or research started before the launch; 14-20 Roaches/Ravagers by 5:45-6:30; first launch between 4:30 and 7:30 in at least 4 of 5 games; peak_army_in_enemy_half >= 12 (parent 1-2) in at least 4 of 5; at least one enemy structure or 6 enemy drones killed by our army in at least 3 of 5 (replay fights in P2 bases).",
+    "At least 2 of the 5 flood seeds won, or survive past 15:00, versus 0/5 for the parent; paired selection needs net +2.",
+    "Flood-game drones stay 20-26 until launch (ready_drones_at_300 ~ parent's 20-24) and then rise; supply_blocked_seconds_at_300/600 stay within the parent's range.",
+    "Runtime: policy_tick_ms_p95 <= 5 ms, final state <= 25 KB, rejected intents in the parent's range."
+  ],
+  "regression_risks": [
+    "The punch fails against CheatInsane's instant remax (its bank was 300-950 minerals at 6:00) and leaves us at 24 drones with no tech; flood games may end earlier than the parent's 9:41-14:10 (they are lost either way).",
+    "Holding the flood itself could get worse because a dead third queen is not replaced once pressure ends and no fortress spines are added before the punch; watch drone and queen losses 4:00-6:30.",
+    "If any change leaks outside an active flood plan, deterministic non-flood games could flip; guarded by the tick-identical open-loop check over 19 traces.",
+    "The remembered-enemy gate could block the launch until the 7:30 give-up when memory overestimates the enemy (dead units out of sight stay 90 s).",
+    "One seed flipping either way is weak evidence of the plan's value."
+  ],
+  "boundaries": [
+    "No change to the opening, opening read, emergency defense, composition rules, micro, abilities, scouting, posture, attack doctrine or end game outside an active flood plan.",
+    "Flood thresholds (24 drones, 20/16/12/10 roach counts, 270/360/450 s, 1.0/0.7 power ratios, 1.2 army share, 240 s window) are calibrated from 5 parent traces and replay stats, untested live.",
+    "Open-loop replays and fixtures verify code paths and priorities on recorded or synthetic observations, not live SC2 outcomes."
+  ],
+  "feedback_response": [],
+  "success_criteria": [
+    {
+      "metric": "peak_army_in_enemy_half",
+      "direction": "increase",
+      "min_delta": 2
+    }
+  ]
+}

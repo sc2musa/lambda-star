@@ -1,0 +1,77 @@
+{
+  "agent_name": "critic_agent",
+  "candidate_id": "stage1-multi-nopostmortem-gen4",
+  "editing_parent_id": "stage1-multi-nopostmortem-gen2",
+  "task": "review",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "plan_alignment_note": "policy.py follows planner/plan.json C0-C6. The base is the gen3 file, as C0 allows. Compared with gen3, 0 functions are removed, 16 are added and 17 are changed, all inside C1-C5 plus initial_state. root.json is the parent tree renamed to stage1-multi-nopostmortem-gen4, matching request.json. The calibration constants match the plan: prior table 420-780 s, factor 0.85, credit weight 0.7, credit expiry 180 s, deadline at 750 s with 120 s spacing, supply_used >= 150 and main supply >= 60. C2 asks to treat deadline 'like timing in the regroup_until exemption'. Timing is not exempt in gen3, so deadline is not exempt either. That is a faithful reading, and the regroup wait lasts only 10 s.",
+  "review_gate": "high_only",
+  "checks": [
+    {"id": "K1", "name": "Loader and identity", "result": "pass", "detail": "code_policy.PolicyInstance.from_directory(input/candidate) loads, through state_growth.py and my open-loop run. root.json name, request.json candidate_id and the proposal all use stage1-multi-nopostmortem-gen4."},
+    {"id": "K2", "name": "Function diff vs gen3 and the parent", "result": "pass", "detail": "AST diff: removed vs gen3 []. Added: 16 C1-C5 helpers. Changed: initial_state, reconcile_projection_kills, update_projection, responder_candidates, update_home_response, update_defense_decision, last_stand_due, fund_production, overlord_protected, manage_supply, army_production, latch_drone_protected, rebuild_drone_protected, launch_check, launch, select_army_mode, combat_actions. These match the implementation map."},
+    {"id": "K3", "name": "Independent open loop (4 traces)", "result": "pass", "detail": "Traces 02-z3, 05-z3, 06-z2 and 01-z2 (2402-4509 ticks each): 0 intents from units we don't own, 0 unit targets that are neither own nor visible, every intent passes validate_intent, no exception. Launches: 02-z3 616/706 s (ratio); 05-z3 588/670/744 s (ratio); 01-z2 621 s (ratio); 06-z2 937 s (deadline), 1066 s (max), 1256 s (lock_ratio). End game by enemy_collapse at 801/906/724/1275 s. The world does not react to gen4's commands, so these are not game results."},
+    {"id": "K4", "name": "State growth on the longest trace", "result": "pass", "detail": "state_growth.py --match 05-stage1-multi-nopostmortem-gen2 --policy input/candidate: 5143 ticks, mean tick 11.2 ms, worst 45.9 ms, total state 39 -> 161 KB (peak 169 KB). Keys tied to live units track own_units, which levels at 355-358. milestones grows 2 -> 27 KB through one key per distinct event, inherited from gen3 and bounded by events, not ticks. New state is bounded: projection.credits is pruned at 180 s (policy.py:1176-1177); supply_hold holds scalars plus one displaced record (policy.py:3096-3133); log_event keeps the last 20 entries (policy.py:321-330)."},
+    {"id": "K5", "name": "C3 supply hold reachability and release", "result": "pass", "detail": "manage_supply runs in all three larva modes: latch_ladder policy.py:3544, rebuild_ladder policy.py:3633, macro_actions policy.py:4643. It runs before army or drone spending in each. needed is forced to 0 at cap + 8 x pending >= 200 (policy.py:3168), so a maxed army cannot get stuck in a hold. The hold releases on an observed egg, need 0 or need met (policy.py:3173-3188). Open loop: no hold tick with minerals >= 400 on any of the 4 traces. The longest episode, 05-z3 310-351 s, comes from the recorded world spending minerals elsewhere. Once one egg appeared, the hold re-armed only because a second overlord was still needed (prospective 0 at 340 s). Queens, spines, latch roaches and rebuild roach floors use owned = reservation in [None, own] and wait. The home-wave exception and critical_replacement (policy.py:4144) still spend."},
+    {"id": "K6", "name": "C1 projection floor wiring", "result": "pass", "detail": "projection.value = min(cap x ppv, max(estimate, grown, floor)) (policy.py:1246). The floor reaches launch_check (policy.py:5267), projected_contact_power (policy.py:5256) and enemy_collapse (policy.py:2658) only. It is suspended in end_game, after 2 townhall kills or after 780 s (policy.py:1205-1208), so the floor cannot block the kill-gated collapse test. The 20-unit reset is gone; resets happen only on visible >= 0.7x projection (policy.py:1242)."},
+    {"id": "K7", "name": "C2 deadline launch and offensive guarantee", "result": "pass", "detail": "deadline_launch_due (policy.py:5326-5333) comes after timing in launch_check (policy.py:5302). On contact, deadline uses the 0.75 threshold (policy.py:5641). The max launch (>= 185 supply_used, policy.py:5291) and bank launch are unchanged, so a maxed army still attacks after the floor blocks parity launches. Every open-loop trace launched, and the latest first launch was the 06-z2 deadline at 937 s. Actually leaving home and hitting enemy structures can only be checked in games."},
+    {"id": "K8", "name": "C4 last stand triggers", "result": "pass", "detail": "last_stand_due (policy.py:2342-2375) fires on threat_at_main, on fall_back_reached_main when the fall-back point is the ramp or innermost anchor, or on no_further_anchor within 30 of the main. The defender-behind-the-main-Hatchery trigger is removed. Open loop: 05-z3 285/289 s and 06-z2 338/344 s, threat_at_main only. No last stand fired with the threat at a distant base on 06-z2, the trace where CR-11 was seen."},
+    {"id": "K9", "name": "C5 domain-matched responders", "result": "pass", "detail": "responder_candidates skips 502/503 (policy.py:2042) and so does the current-responder list (policy.py:2160). The detachment needs every present domain coverable at >= 1.0x, else the parent recall decides (policy.py:2170-2181). select_domain_responders adds units only for a lacking domain (policy.py:2100-2124). combat_actions sends responder-role units only to the responder branch outside defend mode. state['responders'] is pruned in prune_c4_c7_records (policy.py:1533-1537) and release_responders."},
+    {"id": "K10", "name": "Prior CR-01/CR-02 retention", "result": "pass", "detail": "update_safety_latch and update_attack_ledger are byte-identical to both gen3 and the parent. record_enemy_losses is identical to gen3, whose kill-credit addition was reviewed. The guaranteed latch exits X1-X4/7:30 and the per-latch ledger stay in place."}
+  ],
+  "issues": [
+    {
+      "id": "CR-16",
+      "severity": "medium",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "policy.py:1211-1220 projection_floor (credit term), policy.py:1153-1178 reconcile_projection_kills; plan C1 calibration",
+      "explanation": "Expected: per plan C1, the 7:00-13:00 floor holds the projection near 0.85x the AI's median army, so parity launches into the natural are blocked. Actual: the floor subtracts 0.7x live kill credits. Those credits come from the 'vanished next to our units' estimator, which in the coder's open loop ran 1.1-1.5x the replay kills. In my open loop the credit term removed most of the floor at the moment of the ratio launches, so they still fired near the losing gen3 timings: 05-z3 588 s floor 1434 with credits 2500, launch at 32 army supply (the uncredited floor is about 3180); 02-z3 616 s floor 2106 with credits 2950, 40 army supply; 02-z3 706 s floor 1100 with credits 5025. A projection pulled down by the credits can let 30-40 supply ratio launches into the AI natural repeat the 1400-3050 value losses that C1 targets. The parent and gen3 won 8/8 with a weaker projection, so this is unlikely to lose games by itself; it lowers the expected benefit of C1. Open-loop credits come from gen3's own fights, so the live effect is unconfirmed.",
+      "evidence": [
+        "Critic open loop: 05-z3 launch at 588.2 s, kind ratio, supply 32, own_power 1900, projection 1434, floor 1434, credits_sum 2500",
+        "Critic open loop: 02-z3 launches at 616.1 s (floor 2106, credits 2950, supply 40) and 706.4 s (floor 1100, credits 5025, supply 55)",
+        "candidate/proposal.json unresolved_limitations: credits ran 1.1-1.5x replay kills; projection within 0.7-1.4x of replay army value in only 5 of 13 open-loop launches (MP3 target 75%)"
+      ],
+      "repair_requirement": "After the games, compare each launch event's floor, credits_sum and sighting_projection with the replay army value at that time, and the fight result for launches below 45 army supply before 11:00. If credited launches lose value at > 1.3x the enemy's loss, Planner should cap the credit term (e.g. at 0.5x the uncredited floor) or count only credits confirmed by engine kill events. Verify that ratio launches before 11:00 with army supply < 45 fall to <= 1 per game."
+    },
+    {
+      "id": "CR-17",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "policy.py:5326-5333 deadline_launch_due (supply_used >= 150 and main supply >= 60 gates); plan C2",
+      "explanation": "Expected (plan text and response): a 12:30 deadline so the army always attacks. Actual, as specified in the plan: the deadline needs supply_used >= 150 and main army supply >= 60. A game whose supply is held down by latch or rebuild periods or repeated defending gets no deadline launch at 12:30. In the 06-z2 open loop the first launch was the deadline at 937 s (15:37), with nothing at 750 s. gen3's ratio launches before 7:00 are unaffected, and max/bank still apply, so this is a guarantee gap, not a likely loss.",
+      "evidence": [
+        "Critic open loop 06-z2: first launch kind deadline at 937.1 s, supply_used 174, main supply 61; no launch between 750 and 937 s",
+        "candidate/proposal.json possible_regressions: parent-world latch seeds 05/06 first launch 871 s and 937 s"
+      ],
+      "repair_requirement": "In the games, record the first launch time per game and the army supply leaving the natural. If a game has no launch by 13:00 while main supply >= 40 and home is quiet, Planner should add a lower-supply deadline branch (e.g. 13:30, main supply >= 40, objective = nearest remembered enemy structure). Verify with launch events and the army-in-enemy-half samples."
+    },
+    {
+      "id": "CR-18",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "policy.py:3147-3197 manage_supply / supply_lead used inside latch_ladder and rebuild_ladder; policy.py:3452-3458, 3623-3625",
+      "explanation": "C3 replaces gen3's smaller latch (3/6) and rebuild (2 + 2 x towns) leads with the parent lead (6/10/16 or growth x 25) and turns off drone protection during a hold. This was gen3's main gain: the rebuild reached 34 drones in 35-76 s and won games 05/06 fast. Holding 100-200 minerals at roughly 50-60 supply can delay the rebuild drones and the latch roach schedule by a few seconds per hold. Open loop on 05-z3 shows a hold from 310 s, while the 34-drone rebuild was in progress. The effect on drone timing cannot be measured offline.",
+      "evidence": [
+        "Critic open loop 05-z3: hold active 310.4-350.7 s at supply 55-64/64, needed 1-2, mode balanced",
+        "planner/response.md: gen3 rebuild reached 34 drones within 35-76 s in all 3 latch games"
+      ],
+      "repair_requirement": "In the games, compare the time from econ_rebuild_enter to 34 drones with gen3's 35-76 s. If it exceeds 90 s while supply_hold events overlap, restore a smaller rebuild lead or let rebuild drones spend above 100 x needed. Verify with supply_hold milestones against drone counts."
+    }
+  ],
+  "resolved_issues": [
+    {"id": "CR-01", "evidence": "Still resolved. update_safety_latch is byte-identical to gen3 and the parent (AST source comparison), so the guaranteed X1-X4/7:30 latch exits stay in place. C3 changes only spending inside the latch, not its exits."},
+    {"id": "CR-02", "evidence": "Still resolved. update_attack_ledger is byte-identical to gen3 and the parent. record_enemy_losses is identical to gen3, whose kill-credit addition was reviewed. C1 changes only the projection credit expiry in reconcile_projection_kills, which does not feed the latch ledger."}
+  ],
+  "historical_notes": [
+    "Registered issues this round: allowed_resolution_ids CR-01 and CR-02, both previously resolved and re-confirmed above. prior_open_issue_ids is empty. New issues use fresh IDs CR-16 to CR-18.",
+    "Earlier review labels CR-03 to CR-15 are not registered this round. They stay here as history and are not closed. Status in this candidate: CR-11 (last stand anchor jumping to the main) is addressed by C4; see K8. CR-12 (projection too low) is addressed by C1 with residual calibration risk CR-16. CR-13 (late first launches) is partly addressed by C2; see CR-17. CR-14 (Lurker or wrong-domain responders) is addressed by C5; see K9. CR-15 (2-spine latch hold) is still untested by a real push.",
+    "Plan labels C0-C6, MP1-MP8 and BO1-BO13 are plan identifiers, not review issues.",
+    "Nothing here is a game result. All checks are offline: code reading, loader, state_growth.py and open-loop replays of recorded observations, where the world does not react to gen4's commands."
+  ]
+}

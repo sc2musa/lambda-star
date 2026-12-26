@@ -1,0 +1,87 @@
+{
+  "agent_name": "critic_agent",
+  "candidate_id": "stage1-multi-nopostmortem-gen5",
+  "editing_parent_id": "stage1-multi-nopostmortem-gen2",
+  "task": "review",
+  "revision": 0,
+  "review_gate": "high_only",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "plan_alignment_note": "C1-C6 of planner/plan.json are implemented in the functions listed in candidate/proposal.json. The frozen latch and defence functions are unchanged. exit_safety_latch only gains the enter_econ_rebuild call at its end, and safety_structures only gains the C3 guard after the latch branch (policy.py:3775), which C3 names. root.json is the parent tree with name = request.json candidate_id. No mismatch was found.",
+  "checks": [
+    {"id": "K1", "area": "loader/API", "result": "pass", "detail": "Loaded candidate/ with code_policy.PolicyInstance.from_directory. The tree has 7 parallel action leaves, the same as the parent; only the name differs."},
+    {"id": "K2", "area": "diff vs parent", "result": "pass", "detail": "diff parent/policy.py candidate/policy.py: 788 lines added, 29 removed. The edits are the C2-C6 additions plus guards in roach_floor, army_supply_floor, morph_actions, update_production_mode (estimate branch), gas_demand, queen_target, expansion_plan, recovery_spines/safety_structures (after the latch branch), select_phase, objective_candidates, launch_check, assign_army_roles and combat_actions. update_safety_latch, latch_exit_gate, classify_early_build, the latch spine/roach/drone helpers, home_assessment, update_defense_decision and defend_orders are unchanged."},
+    {"id": "K3", "area": "open loop, latch seeds", "result": "pass", "detail": "Ran the candidate over the recorded observations of 05- and 06-stage1-multi-nopostmortem-gen2. 0 exceptions, 0 stale actors, invisible targets or off-map points; mean tick 9.8/8.9 ms, worst 51/57 ms. The latch exited at 335.7 s and 328.2 s (X2_stronger), and econ_rebuild_enter fired on the same tick. The Lair train was first proposed at 346.8 s and 335.7 s (11.1 s and 7.5 s after the exit) and the first ladder drone followed within 1 s. No Hatchery (b86) or extractor intent was proposed while the ladder was active below the gates. The rebuild exited after_180s at 515.7 s and 508.2 s. Drone counts in open loop come from the parent world and are not a prediction."},
+    {"id": "K4", "area": "open loop, other worlds", "result": "pass", "detail": "Ran 04-zerg-2 and 01-/05-stage1-multi-nopostmortem-gen4: 0 exceptions, 0 invalid intents. In 04-zerg-2 the rebuild exited on drones_34 at 474.3 s. In 05-zerg-4 (latch exit at 291.1 s, before the AI wave) the rebuild was suspended 5 s after entry (296.1 s) when the wave became visible and resumed at 411.1 s, so army-only production handled the wave instead of the ladder."},
+    {"id": "K5", "area": "C4 launch floor", "result": "pass", "detail": "01-zerg-4 open loop: ratio launch at 507.1 s with floor 2344 (prior 3652, town_factor 0.8, credits 200) and ratio 1.34 >= 1.3. In both latch seeds the first launch moved to 788.9 s / 793.6 s, when the floor reached 0 after 780 s. max, bank and lock launches keep the parent inputs (policy.py:4783-4797)."},
+    {"id": "K6", "area": "C5 end game", "result": "pass", "detail": "05-zerg-2 open loop: end_game(enemy_collapse) at 1285.7 s; squads s1/s2 formed at 1312.9/1313.2 s with 8 members and different targets; one retreat followed by rejoined_main_army; collapse_over exit at 1380.7 s with all squads dissolved (phase_late_game); re-entry at 1401.8 s; squad_new_townhall assignment at 1476.8 s. 06-zerg-2: entry 1275.0 s, exit 1295.0 s, re-entry 1320.4 s, squads at 1462 s."},
+    {"id": "K7", "area": "state lifecycle", "result": "pass", "detail": "Ran python -B state_growth.py --match 06-stage1-multi-nopostmortem-gen2 --policy candidate (4509 ticks; mean 9.2 ms, worst 44.8 ms). Total state levelled at 131-190 KB once own_units was 247-359. launch_projection oscillates between 0 and 14 KB (credits expire after 180 s or are refunded on resight). econ_rebuild and end_game are fixed-size records. squads.groups are pruned to live tags and deleted when empty (prune_squads, policy.py:5469-5480). known_towns is pruned to remembered structures and cleared outside end_game. enemy_town_kill_times is pruned at 300 s (policy.py:970). tick_enemy_killed_keys is replaced every tick. log_event keeps only the last 20 entries. No key grows with game time."},
+    {"id": "K8", "area": "rebuild ladder mechanics", "result": "pass", "detail": "rebuild_drones counts this tick's additions (drone_count adds index.added). It stops when ledger supply + 8 x pending overlords < 3, and drones respect the Lair's tech_100 and roaches' army_floor reservations while those items wait. The ledger is rebuilt every tick in observe_world (policy.py:1812), so the ladder's reservations cannot persist across ticks."},
+    {"id": "K9", "area": "scope", "result": "info", "detail": "This is a pre-game offline review. Open-loop replays do not execute the candidate's commands, so drone counts, launch outcomes and fight results in K3-K6 come from the parent's world and are not performance claims."}
+  ],
+  "issues": [
+    {
+      "id": "CR-03",
+      "severity": "medium",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "update_econ_rebuild (policy.py:2260-2270) via update_production_mode sentinel branch (policy.py:2589-2591) and overlord_watch (policy.py:4344-4346)",
+      "explanation": "The plan suspends the rebuild ladder whenever production_mode is army_only, and it keeps the sentinel trigger. The watch overlord sits about 8 tiles short of the enemy natural, and it raises sentinel_warning_at whenever it sees 16+ supply of enemy army, including the AI army idling at its own natural. In both latch seeds this suspended the drone ladder for about 35 s of its fixed 180 s window, and those larvae went to army-only production. Expected: the ladder pauses only for a wave that threatens our bases. Actual: it pauses for an army about 100 tiles away that is not moving toward us. Each pause also counts toward the 3-suspension exit, and the 180 s clock keeps running. This makes the MP3 target (>= 30 drones by 7:30) harder to reach, but home safety is unaffected. Repair requirement for a later round: either exempt sentinel-only warnings from rebuild suspension unless the seen army is moving toward our side, or stop the 180 s rebuild clock while suspended.",
+      "evidence": [
+        "Open loop 05-zerg-2: econ_rebuild_suspended at 417.9 s, resumed at 452.1 s. Observation at 417.5 s: own towns at (33.5,138.5), (58.5,111.5), (31.5,113.5); all visible enemy army at (123-141, 58-74), more than 90 tiles away, so the 'approaching' (40) and 'near_supply' (25) branches are false. The estimate branch is gated off below 30 drones, which leaves the sentinel as the trigger.",
+        "Open loop 06-zerg-2: suspended at 442.9 s, resumed at 479.6 s. Enemy army at (42-46, 97-101); own towns at (142.5,33.5), (117.5,60.5), (144.5,58.5).",
+        "Open loop 05-zerg-2 during 420-452 s: macro_actions proposed 15 Roach trains (t110) and 57 Drone trains under army_only/suspended, plus 2 b91 builds.",
+        "replay_report fights 05/06-zerg-2: no engagement between 7:02 and 9:01 (05) or between 5:07 and 9:24 (06). The AI did not attack during those windows."
+      ],
+      "expected": "The rebuild ladder pauses only for an enemy army that is approaching or near our townhalls.",
+      "actual": "A sentinel sighting at the enemy natural pauses the ladder for about 35 s of the 180 s window.",
+      "verification": "In the next latch-seed traces, compare each econ_rebuild_suspended time with the enemy army positions and the a8_post_latch_wave milestone. Count suspension seconds that have no enemy army within 40 of an own townhall."
+    },
+    {
+      "id": "CR-04",
+      "severity": "low",
+      "category": "risk",
+      "owner": "coding_agent",
+      "blocking": false,
+      "location": "select_army_mode hunt/forced_sweep branches (policy.py:5083-5092) vs contact_enemies (policy.py:4740)",
+      "explanation": "In a forced sweep, hunt switches to advance when any enemy army unit is within 20 of the first 20 core units. Advance switches back to hunt when engagement_view finds no contact, and contact means within 16 of the anchor or within 10 of the first 12 units. An enemy army unit 10-20 tiles from the army but more than 16 from the anchor can therefore flip the mode on alternate ticks, re-splitting the hunt groups and bumping formation_version each time. This path is reachable only at >= 32:00 with reason forced_sweep, and no supplied game lasted that long (longest 30:37), so expected game impact is small. Repair: use one radius for both transitions, or add a short dwell before switching between hunt and advance.",
+      "evidence": [
+        "policy.py:5084: hunt -> advance if is_enemy_army(e) within distance2 <= 400 of rows[:20].",
+        "policy.py:5088-5091: advance + forced_sweep + not view['contact'] -> hunt.",
+        "policy.py:4740: contact = is_enemy_combat within distance2 <= 256 of the anchor or <= 100 of rows[:12]."
+      ],
+      "expected": "A stable hunt or advance mode while a single enemy unit lingers at the edge of contact range.",
+      "actual": "The mode can flip between hunt and advance on alternate ticks.",
+      "verification": "Fixture: forced_sweep end game with one enemy roach 18 tiles from the nearest core unit and 20 from the anchor. army.mode must not change on consecutive ticks."
+    },
+    {
+      "id": "CR-05",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "collapse_entry_reason / enemy_collapse_over (policy.py:2351-2375); form_squad (policy.py:5515-5550)",
+      "explanation": "Collapse entry compares own power with max(estimate, visible), and the plan itself says the estimate decays. In the 05-zerg-2 world, open loop entered end_game at 1285.7 s with estimate 1950. The replay shows the AI still had 2750 army value at 21:30 and had rebuilt to 5200 by 23:00. Two 8-roach squads detached at 1312.9 s, and collapse_over (estimate 2452) only fired at 1380.7 s. Squad retreat at 0.8x local danger and the collapse exit limit the exposure, and the main army kept about 7300 against 5200 in that window, so the risk is small and unconfirmed. If this recurs, raise the entry margin or also require visible town kills.",
+      "evidence": [
+        "Open loop 05-zerg-2: end_game_enter 1285.7 s (own 7952, estimate 1950, town_kills_300s 2); squad_formed s1/s2 at 1312.9/1313.2 s; end_game_exit collapse_over at 1380.7 s.",
+        "replay_report timeline 05-zerg-2: P2 army value 2750 at 21:30, 1450 at 22:00, 3150 at 22:30, 5200 at 23:00; P1 9000-9650.",
+        "Open loop 06-zerg-2: entry at 1275.0 s, exit at 1295.0 s (estimate 4296), re-entry at 1320.4 s."
+      ],
+      "expected": "Squads detach only after the enemy army has actually collapsed.",
+      "actual": "Squads can detach while the AI army is being rebuilt; the exit reacts within about 70 s.",
+      "verification": "In next-batch traces, for each squad_formed event, compare the replay P2 army value at that time and the squad losses before squad_dissolved."
+    }
+  ],
+  "resolved_issues": [
+    {"id": "CR-01", "evidence": "Stays resolved. latch_exit_gate, update_safety_latch and the X1-X4 exits with the 7:30 deadline are unchanged; the only edit to exit_safety_latch is the appended enter_econ_rebuild call. Open loop shows latch exits at 335.7 s (05) and 328.2 s (06) with reason X2_stronger."},
+    {"id": "CR-02", "evidence": "Stays resolved. The per-latch attack ledger clearing in exit_safety_latch is unchanged (diff hunk 2042a2190 only appends lines after it), and no new code writes the latch ledger."}
+  ],
+  "historical_notes": [
+    "No unregistered history labels were supplied (strategy_context.review_issue_context.unregistered_history_labels is empty). This no_postmortem round has no prior Critic postmortem, and plan.feedback_response is []."
+  ],
+  "residual_risks_not_issues": [
+    "The 180 s rebuild window, the 10-roach cap and the absence of army floors below 30 drones are deliberate plan choices. An AI re-attack at 6:00-8:30 that is not visible in time is untested in closed loop. In the 05-zerg-4 world a visible wave did suspend the ladder correctly.",
+    "In both latch seeds the launch floor moves the first launch to about 13:00 in open loop. MP6 (12+ units in the enemy half by 13:30) should be checked in the games, because the user's main concern is an army that stays home."
+  ]
+}

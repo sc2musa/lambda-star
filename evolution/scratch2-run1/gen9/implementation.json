@@ -1,0 +1,36 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch2-run1-gen9",
+ "editing_parent_id": "scratch2-run1-gen6",
+ "evidence": [
+  "The parent gen6 won 14 and lost 10 vs CheatInsane Zerg on AcropolisLE. Losses 08, 12 and 22 are the only seeds with the early ling/baneling signature, and all three stalled at 13-34 drones until 8:00 (evidence/DIGEST.md and per-game digests).",
+  "Earlier ungated changes (gen1/2) lost 5-8 pairs. Gated queen, punish and crisis changes (gen7/8) converted no loss (previous_attempts.json).",
+  "Feeding recorded observations through the policy reproduces the parent's intents exactly, so seeds with identical intents repeat their recorded outcome."
+ ],
+ "primary_hypothesis": "Holding the early bust cheaply and returning to the parent's default macro one minute late, instead of using the econ doctrine's army stage, removes the economic starvation that loses 08/12/22. All other seeds stay bit-identical.",
+ "predicted_observable_change": "Only seeds 08/12/22 change. They diverge at 209.6/155.7/207.9 s, and a bust doctrine with stage 'hold' appears in state.timing. During the hold: 3-4 queens, 1-2 natural spines, 4-8 roaches, lings stepping away from banelings and no drone pulls. The hold ends at 300-390 s with end_reason bust_held or bust_timeout. Afterwards default macro runs with schedules shifted 60 s (30 s at 10:00, 0 at 11:00). Expected drones: >= 30 at 6:00 and >= 45 at 8:00 in at least 2 of the 3 games. The other 21 seeds emit identical intents.",
+ "possible_regressions": [
+  "Queens before the second spine and the roaches could lose the natural sooner against a 4:00 baneling bust.",
+  "With no army stage, a second attack at 5:30-7:00 meets only the real-time threat floors.",
+  "Default waves resume after the hold and may trade badly into banes and spines.",
+  "These are offline predictions only; no SC2 game was run."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory loads output/policy.py and root.json (used by every replay below).",
+  "Bit-exact replay of the recorded gen6 observations: all 21 non-bust seeds (00-07, 09-11, 13-21, 23) emit identical intents over their whole traces (2060-5874 ticks). Mean tick 0.7-2.4 ms, worst 28.0 ms.",
+  "Seeds 08/12/22 diverge first at 209.6/155.7/207.9 s, after the signature. Their full traces run without exceptions; state <= ~10 KB; worst tick <= 8.4 ms.",
+  "tests.py: 31/31 PASS. T1: variant mapping (banes/flood -> bust, roach -> fortress/econ) and first stage. T2: release at 305 s (bust_held), at 390 s (bust_timeout), no release before 300 s. T3: shift values 60/60/30/0/0. T4/T5: queen before spine on the game-22 observation at 206 s, target 4; a cost reserve that does not block spines. T6: ling-flood roach target 4, safety army 6, hard floor >= 8. T7: a ling near a bane steps back in bust and attacks in econ. T8: no drone pull in bust vs the parent pulling. T9: lifecycles 08 (203 -> 325 bust_held), 12 (131 -> 300), 22 (203 -> 349); shift 60 at 480 s and 30 at 600 s. T10: state bounded with no stale tag keys.",
+  "state_growth.py --policy output: match 21 (5874 ticks) mean 1.9 ms, worst 22.4 ms, state <= 23 KB and flat; match 08 mean 0.6 ms, state <= 7 KB.",
+  "Signature injection fixtures: banes at 200 s in wins 03 and 21, a ling flood at 135 s in win 17. The hold starts and ends correctly (03 end 300, 17 end 300, 21 end 312); full games without exception; worst tick 15.6 ms; state <= 25 KB."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "U1", "functions": ["doctrine_variant", "doctrine_first_stage", "update_timing_doctrine", "update_bust_doctrine", "bust", "bust_holding", "doctrine_econ"], "checks": ["tests T1 variant/first stage", "tests T2 release bust_held/bust_timeout", "tests T9 lifecycle on 08/12/22", "inject fixtures 03/17/21"]},
+  {"change_id": "U2", "functions": ["safety_army", "emergency_roach_target", "emergency_defense"], "checks": ["tests T6 ling-flood roach target 4 / safety 6 / hard floor >= 8", "tests T4/T5 spine target vs banes"]},
+  {"change_id": "U3", "functions": ["bust_queen_target", "bust_queen_intents", "emergency_defense"], "checks": ["tests T4/T5 queen before spine on game-22 observation at 206 s, target 4, single reserve"]},
+  {"change_id": "U4", "functions": ["fight", "hold_fight", "worker_defense", "bust"], "checks": ["tests T7 ling steps back from bane in bust, attacks in econ", "tests T8 no drone pull vs banes in bust, parent pulls"]},
+  {"change_id": "U5", "functions": ["bust_schedule_shift", "schedule_time", "army_floor", "hard_army_floor", "econ_minimum"], "checks": ["tests T3 shift values", "tests T9 shift 60 at 480 s and 30 at 600 s"]},
+  {"change_id": "U6", "functions": ["initial_state", "prune_state", "update_timing_doctrine"], "checks": ["21-seed bit-exact replay", "tests T10 state bounded", "state_growth.py on matches 21 and 08"]}
+ ]
+}

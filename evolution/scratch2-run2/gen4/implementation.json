@@ -1,0 +1,136 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run2-gen4",
+  "editing_parent_id": "scratch1-run2-gen8",
+  "evidence": [
+    "Parent scratch1-run2-gen8 won 10 of 24 games against CheatInsane Zerg on AcropolisLE. Most losses come from the fight at the forward third around 8:15-9:40, where our army value is about 3000 against the AI's 5500-6000.",
+    "Minerals, not larvae, limit production: there are 14 idle larvae at 10:00. The parent has about 4 queens and 3 spines at the third when the decisive attack arrives.",
+    "The plan (plan.json P1) turns the forward third into a fortress of spines, defense queens and an anchored army. It also corrects the early economy (C4-C7)."
+  ],
+  "primary_hypothesis": "If spines, queens and the army fight together at the forward third instead of meeting a bigger mobile AI army in the open, the 8-10 minute attack is held efficiently. A stronger economy then lets the parent's mid/late attack logic win more games.",
+  "predicted_observable_change": "At the forward third: 1 spine by ~5:30, 2 by 6:30, 4 by 7:00 and up to 6 by 7:45 (8 max). There are 6-8 ready queens by 10:00, against about 4 in the parent. During home threats, defense queens and nearby queens gather at the station and transfuse units and spines. The army fights within 12 of the anchor and returns after chasing beyond 7. Rally points sit behind the spine wall. The drone floor reaches 54/58/62/66 at 7:00/8:00/9:00/10:00. There should be fewer opening supply blocks and no gas left off for more than 120 s. Lair and Hive timings stay close to the parent's (replay: Lair 268-305 s, Hive 803-873 s).",
+  "possible_regressions": [
+    "Spine and queen minerals delay army or drones. A ling/bane all-in before 5:30 is not addressed (P4 is deferred).",
+    "The anchored army may give up map control or arrive late at another base under multi-prong attacks.",
+    "Queens joining the defense skip injects, which lowers larva during long defenses.",
+    "The higher drone floor may weaken army production if the AI attacks earlier than 7:00."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory loads policy.py and root.json; name scratch2-run2-gen4; 21 UNIT_TYPES retained from the parent.",
+    "tmp_tests.py (synthetic multi-tick fixtures): 56 assertions, 0 failed. Coverage: T1 schedules/ECON_MIN, T2-T6 spine want/slots/contested/reserve/no duplicate, T7-T8 queen targets and reserve, T9-T10 anchor and station, T11-T12 queen join minor vs major and transfuse on a spine, T13 gas release, T14 opening overlord, T15 research 59 in build mode, T16 rally behind the wall, T17 full-tree push 330-600 s (anchored ticks, no far orders except hopeless regroup, queens at the station, state <30 KB), T18 multi-tick spine convergence (5 at the third, 0 at the natural, at most 2 cooldown keys), T19 morph-hall queen exclusion.",
+    "Recorded-trace replay of all 24 parent traces (~85k ticks) and all 24 gen3 traces (80,912 ticks) through the full tree: no exceptions, worst tick 22.8 ms, max state 24.8 KB. Timing is comparable to the parent on the same traces.",
+    "Replay after the final edit, 4 traces: mean 0.46-1.59 ms, worst 17.0 ms, state at most 20 KB; first Lair order at 268-305 s, Hive at 803-873 s.",
+    "input state_growth.py --match 07-scratch2-run2-gen3 --policy output: 6721 ticks, state 16-24 KB. Only enemy memory and tumor collections fluctuate, and they are bounded by live objects. The new code adds only one scalar plus fspine_<tag> cooldown keys, which prune_state removes.",
+    "Not run: live SC2 games (forbidden in this call). Replays use recorded observations, so the commands issued do not change the game; spine and queen counts in replay are limited by the parent's recorded minerals."
+  ],
+  "changed_files": [
+    "policy.py",
+    "root.json"
+  ],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": [
+        "fortress_halls",
+        "fortress_spine_want",
+        "hall_contested",
+        "spine_slot",
+        "fortress_spine_intents",
+        "tech_construction",
+        "step_value"
+      ],
+      "checks": [
+        "T2-T6 spine schedule/slots/contested/reserve",
+        "T18 multi-tick spine convergence without duplicates",
+        "trace replays"
+      ]
+    },
+    {
+      "change_id": "C2",
+      "functions": [
+        "defense_queen_target",
+        "queen_target",
+        "queen_production",
+        "morph_pending_hall",
+        "defense_station",
+        "queen_joins_defense",
+        "queen_control",
+        "transfusion_target"
+      ],
+      "checks": [
+        "T7-T8 queen target 8 vs parent 4 at 8:40 and reserve",
+        "T11 join minor vs major",
+        "T12 transfuse spine",
+        "T17c queens at the station",
+        "T19a-d morph-hall exclusion"
+      ]
+    },
+    {
+      "change_id": "C3",
+      "functions": [
+        "ready_spines_near",
+        "threat_hall",
+        "defense_anchor",
+        "update_world",
+        "defense_plan",
+        "army_strategy",
+        "anchored_fight",
+        "army_control",
+        "rally_point"
+      ],
+      "checks": [
+        "T9-T10 anchor/station",
+        "T16 rally behind the wall",
+        "T17a/b full-tree anchored ticks with no far non-hopeless orders"
+      ]
+    },
+    {
+      "change_id": "C4",
+      "functions": [
+        "ECON_MIN (constant used by the drone target)"
+      ],
+      "checks": [
+        "T1b ECON_MIN values"
+      ]
+    },
+    {
+      "change_id": "C5",
+      "functions": [
+        "opening_act"
+      ],
+      "checks": [
+        "T14 opening overlord at 2 free supply"
+      ]
+    },
+    {
+      "change_id": "C6",
+      "functions": [
+        "update_gas_float",
+        "initial_state"
+      ],
+      "checks": [
+        "T13 gas release after 120 s / mineral float"
+      ]
+    },
+    {
+      "change_id": "C7",
+      "functions": [
+        "research_upgrades"
+      ],
+      "checks": [
+        "T15 upgrade 59 researched in build mode"
+      ]
+    },
+    {
+      "change_id": "C8",
+      "functions": [
+        "root.json name",
+        "policy.py docstring"
+      ],
+      "checks": [
+        "loader name check"
+      ]
+    }
+  ]
+}

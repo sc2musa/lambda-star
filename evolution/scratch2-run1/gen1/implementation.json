@@ -1,0 +1,54 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run1-gen1",
+  "editing_parent_id": "scratch1-run2-gen8",
+  "evidence": [
+    "Parent 10-14 vs CheatInsane Zerg; 10 of 14 losses are the first max push at 8:26-9:29 (replay_report fights/timeline, DIGEST.md).",
+    "seed-701200008 trace 527-545 s: army left the third's 7-spine line and died in the open in ~10 s.",
+    "seed-701200017 trace 429-514 s: 51-62 drones, 19-26 army supply, 12-16 idle larvae before the push.",
+    "seed-701200021 trace: gas_off from 654 s to 24:00 at 185 banked gas (all extractors 0 workers).",
+    "seed-701200013 trace 155-175 s: 12 main drones pulled 24 cells to the natural; 8 died to 6-8 lings."
+  ],
+  "primary_hypothesis": "Holding the first CheatInsane push with a capped economy, a bigger anticipation army, a 4-2 spine line, lurkers, a hold-behind-spines stance and drone evacuation converts first-push losses into the parent's already winning late game; the gas deadlock and cross-base drone pull fixes remove two further loss causes.",
+  "predicted_observable_change": "Inside 5:30-11:00 (until a >=40-supply attack is repelled): drones 54-60 instead of 60-66 at 8:30, army supply >= 40 at 8:30, 4 spines at the forward base by ~7:30, no wave into a stronger remembered army, units holding within ~9 of the anchor spines while outmatched (stance 'hold' in army_plan), drones re-ordered to the farthest safe base when a base is lost, gas never off > 45 s. After the window the parent's waves, maxing and base hunting resume (offense by 11:00 at the latest).",
+  "possible_regressions": [
+    "Lower income before 11:00 against weak or late enemies (drone cap 58, fourth base delayed unless >= 600 minerals float).",
+    "Hold stance may cede map control or let ranged enemies siege spines from just outside the zone.",
+    "Evacuating drones can be caught in transit; mining stops at the evacuated base for 20 s after the last trigger.",
+    "Window kept until 11:00 if the push never clears for 20 s.",
+    "Calibration values (floors, 1.5x/1.1x stance, leash 9, spine guard 8) are not validated in live SC2 games in this call."
+  ],
+  "offline_checks": [
+    "Loader: code_policy.PolicyInstance.from_directory('output') loads policy.py + root.json (name scratch2-run1-gen1, 21 UNIT_TYPES, all leaves registered).",
+    "Full replay of all 24 recorded parent traces through the candidate (_allreplay.py): 0 exceptions, 0 intents with a non-own actor, 0 unit targets not own/visible, 0 off-map points; mean tick 0.44-1.97 ms, max 18.8 ms; final state 6.6-21.4 KB, max sampled 29.1 KB.",
+    "state_growth.py --match seed-701200009 (6708 ticks) and seed-701200021 (5365 ticks): state 3-26 KB following own_units; no key grows with elapsed time (tumors/enemy_army track live units).",
+    "Replay seed-701200008 520-700 s: stance 'hold' from first contact (535 s) with army units moved to hold point (115,61) instead of attacking at (108,68); evac of the third at 544 s when hopeless; anchor hysteresis added after the replay showed natural<->fourth flipping.",
+    "Replay seed-701200021 640-760 s: gas_off clears at 685 s (minerals 295 >= 185 + 100) instead of staying on to 24:00.",
+    "Replay seed-701200013 150-185 s: natural evacuated (no main drones pulled) against 6 lings.",
+    "Replay seed-701200017 and seed-701200010 400-640 s: no wave in seed 17 (remembered 26-56 supply > ours); seed 10 launches wave 1 at 535 s against a scouted weaker army.",
+    "Synthetic behaviour suite on real Acropolis observations (_tests.py): 44/44 pass - T1 hold stance (defend mode, hold vs 30 roaches, hold point within 7 of the third, no target outside the zone, no far attack-move, engage inside the zone); T2 small raid engage; T3 evacuation (record, every eligible drone re-ordered, none sent into the third, pruned with the hall, anchor cleared); T4 window lifecycle (peak, open during attack, repelled 20 s after last sighting, closed, drone target uncapped, 28-supply attack does not close, timeout 11:00, never reopens); T5 window economy (drone target <= 58, econ min <= 54, anticipation floor at 8:00, <= 3 bases without float, 4th base with 900 minerals, larvae make army below the floor); T6 gas (off on float, stays off < 45 s, resumes after 45 s, resumes when minerals >= gas + 100); T7 Den at Lair, spines in the window from 6:30 within 9 of the third, Lurker Den at Den; T8 wave gating (no wave without scouted army, wave vs weaker army, forced first wave refused vs stronger army); T9 natural evacuation and main drone pull; T10 state bounded over 60 cycles of attacks/evacuations/unit deaths; T11 four lurkers get four distinct burrow spots within 6 of the hold point.",
+    "Not run: live SC2 games (forbidden in this call); win-rate predictions are untested."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "S1", "functions": ["update_first_push", "update_world", "hard_army_floor", "econ_minimum", "drone_target", "desired_bases", "rally_point"], "checks": ["T4 window lifecycle", "T5 window economy", "replay seed-701200008 300-520 s floor/drone numbers", "24-trace replay push reason/held_at"]},
+    {"change_id": "S2", "functions": ["defense_plan", "defense_anchor", "hold_position", "update_defense_stance", "approach_power", "hold_fight", "in_hold_zone", "weapon_reach", "army_strategy", "army_control", "lurker_goal", "lurker_control"], "checks": ["T1 hold stance", "T2 small raid engage", "T11 lurker hold arc", "replay seed-701200008 520-700 s"]},
+    {"change_id": "S3", "functions": ["update_evacuation", "evacuate_drones", "evacuation_destination", "base_economy", "assign_idle_drone", "transfer_workers", "worker_management", "prune_state"], "checks": ["T3 evacuation", "T10 bounded state", "replay seed-701200008 544-700 s evac records"]},
+    {"change_id": "S4", "functions": ["forward_spine_intents"], "checks": ["T7 forward spines ordered in the window from 6:30", "T7 first spine within 9 of the forward hall"]},
+    {"change_id": "S5", "functions": ["wave_ready"], "checks": ["T8 wave gating", "replay seed-701200017 / seed-701200010 400-640 s"]},
+    {"change_id": "S6", "functions": ["structure_plan", "composition_targets"], "checks": ["T7 hydra den at lair completion", "T7 lurker den at den completion", "T7 composition targets"]},
+    {"change_id": "S7", "functions": ["update_gas_float", "worker_defense"], "checks": ["T6 gas deadlock", "T9 early worker defense", "replay seed-701200021 640-760 s", "replay seed-701200013 150-185 s"]}
+  ],
+  "state_lifecycle": [
+    "push: fixed-size dict, updated in update_first_push, never grows.",
+    "evac: keyed by own hall tag; removed in prune_state when the hall is gone or the expiry passed.",
+    "hold_anchor / hold_anchor_since / stance / stance_since: scalars; anchor cleared without threat (defense_plan) or when its hall dies (prune_state).",
+    "gas_off_since: scalar reset when gas resumes."
+  ],
+  "unresolved_limitations": [
+    "No live-game validation; thresholds are calibration values.",
+    "Creep is not observable; spine placement relies on hatchery creep radius and adapter find_placement 'near'.",
+    "Hold-stance quality against ravager/lurker siege from outside the zone is only covered by existing bile targeting and weapon-range retaliation."
+  ]
+}

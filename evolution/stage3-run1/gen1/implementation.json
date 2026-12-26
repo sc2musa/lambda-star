@@ -1,0 +1,146 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage3-run1-gen1",
+ "editing_parent": "stage2-run1-gen5",
+ "evidence": [
+  "Parent: 8 wins, 7 defeats, 1 time limit. Macro openings 7-1; pool-first openings 1 win, 6 defeats, 1 time limit (plan.json evidence).",
+  "Pool-first games of the parent: 27.0 Drones at 10:00 against 48.8, 426 gas banked at 5:00 against 278, 0.25 upgrades at 10:00 against 4.5.",
+  "Simulator, held-out seeds 100-115, fixtures alive at 13:00, parent vs candidate: rush 0/16 vs 13/16, Roach timing 2/16 vs 8/16, macro 15/16 vs 15/16."
+ ],
+ "primary_hypothesis": "Roaches at the first wave plus the normal gas, Drone, Lair and upgrade rules in pool-first games turn early defeats into the late game that already wins; attacks start at 9:00 with a larger army.",
+ "predicted_observable_change": "Pool-first games: branch 'rush' by 3:42, Warren placed by ~2:30, about 25 Drones at 5:00 and 36 or more at 10:00, gas at 5:00 below 300, at least one upgrade at 10:00. All games: no attack mode before 9:00 below 180 supply, and from 13:00 an army of 70 supply attacks again about 150 s after its last attack even without scouting.",
+ "possible_regressions": [
+  "Only one to three Roaches at 3:50; the natural depends on Queens.",
+  "1-2 fewer Drones or later first Roaches in macro games.",
+  "Later first attack lets the enemy grow and may lengthen games toward 40:00.",
+  "No Spine buffer against a larger Roach attack.",
+  "An army that stays below 70 supply does not attack."
+ ],
+ "offline_checks": [
+  "Loader: PolicyInstance.from_directory(output) loads policy.py and root.json; name is stage3-run1-gen1; all parent UNIT_TYPES are kept.",
+  "Assertion fixture on the final policy: 25 of 25 pass. The first run gave 21 of 25. Three failures compared placement instead of order times of Pool and extractor (ordered 93.6 s and 93.9 s); the fourth asked for four Roaches by 4:00 and measured 4:01. The assertions, not the policy, were corrected: order times, first Roach by 3:50 and four by 4:10 (recorded wave times).",
+  "Fixture results: Warren placed 144 s; first Roach 206 s and fourth 234 s (rush), 215 s and 241 s (Roach timing); both Queens near the natural at 3:35.",
+  "Fixture: larva share 0.5 gives 1875/1750 minerals over 60 single-unit ticks; banked gas releases gas Drones on recorded game 8; no attack before 7:50 on recorded game 2; an army with no enemy information launches at 11:40 and reaches the enemy base; destroyed Pool, Warren and natural are rebuilt; Drones recover from 15 to 65; one of each tech structure; no command rejected.",
+  "Recorded-observation replay of all 16 parent games through the final policy: no exception, invalid or duplicate actor, invisible unit target, out-of-map point or unit trained from a non-larva. The 8 pool-first games become 'rush' at 160-194 s, the 8 macro games stay 'greedy'. Mean tick 1.3-4.9 ms, worst 36.2 ms.",
+  "Simulator parent vs candidate, 16 held-out seeds per scenario to 13:00: alive rush 0 vs 13, Roach timing 2 vs 8, macro 15 vs 15; value killed/lost rush 2011/3462 vs 10927/5947, Roach 7012/8373 vs 10898/8927, macro 15878/9116 vs 15769/8802.",
+  "Long simulation, two seeds per scenario: candidate won both macro fixtures (~15:00) and one rush fixture (15:21) and lost the other at 12:31; parent won one macro fixture and lost the rest.",
+  "state_growth.py on seed-700900007 with the final policy: 6721 ticks, state 1 to 40 KB, levelling with own units; mean 2.7 ms, worst 14.8 ms.",
+  "Simulator, rush and Roach scenarios, seeds 100-103 to 10:00: candidate 0 Spine/Spore orders and no attack in 8 runs; parent 1-5 Spines per run and attacks at 6:32-7:23 in 5 of 8.",
+  "AbilityIds of inject, transfuse, tumors, bile, Lurker burrow and cancel exist in ids.json."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "S1",
+   "functions": [
+    "structure_plan",
+    "manage_queens",
+    "army_floor",
+    "greedy_gas_schedule"
+   ],
+   "checks": [
+    "Fixture: order Hatchery 68.2 s, Pool 93.6 s, extractor 93.9 s, Warren 141.8 s in three scenarios",
+    "Fixture: first Roach by 3:50 and four by 4:10 in rush and Roach scenarios",
+    "Fixture: destroyed Pool, Warren and natural are rebuilt"
+   ]
+  },
+  {
+   "change_id": "S2",
+   "functions": [
+    "early_rush_seen",
+    "update_flags",
+    "update_opening_branch",
+    "rush_branch",
+    "army_floor",
+    "aggression_hold",
+    "rush_guard_point",
+    "inject_wanted",
+    "queen_fight",
+    "queen_actions"
+   ],
+   "checks": [
+    "Recorded-observation replay of all 16 parent games through the final policy: 8 of 8 rush, 8 of 8 greedy",
+    "Fixture: both Queens near the natural before 3:50"
+   ]
+  },
+  {
+   "change_id": "S3",
+   "functions": [
+    "gas_bank_band",
+    "update_gas_staffing",
+    "greedy_gas_schedule",
+    "gas_target",
+    "lair_due",
+    "structure_plan",
+    "research_blocked",
+    "research_ready",
+    "supply_margin"
+   ],
+   "checks": [
+    "Recorded game 8 at 5:25-5:45: gas staffing 0 and Drones moved from extractors to minerals",
+    "Simulator: Lair started at ~6:10 in the rush scenario"
+   ]
+  },
+  {
+   "change_id": "S4",
+   "functions": [
+    "incoming_attack",
+    "compute_army_need",
+    "army_share",
+    "army_turn",
+    "record_larva_spend",
+    "manage_larva",
+    "queen_target"
+   ],
+   "checks": [
+    "Fixture: share 0.5 persists across single-unit ticks; shares 0 and 1 are exact",
+    "Fixture: Drone recovery after a worker loss"
+   ]
+  },
+  {
+   "change_id": "S5",
+   "functions": [
+    "static_wanted",
+    "manage_static_defense"
+   ],
+   "checks": [
+    "Simulator, rush and Roach scenarios, seeds 100-103 to 10:00: candidate orders 0 Spines and 0 Spores in 8 runs, parent 1-5 Spines per run (runs end earlier when the parent dies)"
+   ]
+  },
+  {
+   "change_id": "S6",
+   "functions": [
+    "attack_threshold",
+    "stale_force_due",
+    "update_army_mode",
+    "enter_mode"
+   ],
+   "checks": [
+    "Recorded game 2: only gather and defend modes to 7:50",
+    "Fixture without any enemy information: attack at 11:40, 40 units within 30 of the enemy start",
+    "Long simulation: first launches 11:25-13:08"
+   ]
+  },
+  {
+   "change_id": "S7",
+   "functions": [
+    "weight",
+    "enemy_army_strength"
+   ],
+   "checks": [
+    "WEIGHTS constant reviewed; exercised by every simulator run"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No SC2 game was played with this candidate; engine acceptance, real combat and win rate are untested.",
+  "The simulator is crude (simplified combat, mining and timing, waves modelled on the replays). Constants were chosen among about 20 variants on seeds 0-5; only the held-out seeds 100-115 were unused before.",
+  "Recorded observations do not react to the candidate, so that replay tests classification, intent validity and speed, not outcomes.",
+  "In the simulator the 3:50 wave meets about three Roaches, and the rush fixture still lost 3 of 16 held-out seeds and the Roach fixture 8 of 16 before 13:00.",
+  "No macro improvement was measured."
+ ]
+}

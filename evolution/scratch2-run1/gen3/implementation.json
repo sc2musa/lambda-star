@@ -1,0 +1,36 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch2-run1-gen3",
+ "editing_parent_id": "scratch1-run2-gen8",
+ "evidence": [
+  "Parent 10/24 wins vs CheatInsane Zerg. Previous attempts gen1 and gen2 changed early behaviour in every game and regressed 5 and 8 parent wins.",
+  "Determinism: parent and gen2 traces of the same seeds have identical observations until their first differing intent (16.4 s). Replaying the parent over its own trace reproduces every recorded intent.",
+  "A defense that stays hopeless >= 14 s, or a resource hall lost, between 5:00 and 15:00 occurs in 13 of the 14 parent losses and in none of the 10 wins (longest win span 11.4 s). Gas off >= 100 s occurs only in game 20 (a loss)."
+ ],
+ "primary_hypothesis": "Keeping the parent's intents bit-exact until a collapse preserves all 10 parent wins. In the 14 changed (lost) games, an anchored crisis defense with drone evacuation, army-first production, anchor spines and queens, plus a gas-deadlock release, can turn some losses into wins or 40:00 time limits.",
+ "predicted_observable_change": "Parent-win seeds: identical games. Parent-loss seeds: crisis entry at 5:40-10:20 (state crisis.active; hold point in front of the natural; gather orders moving drones off the overrun third; 4-8 spines and extra queens at the anchor; no attack waves until 45-120 s of calm). Seed 20: gas mining resumes at ~12:35 instead of staying off for 810 s. Diagnostic: ready_queens_at_600 rises in crisis games.",
+ "possible_regressions": [
+  "If the engine is not deterministic for identical commands, parent-win seeds may change outcome for reasons outside the policy.",
+  "Crisis turtling may only delay losses; research pauses in crisis; surplus drones become spines.",
+  "Melee units can oscillate at the 13-range leash; an away engagement can leave spine range.",
+  "The trigger threshold is calibrated on the recorded seeds (2.6 s margin)."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output): loads; root name scratch2-run1-gen3; 21 UNIT_TYPES (parent list retained).",
+  "Full replay of the 24 parent traces (output/static_validation.json, parent_trace_replay): 10/10 wins have zero intent differences against the recorded parent intents for the whole game. All 14 losses diverge: crisis at 340-616 s in 12 games, crisis at 403 s in 08, gas release at 754 s in 20. 0 exceptions; worst tick 20.1 ms; final state <= 21.5 KB.",
+  "39 behaviour checks on edited recorded observations, 0 failed (static_validation.json behaviour_checks). They cover: 13 s hopeless no trigger / 14.5 s trigger; anchor = natural; hold 4.5 out; rally = hold; a Lair morph is not a hall loss; a destroyed hall at 8:20 triggers; a hall loss before 5:00 does not; calm exit at 120 s; re-entry after 15:00; exit at 180 supply; units beyond the leash move back; no gather order to an unsafe base; 14/14 drones near the overrun third evacuated; crisis larvae make army at 58 drones and drones below 24; structure plan limited to Pool/Extractor/Warren/Lair/Den; queen target raised; no research and no hatchery in crisis; spine 6 from the anchor; spine target = 4 + surplus/3; away defense only against a weaker raid; gas off at 99 s, on at 100 s, 60 s hold, float rule active again after the hold; evac pruned to live halls.",
+  "Robustness replay over the 24 gen2 traces (different trajectories): 0 exceptions, crisis entered in 19 games, worst tick 19.0 ms.",
+  "state_growth.py on 08 (40 min) and 21 (35 min) with --policy output: state 5 -> 25 KB and 4 -> 23 KB, following own-unit count; new keys hall_seen/evac/crisis stay bounded by live halls.",
+  "Not run: live SC2 games (not allowed in this call); outcome effects of the crisis doctrine are untested."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "S1", "functions": ["update_crisis", "detect_hall_loss", "update_world", "initial_state"], "checks": ["S1 hopeless 13 s does not trigger / 14.5 s triggers", "S1 hatchery->lair morph is not a hall loss", "S1 destroyed resource hall at 8:20 triggers crisis", "S1 hall loss before 5:00 without prior crisis does not trigger", "S1 calm >= 120 s ends crisis", "S1 re-entry after 15:00", "S1 crisis ends at 180 supply", "parent replay: 0 divergence in 10 wins, crisis in 13 losses"]},
+  {"change_id": "S2", "functions": ["choose_crisis_anchor", "update_crisis_geometry", "rally_point", "army_strategy", "crisis_army_plan", "crisis_away_engagement", "army_control", "crisis_army_control", "lurker_hold_spots", "lurker_goal", "queen_control"], "checks": ["S1 anchor is the natural", "S1 hold point 4.5 from anchor", "S1 rally_point equals hold in crisis", "S2 army plan is crisis with hold = rally", "S2 no attack wave in crisis", "S2 units beyond the leash walk back to the hold point", "S2 away defense against a weak raid / not against a stronger army"]},
+  {"change_id": "S3", "functions": ["hall_danger", "hall_defense", "hall_unsafe", "update_unsafe_halls", "evacuation_target", "evacuate_drones", "worker_management", "base_economy", "assign_idle_drone", "transfer_workers", "manage_gas", "spore_intents"], "checks": ["S3 an unsafe hall exists at 570 s (third under attack)", "S3 no gather order points at an unsafe base", "S3 drones near the unsafe hall are evacuated (14/14)"]},
+  {"change_id": "S4", "functions": ["crisis_larva_choice", "larva_choice", "update_world", "queen_target", "structure_plan", "tech_construction", "crisis_static_defense", "crisis_spine_target", "research_upgrades", "expansion_construction"], "checks": ["S4 crisis larvae make army, not drones (58 drones)", "S4 drones rebuilt below 24 when no enemy is at our bases", "S4 army unit at 40 drones in crisis", "S4 crisis structure plan limited to Pool/Extractor/Warren/Lair/Hydra Den", "S4 queen target raised in crisis", "S4 no research in crisis", "S4 no hatchery started in crisis", "S4 spine ordered 6 from the anchor toward the threat side", "S4 spine target = 4 + surplus/3 (max 8)"]},
+  {"change_id": "S5", "functions": ["update_gas_float", "initial_state"], "checks": ["S5 gas stays off after 99 s", "S5 gas resumes after 100 s off", "S5 float rule cannot switch gas off within 60 s of a release", "S5 float rule active again after the hold", "parent replay: gas release only in game 20 at 754 s"]},
+  {"change_id": "S6", "functions": ["prune_state", "detect_hall_loss", "update_crisis"], "checks": ["S6 evac record of a non-existent hall is pruned", "S6 evac keys are live halls only", "S1 hall_seen holds only live halls", "state_growth.py on 08 and 21 bounded"]}
+ ]
+}

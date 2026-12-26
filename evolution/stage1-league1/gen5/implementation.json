@@ -1,0 +1,130 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage1-league1-gen5",
+ "editing_parent_id": "stage1-league1-gen4",
+ "evidence": [
+  "plan.json evidence (gen4: 8/8 Harder, 8/8 self-play, 8/8 league; mirror games decided by the first fight at 8:26-10:16; gen4 floor-tracking army and ~505 s launch at 45-48 supply in the sp00 replay; enemy natural dated 72-73 s in the mirror vs 94-155 s for Harder).",
+  "Implementation edits only the gen4 source; every new behaviour is reached through mirror_branch(state) or flags.hatch_first."
+ ],
+ "primary_hypothesis": "gen4 wins its mirror games by out-macroing and then winning the first big engagement at ~8:25-10:00; between two gen4 copies that engagement is symmetric. A scouting-gated mirror branch tilts it: once the enemy natural is dated to a hatch-first start (<= 85 s), we skip the idle pre-Warren Zerglings (economy), realise a higher Roach/Hydra/Ravager floor army-first from 5:30, defer the Pit and overlord speed, add two front-base spines, deny the opponent's overlord vision with hydras/queens, and hold the first launch until 64 army supply before 9:30. gen4 then launches its ~48-supply push at ~8:25 into a larger army plus queens and spines on our creep (its attack gate counts only remembered mobile units), loses it, and our gen4 counterattack-after-defence finishes the game; if it does not attack we launch with >= 64 supply. Against every pool-first opponent (the Harder AI, initial, rush-script) the candidate is byte-for-byte the gen4 decision process (verified: identical intents on all 12 recorded computer/league traces), so the computer track keeps 8/8.",
+ "predicted_observable_change": "Against the Harder AI, initial and rush-script: no change (offline parity: identical intents on 12 recorded traces). Against hatch-first opponents (gen4/gen1): state label 'mirror' from 180 s with flags.enemy_nat_start ~72 s; only the scout Zergling pair before 4:00; army-first floor from 5:30 (army >= 36 supply ~6:45, >= 55 ~8:15); 1-2 Spine Crawlers at the front base from ~6:30/7:30; hydra/queen attack intents on enemy overlords near our bases while gathering; no Infestation Pit or overlord speed before 9:30; no threshold launch below 64 army supply before 9:30 (counterattack after defence unchanged); post_push after the first resolved attack or 12:00. Implementation map: Z1-Z6 below.",
+ "possible_regressions": [
+  "The mirror branch could be selected against a Harder build that expands at <= 85 s (not seen in 8 seeds); it then plays a bigger-army gen4 with a later first launch, judged safer than the greedy branch but untested.",
+  "Army-first floor may slow drones more than estimated (drones < 40 at 8:00), losing a long game if the first fight is even.",
+  "Holding to 64 supply could hand initiative to an opponent that never attacks; mitigated by the 9:30 return to gen4 thresholds.",
+  "Hydra overlord chases could meet the enemy army 30-42 tiles out; hunts are skipped near enemy ground units and only run in gather mode.",
+  "Spines and their drones cost ~300 minerals that would otherwise be units if the opponent never attacks."
+ ],
+ "offline_checks": [
+  "Loader: code_policy.PolicyInstance.from_directory(output) loads policy.py + root.json (name stage1-league1-gen5, 41 UNIT_TYPES, all leaves resolved).",
+  "Parity: parent vs candidate replay of 12 recorded traces (computer 00-07 gen4 slot, lg00/lg01 initial p1, lg00/lg01 rush-script p1; 24,486 ticks): 0 ticks with different intents; hatch_first False everywhere (enemy_nat_start 94.3-154.9 s Harder, 471-522 s initial first sighting, none for rush-script). Re-run after the final edit.",
+  "Exception sweep: full-length candidate replays of all 16 self-play traces (sp00-sp03, p1/p2, both slots) with code_policy validate_intent on every emitted intent: no exception.",
+  "Mirror replays (open loop, recorded observations of gen4's games; the candidate's own orders are not executed): sp00-p1, sp01-p1, sp03-p2 -> 'mirror' at 180 s (enemy_nat_start 72.3/72.3/72.7), Zergling train intents 2:00-4:00 reduced from 7 pairs to 1-2, spine build intents from ~6:30, no Pit/overlord-speed intents before 9:30, anti-overlord attack intents from ~8:00 when hydras exist; sp03-p2 hands over to post_push at 588 s after the resolved attack.",
+  "Behaviour tests (44/44 pass, synthetic + real-snapshot fixtures): T1a-d classification (72.3 s flagged; 94.3 s, finished-at-160 s bound 89 s, and sightings after 300 s not flagged); T2a-g branch transitions (mirror, safe precedence, greedy for pool-first, no early hand-over, resolve at 480+ s, 720 s end, still attacking stays mirror); T3a-d floors (mirror 36 at 390 s; 0 before 270 s when hatch-first undecided; gen4 floor with aggression or pool-first); T4a/b larva order (mirror: 4 Hydras before drones on a floor-only need; post_push alternates); T5a-c front-base spine wanted/issued with near placement, none in post_push; T6a-c overlord speed/Pit deferral; T7a-c thresholds 64/48/48; T8a-g hydra denial (attack intents, hydras only, sticky/claimed on duplicate orders, skipped near enemy roach, off in attack mode and post_push, off beyond 42 tiles, keeps current target among two overlords); T9a-d queen denial (attacks within 8/12, ignores at 20, off during home threat and in post_push); T11a-c scout-pair ling rule.",
+  "State/performance: state_growth.py --match sp02-stage1-league1-gen4-p1 (18:48, longest mirror game): state 1-19 KB growing with own units (same keys as gen4: last_cmd, enemy_units, roles), mean 1.4 ms / worst 5.9 ms per tick (parent 1.3 / 5.8 ms); 01-stage1-league1-gen4: mean 1.2 ms / worst 6.3 ms. New state: flags.enemy_nat_start, flags.hatch_first, mirror_push_seen (scalars); Z4 is stateless.",
+  "Not run (impossible offline): closed-loop SC2 games; the mirror values (MIRROR_FLOOR, 64-supply hold, spine timings, hunt radii) are uncalibrated in live play."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "Z1",
+   "functions": [
+    "classify_enemy_opening",
+    "update_flags",
+    "update_opening_branch",
+    "mirror_branch",
+    "initial_state"
+   ],
+   "checks": [
+    "T1a-d",
+    "T2a-c",
+    "parity 12 traces (hatch_first False)",
+    "mirror replays label 'mirror' at 180 s"
+   ]
+  },
+  {
+   "change_id": "Z2",
+   "functions": [
+    "mirror_floor_active",
+    "army_floor",
+    "mirror_army_first",
+    "manage_larva"
+   ],
+   "checks": [
+    "T3a-d",
+    "T4a-b",
+    "mirror replay Zergling intents 7 -> 1-2 pairs"
+   ]
+  },
+  {
+   "change_id": "Z3",
+   "functions": [
+    "front_base",
+    "mirror_front_spines",
+    "static_wanted",
+    "manage_static_defense",
+    "attack_threshold"
+   ],
+   "checks": [
+    "T5a-c",
+    "T7a-c",
+    "mirror replay spine build intents from ~6:30"
+   ]
+  },
+  {
+   "change_id": "Z4",
+   "functions": [
+    "deny_enemy_scouts",
+    "current_attack_unit",
+    "hold_unit",
+    "scout_air_near",
+    "queen_anti_scout",
+    "army_actions",
+    "queen_actions"
+   ],
+   "checks": [
+    "T8a-g",
+    "T9a-d",
+    "mirror replay anti-overlord attack intents",
+    "validate_intent on all replay intents"
+   ]
+  },
+  {
+   "change_id": "Z5",
+   "functions": [
+    "scout_lings_needed",
+    "mirror_tech_deferred",
+    "structure_plan",
+    "research_ready"
+   ],
+   "checks": [
+    "T11a-c",
+    "T6a-c",
+    "mirror replay: no Pit/overlord-speed intents before 9:30"
+   ]
+  },
+  {
+   "change_id": "Z6",
+   "functions": [
+    "mirror_branch_progress",
+    "update_opening_branch"
+   ],
+   "checks": [
+    "T2d-g",
+    "sp03-p2 replay mirror -> post_push at 588 s"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live validation of the mirror branch; its edge over gen4 is a reasoned prediction.",
+  "Open-loop replays repeat some intents (spines, hunts) because the recorded observations never contain the candidate's own results; closed-loop duplicate suppression is the gen4 command/build-record logic."
+ ],
+ "policy_identity": {
+  "code_sha256": "b88adcd5c3af9db5f583d600337d40d5bbd6af4a17b2c0275db6cb2f0f6fbcf1",
+  "root_sha256": "a12067f93f3d93f53c97086a1ff5f4bc371db288b097f457da6516c44df7d236"
+ }
+}

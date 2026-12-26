@@ -1,0 +1,40 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "crossrace-run1-gen1",
+  "editing_parent_id": "stage3-run1-gen4",
+  "evidence": [
+    "Parent 6/20 vs CheatInsane on Acropolis (Z 3/4, T 2/8, P 1/8); 8 of 16 T/P games entered the rush branch because TOWNS was Zerg-only (late_natural at 150.36 s) and all 8 were lost (policy traces, DIGEST.md).",
+    "Parent weight() valued all non-Zerg units 2.0; attacks_air listed no T/P units; Medivac/Observer/Prism counted as ground-attacking air in force_ratio (parent source; offline ratio 0.0 for 10 Roaches vs 10 Marines + 2 Medivacs).",
+    "Seed 03 Banshees (4:30) and seed 12 Dark Templar (5:36) met no Spore; first T/P waves reached the front base at 7:05-9:55.",
+    "Seed 17 12:40: Disruptor/Storm/Immortal/Archon fight killed 17 of 36 units in 10 s; Purification Nova (733) is observable."
+  ],
+  "primary_hypothesis": "A race-aware enemy model (recognition, valuation, opening inference, force ratio) plus T/P Spores, front Spines, Protoss Hydralisk-leaning composition and T/P micro priorities keeps Terran/Protoss games in the macro branch that already wins against this AI and improves their fights, while Zerg decisions stay identical to the parent.",
+  "predicted_observable_change": "T/P games: opening_branch 'greedy' (rush only on proxy structures or >=6 ground weight at our bases before 3:42), state.enemy_race set by ~5:00, third Hatchery before ~4:40, Spores at mining bases from ~4:00 (T) / ~5:00 (P) or immediately after Banshee/DT/Dark Shrine sightings, 2-3 front Spines from 6:00-7:00 until the first wave is met, Overseers to 2 after cloak signals, units stepping away from Disruptor novas, focus on sieged Tanks/High Templar/Disruptors/Colossi. Zerg games: same branch decisions as the parent. Attack/retreat doctrine retained, now fed with race-specific strengths.",
+  "possible_regressions": [
+    "Late or small T/P aggression no longer triggers the rush branch.",
+    "Spore/Spine minerals and Drones slightly delay drone/army counts at 4:00-7:00.",
+    "Lower Marine and higher Protoss unit values change engagement and attack timings; possible extra attack/retreat cycles vs bio or later attacks vs Protoss.",
+    "Zerg games before the race is identified lose the empty-natural late_natural warning.",
+    "Nova dodge briefly moves units out of a fight."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output') loads the bundle (name crossrace-run1-gen1, 238 functions) - PASS, re-run after final edits.",
+    "Open-loop replay of all 20 recorded traces to 400 s, parent vs candidate: Zerg branches identical (05 rush 194 s, 10 rush 173 s, 15 greedy, 20 rush 194 s); all 16 T/P games greedy with no aggression; race identified at 143-302 s; Spores requested from ~253 s (T) / 300-366 s (P) - PASS.",
+    "Open-loop replay to 720 s on seeds 13, 14, 09, 16: front Spines requested 6:14-7:46; mode transitions comparable to the parent - PASS.",
+    "Full-length open-loop run of the candidate on all 20 traces with loader intent validation: no exceptions, tick p95 1.15-5.5 ms, max 12.7 ms, final state 9-29 KB; cloak_at set in seed 03 (292.9 s) and seed 12 (498.6 s) - PASS.",
+    "state_growth.py --match seed-701000008 --policy output (5492 ticks): mean 2.2 ms, worst 9.8 ms, state ~31 KB bounded by own units (parent 2.0/7.5 ms) - PASS.",
+    "Synthetic behaviour assertions on modified recorded observations: 47/47 PASS (race detection; T/P/Z weights; force_ratio with Medivacs/Banshees; seed 16 no late_natural; proxy Barracks -> rush; 3 Adepts no aggression, 4 Zealots aggression; Spore timing/counts/urgency; Spines from 374 s, none after wave_met or vs Zerg; Protoss composition shares; nova dodge and burrowed Lurker exemption; sieged Tank focus and Bile; Viking/Medivac not home threats, Marine and Zerg Corruptor are; attack target prefers Command Center).",
+    "Not run: live SC2 games (not permitted in this call); attack behaviour in games is unverified beyond the open-loop replays."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "X1", "functions": ["race_of_type", "update_enemy_race", "observe_world", "versus_terran_protoss", "versus_known_zerg", "weight", "attacks_ground", "attacks_air", "base_sites", "choose_target", "raid_actions"], "checks": ["synthetic: race detection and T/P/Z weights", "synthetic: attack target prefers Command Center", "open-loop 20 traces: race identified 143-302 s"]},
+    {"change_id": "X2", "functions": ["update_flags", "terran_protoss_aggression", "classify_enemy_opening"], "checks": ["open-loop 400 s: 16 T/P greedy, Zerg branches identical", "synthetic: seed 16 no late_natural; proxy Barracks -> rush; 3 Adepts no, 4 Zealots yes"]},
+    {"change_id": "X3", "functions": ["force_ratio", "home_threat"], "checks": ["synthetic: 10 Roaches vs 10 Marines + 2 Medivacs ratio 1.33; 4 Banshees cap 0; 1 Banshee among 12 Marines 1.08", "synthetic: Viking/Medivac not home threats, Marine and Zerg Corruptor are"]},
+    {"change_id": "X4", "functions": ["terran_protoss_spores", "spore_urgent", "static_wanted", "manage_static_defense", "update_flags", "manage_morphs"], "checks": ["synthetic: Spore timing/counts/urgency", "full open-loop: cloak_at in seeds 03 and 12", "open-loop 400 s: Spores requested ~253 s T / 300-366 s P"]},
+    {"change_id": "X5", "functions": ["terran_protoss_front_spines", "static_wanted", "front_base", "request_static"], "checks": ["synthetic: Spines from 374 s with near placement, none after wave_met, none vs Zerg", "open-loop 720 s seeds 13/14/09/16: Spines 6:14-7:46"]},
+    {"change_id": "X6", "functions": ["composition_shares", "choose_army_unit", "update_flags", "update_army_mode"], "checks": ["synthetic: Protoss composition shares", "full open-loop 20 traces: no exceptions"]},
+    {"change_id": "X7", "functions": ["avoid_disruptor_shot", "fight_unit", "build_context", "focus_target", "ravager_bile"], "checks": ["synthetic: nova dodge moves unit away, burrowed Lurker not moved", "synthetic: sieged Tank chosen over Marine; Bile targets sieged Tank"]}
+  ]
+}

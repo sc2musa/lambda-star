@@ -1,0 +1,39 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage2-run1-gen4",
+ "editing_parent_id": "stage1-league1-gen5",
+ "evidence": [
+  "Parent 1-7 vs CheatInsane Zerg on AcropolisLE; only win seed 8 (Victory 15:22, army killed/lost 15325/6725); every loss ends 1-2 min after the last mining base falls (evidence/DIGEST.md).",
+  "gen1/gen2 changed pre-collapse play and regressed seed 8; gen3 tied 0/0 (previous_attempts.json).",
+  "The parent replayed through its own 07-stage1 trace reproduces all 2,581 ticks of recorded intents, so offline intent parity is a reliable regression guard for deterministic games."
+ ],
+ "primary_hypothesis": "If the parent's play is kept byte-identical until the home position collapses and survival then disperses exile drones to six remote anchors (extractors + refuge Hatchery) while the remaining army diverts to the enemy base farthest from the enemy army, then at least two lost seeds reach the 2,400 s limit (0.5) and seed 8 stays a Victory.",
+ "predicted_observable_change": "Seed 8: no change (survival never activates, verified by full-trace intent parity). Greedy-origin games: 2 exile drones leave at 7:00 and build 1 extractor each at the neutral corners (47.5,28.5) and (128.5,143.5) by ~7:45, so ready_extractors_at_600 rises by about 2. Collapse games (offline trigger 508-648 s, seed 2 ~1084 s): survival.active with reason overrun/town_lost, up to 60% of drones recruited as exiles, up to 6 anchors x 2 extractors, a refuge Hatchery order, army modes 'survival_diversion'/'survival_unfavorable', staging at the safest anchor. Expected: longer lost games, some reaching 40:00.",
+ "possible_regressions": [
+  "Survival could trigger in a recoverable game and divert the army (not observed in either seed-8 trace).",
+  "Greedy insurance costs 2 drones + 50 minerals at 7:00.",
+  "Exiles can path through the enemy army (no pathing query); repeated anchor loss drains drones.",
+  "While the enemy stands on the army at home, a diversion attack can switch to 'survival_unfavorable' retreat toward the anchor and later re-launch (attack/retreat cycle every >= 15 s; seen in fixture T8b).",
+  "Refuge reservation and disabled emergency spending lower army production while home is hopeless.",
+  "Seed 2 (parent 31:24) now enters survival at ~18:04 and may end differently."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(OUTPUT): loads, name stage2-run1-gen4; bundle_sha256 75de28129ac639ae3ad173cf5e8273b34803d8d6ef5119339667f4bd443469cd.",
+  "Harness check: the parent policy replayed through its own 07-stage1 trace (2,581 ticks) gives 0 intent differences.",
+  "Candidate intent parity vs recorded traces (first differing tick): 07-stage1 and 07-stage2-zerg-3 (seed 8) none in 2,581 ticks, survival inactive; 03-stage1 595.7 s and 04-stage1 648.2 s = survival activation (overrun); greedy 00/01/02/05/06-stage1 420.0 s = insurance start; gen3 traces diverge earlier because gen3 differed from the parent.",
+  "Tick time in replay: p95 0.86-2.25 ms, max <= 5.04 ms over 16 traces.",
+  "state_growth.py --match 01-stage1 (31 min) --policy output: mean 2.7 ms, worst 11.9 ms, total state 11-40 KB, survival key ~1 KB and flat while own_units level off.",
+  "tests.py 25/25 pass: T1 parity (4 traces); T2 greedy insurance anchors 128_143 and 47_28 with 2 exiles; T3/T3b/T3c/T3d town_lost trigger, 6 separated anchors, 15 exiles <= 0.6x33 drones, 15 move intents; T4 Lair morph not a loss; T5-T5d extractor build with geyser unit target, record anchor_gas_555000001, extractor_count 4 vs 4, remote extractor excluded; T6 flee 143_86 -> 47_28 stable for 4 ticks; T8 overrun ratio 2.92; T8b ('attack','survival_diversion') reached (later ticks retreat 'survival_unfavorable'); T8c target enemy struct (31.5,113.5); T8d staging = anchor (47.5,28.5); T8e 30 Roaches (ratio 1.25) keep parent defend, no survival; T10 toy sim first extractor 515 s, 10 extractors, refuge issued; T10c anchors 6, cool 4, exiles 9, survival 1,492 bytes; T10d toy structures last >= 300 s.",
+  "Not run: any live SC2 game (forbidden in this call). The toy simulator is not SC2 pathing or combat."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "V1", "functions": ["track_townhalls", "resource_town_tags", "home_defense_ratio", "update_survival", "survival_actions", "initial_state"], "checks": ["T1 seed-8 parity / safe-loss first diff at activation", "T3 town_lost trigger", "T4 Lair morph not a loss", "T8 overrun after 6 s", "T8e moderate threat keeps defend"]},
+  {"change_id": "V2", "functions": ["refresh_anchors", "anchor_candidates", "anchor_dangers", "anchor_structures", "anchor_extractor_count", "anchor_pending", "anchor_need", "safest_anchor", "recruit_exiles", "exile_actions", "exile_build_record", "exile_build_extractor", "flee_site", "remote_extractor", "home_extractors", "live_extractors", "extractor_count", "home_threat", "drone_target"], "checks": ["T3b-T3d anchors/exile share/move intents", "T5-T5d extractor build, record, count exclusion", "T6 stable flee", "T10 toy sim extractors"]},
+  {"change_id": "V3", "functions": ["refuge_wanted", "request_refuge_hatchery", "request_structure", "continue_expansion_trip"], "checks": ["T10b refuge issued (record moving -> issued -> ordered in sim)"]},
+  {"change_id": "V4", "functions": ["survival_army_mode", "update_army_mode", "diversion_target", "choose_target", "survival_staging", "control_army", "manage_larva", "macro_actions"], "checks": ["T8b survival_diversion", "T8c diversion target enemy struct", "T8d staging at anchor"]},
+  {"change_id": "V5", "functions": ["insurance_wanted", "recruit_exiles"], "checks": ["T2 greedy insurance at 420 s on 00 and 06 traces", "parity: greedy first diff exactly 420.0 s"]},
+  {"change_id": "V6", "functions": ["prune_exiles", "refresh_anchors", "reconcile_builds"], "checks": ["T10c bounded survival collections", "state_growth.py on 01-stage1", "parity sweep tick-time p95/max"]}
+ ]
+}

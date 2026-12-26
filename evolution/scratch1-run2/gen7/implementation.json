@@ -1,0 +1,53 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run2-gen7",
+  "editing_parent_id": "scratch1-run2-gen5",
+  "evidence": [
+    "plan.json E2/E3: game 23 trace shows 10 extractors with 1 live at 27:40 and no replacement; gas rate 1411 -> 335/min; 278 Zerglings made 20:00-25:00.",
+    "plan.json E4: Carapace 3 never started in 14 min after Hive in game 23.",
+    "plan.json E5: replaying the parent on game 18 observations 6:32-7:00 gives incoming 0, hard floor 16-20, 13 drones trained while 14 enemy roaches were seen leaving the enemy natural.",
+    "plan.json E7: parent tick p95 1.4-3.4 ms, state <= 17 KB, no leak."
+  ],
+  "primary_hypothesis": "Retaining the 24/24 parent and fixing three observed defects (mined-out extractors never replaced, +3 never reserved, departing enemy army ignored before 7:30) keeps every lower-difficulty win and makes long cheat-level games and 6:00-7:30 timings safer.",
+  "predicted_observable_change": "After the first geyser is mined out (~17-19 min) the trace shows new Extractor builds at newer bases and >= 6 live extractors; replay gas rate stays >= 1000/min at 21:00-24:00; far fewer Zerglings after 20:00; Carapace 3 completes. Before 7:30, an enemy army of >= 10 supply seen advancing toward our start turns larva production from drones to roaches/lings for up to 40 s. Games under ~17 min otherwise behave like the parent.",
+  "possible_regressions": [
+    "C3 false positives replace up to 0.8 x drones of drones with army for 40 s before 7:30 (open-loop raises +1..+14 supply in short windows).",
+    "C3 may make Zerglings before the Warren in the 3:45-4:15 window.",
+    "C1 extra extractors cost a drone and 25 minerals each after ~17 min.",
+    "C2 holds up to 300 gas for 10-20 s in the late game."
+  ],
+  "offline_checks": [
+    "Loader: code_policy.PolicyInstance.from_directory(output) loads (name scratch1-run2-gen7, 21 UNIT_TYPES retained from the parent, root.json unchanged apart from name).",
+    "Open-loop parent vs candidate on all 24 parent traces and all 24 gen6 traces (incl. 3 total-loss games): 0 exceptions; candidate mean tick 0.6-1.6 ms, worst 12.4 ms; extractor-intent differences only in games 07/15/23 (and 1 tick in 06/22).",
+    "state_growth.py --match 23-scratch1-run2-gen5 --policy output: 4696 ticks, mean 1.5 ms, worst 12.4 ms; total state 6 -> 21 KB at 385 own units; enemy_army 2-4 KB (bounded by expiry); no new collection.",
+    "C1 PASS: game 23 fixture at 24:06 (10 extractors, 4 live): parent emits no extractor build in 30 s; candidate builds on geyser type 343 with 2000 gas; live_extractor_count = 4.",
+    "C1/C2 PASS: no build-intent difference before 6:00 in open-loop replays of games 00/05/15.",
+    "C2 PASS: Hive + 2/2 + idle Evo + 100 gas at 150 supply -> gas budget -400 after research, 0 gas units trained; at 120 supply no reservation (1 gas unit trained); with 600 gas research intents 58, 61, 62 emitted.",
+    "C3 PASS: game 18 6:32-7:00 replay: parent 13 drones / 1 army from larva_production, candidate 0 drones / 2 army, departing max 30.5.",
+    "C3 PASS synthetic multi-tick: 8 advancing roaches -> departing 16 and hard floor 20 (drones 50); 'adv' stored in enemy_army records with no new state key; attack mode -> hard floor 14.87 (not raised); departing still 16 at +28 s, 0 at +43 s; records expire after 90 s; after 7:30 hard floor equals the parent (26.85); receding units give departing 0.",
+    "Not run: any live SC2 game (forbidden in this call); closed-loop effects are predictions only."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": ["extractor_has_gas", "live_extractor_count", "ready_live_extractor_count", "extractor_target", "tech_construction", "drone_target", "desired_bases"],
+      "checks": ["C1 game-23 fixture: parent no build vs candidate extractor on a 2000-gas geyser", "live_extractor_count = 4 of 10 built", "no build-intent difference before 6:00 (games 00/05/15)", "open-loop 48-trace run: extractor differences only in >17 min games"]
+    },
+    {
+      "change_id": "C2",
+      "functions": ["upgrade_reserves", "research_upgrades"],
+      "checks": ["150 supply: gas reserved, no gas unit trained", "120 supply: parent behaviour", "600 gas: 61/58 research intents emitted"]
+    },
+    {
+      "change_id": "C3",
+      "functions": ["advance_time", "update_enemy_memory", "departing_supply", "hard_army_floor", "update_world"],
+      "checks": ["game 18 replay 6:32-7:00: 13 drones -> 0 drones", "synthetic advancing roaches raise the floor", "attack mode not raised", "40 s lapse", "90 s record expiry", "after 7:30 equals parent", "receding units ignored", "state_growth on game 23 bounded"]
+    }
+  ],
+  "unresolved_limitations": [
+    "No closed-loop game evidence; thresholds (40 s, 10 supply, 0.8 x drones, 140 supply) need calibration.",
+    "ready_drones_at_600 success criterion is a weak supporting diagnostic; outcomes and the trace predictions in plan.json are the real test."
+  ]
+}

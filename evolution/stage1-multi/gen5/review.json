@@ -1,0 +1,146 @@
+{
+  "agent_name": "critic_agent",
+  "task": "review",
+  "candidate_id": "stage1-multi-gen5",
+  "editing_parent_id": "stage1-multi-gen1",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "review_gate": "high_only",
+  "summary": "The candidate implements plan K1-K9 on top of the parent. In open-loop replays of all 16 saved traces it matches the parent's tempo launches (same times, kinds and supply), and it ports gen4's HIGH ledger and counter window with matching timings. K4 removes the scout-induced Drone caps without missing any early real attack. Pit/Hive gating, the gas ladder and the late base_strike/watchdog behave as specified. No exceptions, no adapter-invalid intents and no growing state collections were introduced. The remaining issues are untested medium/low strategic risks. This pre-game review makes no claim about game performance.",
+  "checks": [
+    {
+      "id": "identity_loader",
+      "result": "pass",
+      "evidence": "code_policy.PolicyInstance.from_directory(input/candidate) loads. The name is stage1-multi-gen5, equal to request.json candidate_id. The bundle sha256 is f5e9e944...52bbb, matching static_validation.json. UNIT_TYPES equals the parent's. The root keeps the parent's parallel tree of 7 action leaves."
+    },
+    {
+      "id": "function_diff_and_non_ports",
+      "result": "pass",
+      "evidence": "Comparing parent and candidate function ASTs: 79 top-level definitions added, 42 changed, 0 removed. All functions labelled K1/K2 ports are AST-identical to evidence/policies/stage1-multi-gen4. dominance_supply_floor, DOMINANCE_, awaiting_supply_floor, filler, casters_ever and enemy_late_tech_seen occur only in the header comments (policy.py:12,15). The diffs in choose_plan, macro_actions, execute_opening, static_goal and army_production contain only the K1/K2 lines. larva_drone_turn reproduces the parent larva cycle for non-HIGH games."
+    },
+    {
+      "id": "state_key_initialisation",
+      "result": "pass",
+      "evidence": "An AST scan finds every state[...] key the candidate reads in initial_state or written before it is read, including nested army/threat/intel/third_check keys reached through local aliases. third_check['points'] is read only while status=='active', and the active record always sets it (policy.py:3982)."
+    },
+    {
+      "id": "open_loop_replay_all_traces",
+      "result": "pass",
+      "evidence": "I replayed all 16 traces (00-07 of gen1 and gen4) through both candidate and parent, 32 runs in total. Results: 0 leaf exceptions and 0 intents with a non-own actor, an invisible unit target or an off-map point. Candidate p95 tick time is 6.2-21.8 ms against the parent's 6.0-22.1 ms on the same observations. Final state is 77-151 KB against the parent's 75-139 KB."
+    },
+    {
+      "id": "K3_parent_tempo_retained",
+      "result": "pass",
+      "evidence": "In the replays the first launches are dominance at 419/437/473/460/435 s with 40-53 supply in 00/01/02/03/07. They are identical to the parent on the same observations, and no awaiting_supply_floor reason exists. The third-check sites resolve to site_10 and site_12. site_10 is where the enemy third Hatchery appeared in seeds 00/02/03/07. In 03, first_launch_target = building_4411883521 with build_progress 0.04."
+    },
+    {
+      "id": "K4_meaningful_threat",
+      "result": "pass",
+      "evidence": "Between 360 and 900 s, samples with early_pressure True and home_threat.enemy < 2 fall from the parent's 20/20/6/11/15/36/21/25 to 0/0/0/5/0/0/0/6 (00z1, 00z4, 01z1, 01z4, 02z1, 02z4, 07z1, 07z4). The residual samples follow real damage plus the 15 s hysteresis. Early real attacks still set pressure: 04z1/04z4 at 273.9 s (parent 271.1), 06z1 at 293.9 s (parent 291.1), 06z4 at 299.6 s (parent 296.8). Where the parent set pressure on threats of weight >= 2 and the candidate did not, nearby defenders were favourable (for example 07z1 at 1236.8 s, enemy weight 43.5). home_threat/defend recall is unchanged."
+    },
+    {
+      "id": "K1_K2_high_branch",
+      "result": "pass",
+      "evidence": "In the replays counter_window_request fires at 301 s (04z1, 16 supply), 337 s (04z4), 390 s (05z1/05z4, 40 supply), 382 s (06z1, 16 supply; the parent made no counter in its lost seed 7) and 342 s (06z4). high_soft_clear fires at 301-390 s. Against gen4 on the same HIGH observations, worker_target and gas_demand differ in only 5-27 of 168 samples before 480 s. The candidate's target is usually 22 versus 18 there, which is the intended K4 effect."
+    },
+    {
+      "id": "K5_tech_gates",
+      "result": "pass",
+      "evidence": "No pit_due before 660 s in the macro replays: schedule Pits at 700 s (02z1), 725 s (01z1) and 785 s (00z1), each with 70 workers and at least 80 army supply. The only reactive Pit is 07z1 at 673 s, after an enemy Hive (101) was observed at 673 s; the trace scan shows enemy 94 at 671 s and 101/92 at 673 s. ultra_cavern_due requires 80 ready MOBILE supply (policy.py:2736-2737)."
+    },
+    {
+      "id": "K6_gas_ladder",
+      "result": "pass",
+      "evidence": "In 07z1 after 21:00, candidate gas_demand is 8 in 113 of 310 samples; the parent's maximum is 6. Before 600 s, gas_demand and worker_target differ from the parent only where K4 removed scout pressure: 0-8 gas samples per seed."
+    },
+    {
+      "id": "K7_late_doctrine",
+      "result": "pass_with_risk",
+      "evidence": "base_strike appears only from 900 s, and only when sym_enemy > sym_own. Examples: 02z4 at 926 s (101.1 vs 111.9) and 07z1 at 942 s (71.0 vs 93.4). Each targets the town farthest from the memory anchor. The watchdog launches at 1037.9 s (01z4) and at 1234/1497 s (02z4) with at least 60 supply. In 01z4 the 1038-2028 s gap has no watchdog launch because army supply stays below 60 while defend and gather alternate (supply_used 89-146 with 44-60 Drones). That matches the plan gate and is not a defect. See CR5-1 for the abort/relaunch risk."
+    },
+    {
+      "id": "K8_observability",
+      "result": "pass",
+      "evidence": "The replay state shows launch_inputs (kind, base_kind, sym_own, sym_enemy, anchor, watchdog, target_key, target_build_progress), per-launch contact_x/y/ratio and outcome {lost, killed, retreated}, and milestones such as third_check_started, third_base_seen, first_launch_target, first_scout_ignored, pit_due, first_base_strike and first_watchdog_launch. launches is capped at 20 entries (policy.py:4523)."
+    },
+    {
+      "id": "state_growth",
+      "result": "pass",
+      "evidence": "I ran state_growth.py on 02-stage1-multi-gen4 (5583 ticks, mean 11.9 ms, worst 43.3 ms). The new collections stay flat: base_damage_at is pruned to live towns within 10 s, enemy_army_memory decays at 120 s and kills are popped, gas_pull.toggles keeps 120 s, third_check and counter_window are overwritten in place, and launches is capped at 20. enemy_buildings rises 0->23 KB as the enemy builds more structures. That is parent behaviour: rows drop when their area is seen empty, and they are still read by select_target and base_strike_target, so pruning them would remove usable data."
+    },
+    {
+      "id": "prior_issue_retention",
+      "result": "pass",
+      "evidence": "There are no prior open issues (strategy_context prior_open_issue_ids = []). The end_game, squad, expansion and defense functions behind CR-1/CR-4/CR-8/CR-9 are unchanged from the parent. In update_threat_level, the CR-2 medium->macro->high path is unchanged apart from the K1 soft-clear call."
+    }
+  ],
+  "issues": [
+    {
+      "id": "CR5-1",
+      "severity": "medium",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "input/candidate/policy.py finalize_launch_outcome (4461-4476), base_strike_abort (4673-4697), late_launch_kind (4200-4213)",
+      "explanation": "Expected (K7): after 15:00, base strikes either kill exposed enemy towns or fall back to the parent target rules after two failures. Actual: an abort with zero or low losses satisfies killed >= lost (including 0 >= 0) and resets base_strike_fails to 0. Against a maxed enemy army (sym_enemy > own, the only case where base_strike is chosen), the army can therefore loop: launch, march, 'base_strike_army_arriving' as soon as the remembered army comes within 25, retreat, 30 s regroup, relaunch. It would neither trade nor kill towns, while the enemy re-maxes or raids. Coding listed the same limitation. The trigger rule is specified by the plan, so this is a plan-rule risk, not a coding deviation. Open-loop replay cannot show closed-loop movement, so this is unconfirmed.",
+      "evidence": [
+        "Open-loop 02z4: base_strike at 1234 s ends lost 0 / killed 450 with 'base_strike_army_arriving' at 1256 s. A second at 1497 s ends lost 0 / killed 0 with an abort at contact (1526 s). Both reset base_strike_fails.",
+        "Open-loop 07z1: base_strike at 942 s aborts at 951 s (lost 0, killed 325). Another at 1561 s aborts at 1578 s (lost 400, killed 0).",
+        "candidate/response.md Limitations: 'A base_strike abort with zero losses can cycle back into a relaunch.'"
+      ],
+      "repair_requirement": "Planner should define what counts as a failed base strike so that aborts without a town kill or a positive trade also count, for example any base_strike retreat that kills no townhall and has killed < 1.2 x lost, or zero contact with the target. After the limit, the next late launch should either use the parent target rules or hold on creep until sym_own >= sym_enemy. Verify in games past 15:00 that at most 2 consecutive base_strike launches end without a townhall kill or killed >= lost.",
+      "expected_behavior": "Repeated empty base strikes trigger the fallback within two attempts.",
+      "actual_behavior": "Empty aborts reset the counter, so the fallback may never trigger."
+    },
+    {
+      "id": "CR5-2",
+      "severity": "medium",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "input/candidate/policy.py worker_target (2070-2071) with home_assessment/pressure_from_home (1973-2018); planner/plan.json K4",
+      "explanation": "K4 only removes pressure caused by lone scouts. In raided late games, damage-triggered pressure plus the 15 s hysteresis keeps early_pressure True. That caps worker_target at 22 even with 50-68 Drones, so Drones lost to raids are never replaced while the army alternates between defend and gather. This is unchanged parent behaviour, not a regression. It matters in the long games the candidate is most likely to lose (01/02-zerg-4 type).",
+      "evidence": [
+        "Open-loop samples after 900 s with worker_target <= 22: 01z4 candidate 318/525 vs parent 342/525; 02z4 247/382 vs 251/382; 07z1 134/436 vs 145/436; 06z1 214/276 vs 214/276.",
+        "01z4 candidate samples: worker_target 22 with home_threat.enemy 0 at 1156.8, 1228.2, 1579.6 and 1905.4 s, while living Drones fell from 68 at 1002 s to 44-47 at 1579-2028 s."
+      ],
+      "repair_requirement": "In a later round, Planner should give a late-game replacement rule. Example: after 600 s with at least 3 operational towns, cap Drones under pressure at max(22, the Drone count before the raid minus a small margin) instead of 22, or allow 1-in-3 larvae for Drones while the home ratio is at least 1.2. Verify in long games that Drones recover to at least 55 within 90 s after a defend episode ends.",
+      "expected_behavior": "Late raids pause Drone growth briefly but do not freeze the economy at the raided level.",
+      "actual_behavior": "worker_target 22 for most of 15:00-35:00 in raided long games."
+    },
+    {
+      "id": "CR5-3",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "input/candidate/policy.py third_check_window (3921-3924); planner/plan.json K3 SC3",
+      "explanation": "The third-base check runs from 390 s only until the first launch (419-473 s in macro seeds). In the recorded games the enemy third Hatchery at site_10 starts at about 457-484 s, so the check usually finds nothing. The first-launch Hatchery target (K3/MP5) then applies only in seeds like 03. Later launches still use select_target step (0) when normal scouting sees the Hatchery, so the effect is limited.",
+      "evidence": [
+        "The first enemy sighting at site_10 had build_progress 0.0 at 483 s (00z1), 484 s (02z1), 457 s (03z1) and 484 s (07z1). First launches came at 419/473/460/435 s.",
+        "Candidate replays: first_launch_target was a building Hatchery only in 03z1/03z4 (building_4411883521, progress 0.04)."
+      ],
+      "repair_requirement": "Optionally keep the check active, or re-arm it once, until about 540 s regardless of launch state, so the first relaunch can target the third. Verify with the third_base_seen milestone before the second launch in macro seeds.",
+      "expected_behavior": "The enemy third is in memory when the first or second launch chooses a target.",
+      "actual_behavior": "The check usually ends before the third exists."
+    },
+    {
+      "id": "CR5-4",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "input/candidate/policy.py select_target (4320-4326) and building_town_target (4251-4273)",
+      "explanation": "Step (0), a remembered building Hatchery, comes before the parent step (1), a visible enemy army we beat at >= 1.2. A favourable visible army is therefore bypassed for a Hatchery under construction. This follows the plan's '(0)' ordering and may be intended (deny the third). The tradeoff is untested.",
+      "evidence": "Open-loop launches where the parent targeted 'army' and the candidate targeted a building Hatchery: 00z1 at 520 s (building_4367581194), 00z4 at 588 s, 07z4 at 746 s, and 01z4/02z4/07z1 max_timing launches at 718-832 s.",
+      "repair_requirement": "No change is required now. Postmortem should compare first-contact lost/killed and enemy workers at 10:00 for these launches against the parent pairs. If favourable army fights are skipped and the enemy army then hits our bases, move step (0) after step (1).",
+      "expected_behavior": "The army trades favourably or kills the third.",
+      "actual_behavior": "Unverified."
+    }
+  ],
+  "resolved_issues": [],
+  "historical_notes": [
+    "No registered review issue is open. CR-1, CR-2, CR-4, CR-8 and CR-9 were resolved earlier, and their parent fixes are kept unchanged. This review does not re-resolve them.",
+    "Postmortem labels F01-F20 and R1-R5 are unregistered history. Planner mapped R1-R5 to K1-K8 and the candidate implements each mapping (checks above). They are not issue closures."
+  ]
+}

@@ -1,0 +1,46 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run2-gen8",
+  "editing_parent_id": "scratch1-run2-gen5",
+  "evidence": [
+    "plan.json E1-E8: parent 24/24 Victory; games are deterministic and the parent replay reproduces its recorded intents in every tick of 24/24 traces; gen6 and gen7, which changed the 5-10 min game, each lost all 3 CheatInsane games; mined-out extractors are never replaced after 17:38-19:12 in 07/15/23, so live extractors fall to 2 and the remax degrades into 50+ Zerglings.",
+    "Implementation: output/policy.py = parent + live_extractor_count / ready_live_extractor_count / extractor_has_gas, used by drone_target, desired_bases, extractor_target clamps and the tech_construction EXTRACTOR entry. The root.json tree is identical except name = scratch1-run2-gen8."
+  ],
+  "primary_hypothesis": "Counting only live extractors lets the existing schedule replace mined-out geysers on newer bases. That keeps late gas income and a hydra/roach/lurker remax in long cheat-level games, without changing a single intent before the first depletion.",
+  "predicted_observable_change": "In 20 of 24 seeds (all except the 06/07/15/23 matches) the candidate replays the parent game exactly: open-loop intents are identical in every recorded tick. In 06 one extractor build is added at 17:47 (game ends 17:51). In 07/15/23 behaviour is identical until 19:12/17:38/18:18; afterwards extractor builds on free geysers with gas appear within 30 s of depletion, live extractors stay >= 5, late gas collection stays >= 900/min, and living Zerglings stay <= 30 at 22:00-25:00 (parent up to 50-55).",
+  "possible_regressions": [
+    "From first depletion on, the CheatInsane games are new samples; a late outcome flip cannot be excluded, although the parent was trading 2-3:1 there.",
+    "desired_bases may want one more base after depletion (300-mineral reservation during late fights, fewer Zergling remax units).",
+    "Replacement extractors take one mineral drone and 25 minerals each, during fights."
+  ],
+  "offline_checks": [
+    "Loader: code_policy.PolicyInstance.from_directory(output) loads policy.py + root.json (API 1, UNIT_TYPES literal, every leaf function resolved); every emitted intent passed validate_intent in all replays below.",
+    "Open-loop parent vs candidate on all 24 recorded parent traces (61,149 ticks, full tree, separate observation copies): parent replay == recorded intents in 24/24 traces (0 mismatching ticks). Candidate == parent in every tick of 20 traces. First divergence: 07 at 1152.5 s, 15 at 1058.2 s, 23 at 1097.9 s, 06 at 1067.5 s (1 tick). 0 exceptions.",
+    "Divergence content (07/15/23/06): the first divergent intents are candidate-only tech_construction builds of unit 88 on a visible geyser holding 2000 gas within 11 of a ready hall. Later differences: candidate-only hatchery premove/build, fewer parent Zergling/roach/hydra trains (15: 149 fewer Zergling train intents in the open-loop world).",
+    "Fixtures (16/16 PASS) on the game-23 observation at 24:00: F1 total 10 / live 4, target 10 > live, 6 free geysers with gas, exactly one candidate extractor build on a visible geyser by a non-returning mineral drone, no parent build. F2 refilled geysers: live == structure_count == 10, drone target 75/75, extractor target 10/10, desired bases 4/4, identical tech intents. F3 an under-construction extractor (vespene 0) plus a drone with order 1154 both count as live; the under-construction one is not a ready slot. F4 gas_off clamp target <= live; pressure clamp target <= max(1, live). F5 drone target 75 <= 75, desired bases 5 >= 4, no gather intent to a mined-out extractor. F6 opening tick (07 @2:00) identical to the parent.",
+    "Performance/state: candidate p95 tick 1.84-4.89 ms and max 7.0-40.8 ms over the 24 open-loop replays; final state 7.4-18.4 KB. state_growth.py --match 23-scratch1-run2-gen5 --policy output: 4696 ticks, mean 1.5 ms, worst 14.3 ms; total state 5 -> 21 KB while own units grow 45 -> 385. No new state key was added, so there is nothing new to prune.",
+    "Not run: live SC2 games (forbidden in this call). The closed-loop effect after depletion is untested."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": ["extractor_has_gas", "live_extractor_count", "ready_live_extractor_count", "drone_target", "desired_bases", "extractor_target", "tech_construction"],
+      "checks": [
+        "open-loop parent vs candidate, 24 traces: identical before first depletion; 20 traces fully identical",
+        "fixture F1 replacement build on game 23 @24:00 (parent emits none)",
+        "fixture F2 equality with the parent when no extractor is mined out",
+        "fixture F3 under-construction / build-order counting",
+        "fixture F4 float and pressure clamps on the live count",
+        "fixture F5 drone target, base demand, no gather to a dead extractor",
+        "fixture F6 opening tick identical",
+        "state_growth.py on game 23"
+      ]
+    }
+  ],
+  "unresolved_limitations": [
+    "Selection arithmetic: the parent scores 1.0 on every seed and the games are deterministic, so this candidate can at best tie (retain_parent). Its value is lower late-game risk, which only the 3 CheatInsane seeds and longer held-out games can show.",
+    "Open-loop replays cannot show the closed-loop effect after depletion (whether the extractors complete, or how the fights change)."
+  ]
+}

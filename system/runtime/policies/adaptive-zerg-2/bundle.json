@@ -1,0 +1,14 @@
+{
+  "version_id": "adaptive-zerg-2",
+  "controller": "policy",
+  "path": "policies/adaptive-zerg-2",
+  "identity": {
+    "code_sha256": "897c22398884ea9d8810dd1cd62cdf754beddcecd07f5eb1c0d1730fc16cfc2d",
+    "root_sha256": "010eb370d92a963ea897cea283e661d1e5c2132ddb338c3c4a1e0a2c2275aafb",
+    "bundle_sha256": "e7b104522c59056ae9693d25bb5eab060e3deec36cf9ce66af47a3d46d9f2efc",
+    "files": {
+      "policy.py": "897c22398884ea9d8810dd1cd62cdf754beddcecd07f5eb1c0d1730fc16cfc2d",
+      "root.json": "010eb370d92a963ea897cea283e661d1e5c2132ddb338c3c4a1e0a2c2275aafb"
+    }
+  }
+}

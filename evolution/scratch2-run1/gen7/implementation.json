@@ -1,0 +1,34 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch2-run1-gen7",
+ "editing_parent_id": "scratch2-run1-gen6",
+ "evidence": [
+  "Parent gen6: 14 wins / 10 losses vs CheatInsane Zerg; crisis fired in all 10 losses and in 1 win (16, fortress, 735 s).",
+  "Bane/ling-flood signatures (08,12,22) occur only in losses and were lost by gen4/5/6.",
+  "Recorded-trace probe: hopeless + unsafe resource hall at 530-614 s only in losses; wins >= 676 s."
+ ],
+ "primary_hypothesis": "Loss-only gated changes (K1 punish doctrine, K2 reinforced crisis anchor, K3 early overrun crisis) keep the 14 wins intent-identical and can convert >= 2 losses.",
+ "predicted_observable_change": "Seeds 08/12/22: timing.variant 'punish', a punish stage from 5:00-6:00 to 8:30 with roach/ravager waves and no Lair/Evo during it. Seeds 01/02/06/15: crisis reason 'overrun' 9-30 s earlier with 6+ spine anchor. Seeds 00/05 diverge only at crisis reinforcement (598 s / 748 s). Seeds 07 and all 14 parent wins: identical intents.",
+ "possible_regressions": [
+  "Punish waves trade roaches badly and weaken the later army stage.",
+  "An earlier crisis freezes a game the parent would have stabilised.",
+  "Live divergence of a win seed from its recorded game could reach a gated state."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output) loads; name scratch2-run1-gen7; 21 UNIT_TYPES retained.",
+  "Replay of all 14 parent-win traces (03,04,09,10,11,13,14,16,17,18,19,20,21,23) through the candidate: 0 differing intent ticks; ms_avg 1.5-2.6, ms_max <= 30.3; final state 10-18 KB. Parent self-replay of 09: 0 diffs.",
+  "First divergence on losses: 00@597.9, 01@541.1, 02@561.8, 05@747.9, 06@530.4, 07 none, 08@328.2, 12@300.0, 15@550.0, 22@334.6 (matches the K1/K2/K3 gates).",
+  "Open-loop replay of all 10 loss traces: no exceptions; 08/12/22 enter punish at 310/300/333.6 s and army stage at 510 s; crisis 'overrun' at 06@530.4, 12@559.3, 22@543.2, 08@613.9; state 8-13 KB.",
+  "Synthetic assertions (29 passed, 0 failed): stage transitions (no calm before 360 stays econ; forced punish at 360; holds <510; 2 retreats -> army; 510 -> army with switch_drones >= 40), punish_larva_choice ordering (drone <24, army <36 supply, drone to target, threat -> army), punish_plan drops Lair/Evo and sets 3 Extractors on 2 bases, punish_wave_ready (335 s/24 yes, 325 s no, 20 supply before 400 no, forced 400/16 yes, power guard, 25 s cooldown, 1.1x regrowth), early_overrun window/hopeless gating, crisis_reinforced gating (late fortress crisis false, early fortress / punish true).",
+  "Loss 06 at 560 s: crisis active reason 'overrun', crisis_reinforced True, crisis_spine_target 6.",
+  "input/state_growth.py --match 21-scratch2-run1-gen6 --policy output: 5874 ticks, mean 1.6 ms, worst 14.9 ms; total state 1-23 KB with no collection growing with elapsed ticks."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "K1", "functions": ["doctrine_variant", "update_timing_doctrine", "punish_stage_update", "doctrine_punish", "punish_larva_choice", "punish_plan", "punish_wave_ready", "wave_ready", "larva_choice", "econ_minimum", "drone_target", "structure_plan", "research_upgrades", "queen_target", "desired_bases", "forward_spine_intents"], "checks": ["synthetic stage/larva/plan/wave assertions", "loss replay divergence 08/12/22 at 300-335 s", "open-loop punish traces 08/12/22", "14 win traces identical"]},
+  {"change_id": "K2", "functions": ["crisis_reinforced", "crisis_spine_target", "crisis_static_defense", "composition_targets", "unit_morphs"], "checks": ["crisis_reinforced gating assertions", "loss 06 @560 s spine target 6", "loss divergence 00@597.9 / 05@747.9", "win 16 (fortress crisis 735 s) identical"]},
+  {"change_id": "K3", "functions": ["early_overrun", "update_crisis"], "checks": ["early_overrun window/hopeless assertions", "crisis reason 'overrun' in open-loop 06/08/12/22", "divergence 01/02/06/15 at 530-562 s", "wins 10/18/21 identical"]},
+  {"change_id": "K4", "functions": ["initial_state"], "checks": ["loader name check", "state_growth.py on match 21", "final state sizes 8-18 KB"]}
+ ]
+}

@@ -1,0 +1,429 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "crossrace-run1-gen2",
+ "editing_parent_id": "crossrace-run1-gen1",
+ "evidence": [
+  "Parent crossrace-run1-gen1 on 20 CheatInsane Acropolis games: Zerg 3/4 won (09, 14, 19; 04 lost), Terran 1/8 won (10) + 1 time limit (05), Protoss 2/8 won (13, 18) + 2 time limits (03, 08). Grandparent stage3-run1-gen4 on the same seeds: Zerg 3/4, Terran 2/8, Protoss 1/8 (evidence/DIGEST.md, result.json ai_race; None = Zerg).",
+  "Every Terran/Protoss loss ends in a home fight with the AI's first big wave or the next one: fights start 7:51-9:45 at our front/third base and we lose 2-4x the enemy value (00 9:11 9150 vs 4150; 02 9:45 6575 vs 1525; 07 8:56 8825 vs 4375; 01 7:51 6450 vs 2125; 17 8:13 5200 vs 2700) (replay_report fights).",
+  "The army at the wave is small because the economy is small: Terran/Protoss games of the parent had 32-40 Drones at 6:00 and 44-48 at 8:00, while the AI had 27-53 workers at 6:00 and 46-70 at 8:00; our supply at 8:00 was 93-98 against 113-166 (replay stats rows every 30 s). Game 02 at 9:45: 21 army units against 6 sieged Tanks, 16 Marines and 11 Marauders; the army died in 15 s (trace ticks 578-600 s).",
+  "We were mineral-starved, not larva-starved: game 07 (parent) kept 6-14 idle larvae from 5:20 to 9:00 with 15-105 minerals banked (offline replay of the parent on the recorded observations); Drones made 5:00-10:00: 29 (parent) vs 44 (stage3 on the same seed, which held the wave and won).",
+  "The parent's Terran/Protoss additions cost Drones: ready_drones_at_600 paired mean candidate-minus-grandparent -5.6 over 18 pairs (feedback evaluation prediction_results). Timed Spores (3 per game at 4:00-5:05, 75 + a Drone each) and front Spines (2-4 at 6:00-7:00, 100 + a Drone each) were all destroyed in the losses (fights lists: 00 4 Spines/2 Spores, 07 4 Spines/2 Spores, 17 4 Spines).",
+  "Cloaked or ground-attacking air harassment before 7:00 appeared in 2 of 16 Terran/Protoss games: Banshee 4:26 (02), Dark Templar 4:35 (11) (replay build first_units). Adepts (3:13-4:30), Hellions (3:04) and the 7:05-7:26 Protoss waves (01-stage3, 06) are the early ground threats.",
+  "The enemy race was first identified at 143-302 s (policy_state enemy_race_at in all 20 parent traces), so a Terran/Protoss-specific opening cannot start before 2:23-5:02 with the current scouting.",
+  "Third base timing 3:42-4:18 and fourth base never before the wave in Terran/Protoss games (digest 'hatcheries started'); the AI took its 3rd-4th townhall at 6:21-8:28.",
+  "Zerg games are identical between grandparent and parent (same digests 04, 09, 14, 19) and win 3/4; parent cost: policy_tick_ms_p95 1.9-11.1 ms, final state 12-30 KB, 0 rejected intents (feedback metrics)."
+ ],
+ "hypothesis": "Against Terran and Protoss the parent loses because it meets the CheatInsane AI's 8-10 minute wave with half the AI's economy: race recognition comes at 2:30-5:00, the opening is the Zerg-mirror build (Warren at 2:25, Roach floor from 3:50, third base at ~3:45, no fourth base before the wave), timed Spores and Spines eat Drones, and the Drone cap before the wave is 58. Identifying the race with a Drone scout by ~1:25 and then playing a Queen-defended drone-first three/four-base build (third ~2:30, fourth ~5:00, 66-72 Drones by ~6:45, army production keyed to the wave window and to enemy armies actually entering our half) should put 140-180 supply on the map at 8:30-9:00 instead of 95-120, so the retained Roach/Ravager/Hydralisk/Lurker defence doctrine holds the first wave in more games and the retained late-game doctrine (which wins once the wave is held) takes over. Zerg decisions stay unchanged.",
+ "strategy": {
+  "win_condition": "Out-economy the CheatInsane AI early, hold its first big wave on our creep with a much larger Roach/Ravager/Hydralisk/Lurker army plus Queens, then win the long game with the retained maxed-attack, retreat, regroup and base-hunt doctrine. Against Terran/Protoss the economy is built with Queens as the early defence (no larva cost) and army production starts when the wave window opens or an enemy army enters our half; against Zerg the parent's mirror/rush/greedy branches are kept.",
+  "parent_retention": [
+   "Retained unchanged (evidence: Zerg 3/4 and identical across two versions; won T/P games): Zerg opening branches and all Zerg inferences, hatch-first opening to 20 Drones, Pool/Extractor timing, tech path Lair -> Evolution Chamber -> Hydralisk Den -> Lurker Den -> second Evolution Chamber -> Infestation Pit -> Hive, upgrade table, composition shares and race-aware enemy model (X1/X3/X6), Queen inject/transfuse/creep/post rules, overlord and Zergling scouting, all army modes (gather/defend/brace/attack/retreat/regroup), Lurker control, Bile, Nova dodge, raids, hunt, late expansions, gas staffing hysteresis, state pruning.",
+   "Changed for Terran/Protoss only (evidence above): race identification time (D1), opening order and base timing (D2), Drone targets and caps (D3), larva split and army ramp (D4, D5), Queen count (D6), Spores/Spines (D7), Overseer timing (D8), supply margins (D9), gas schedule (D10)."
+  ],
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "Game start, 12 Drones, 3 larvae",
+    "action": "Drones from every larva to the opening target 20; first Overlord when free supply plus pending Overlords < 4 (retained)",
+    "prerequisites": [],
+    "completion": "Overlord egg seen; supply cap 20 after ~18 s",
+    "recovery": "manage_supply orders up to 3 Overlords per tick from free larvae when blocked (retained)."
+   },
+   {
+    "id": "B2",
+    "trigger": ">= 36 s, enemy race unknown, >= 13 Drones counted, no Drone scout sent yet",
+    "action": "Send one mining Drone (not carrying minerals) to the enemy start, then the enemy natural, then back to our natural, where it is released to mining (D1)",
+    "prerequisites": [
+     "B1"
+    ],
+    "completion": "state.enemy_race set from the first visible enemy unit/structure (diagnostic ~1:20-1:35); Drone released by ~2:30",
+    "recovery": "Race known early -> skip to the enemy natural and come home; Drone killed or route unfinished by 170 s -> released/forgotten, the overlord and Zergling scouts identify the race as in the parent."
+   },
+   {
+    "id": "B3",
+    "trigger": "< 2 townhalls and >= 14 Drones (~1:00-1:10)",
+    "action": "Natural Hatchery, Drone walks early with reserved minerals (retained)",
+    "prerequisites": [
+     "B1"
+    ],
+    "completion": "New Hatchery under construction at the natural",
+    "recovery": "Backoff/retry/site block (retained)."
+   },
+   {
+    "id": "B4",
+    "trigger": "2 townhalls placed and >= 15 Drones, or 1:45",
+    "action": "Spawning Pool behind the main mineral line and first Extractor (~1:37, retained)",
+    "prerequisites": [
+     "B3"
+    ],
+    "completion": "Pool and Extractor appear; 3 Drones to gas on completion",
+    "recovery": "Rebuilt when count_of falls to 0 (retained)."
+   },
+   {
+    "id": "B5",
+    "trigger": "Terran/Protoss known (not rush branch), 2 townhalls, Pool counted, >= 20 Drones, >= 2:20",
+    "action": "Third Hatchery at the chosen expansion (closest to our bases, away from the enemy; no enemy ground attacker within 15 in the last 10 s) (D2). Zerg/unknown keeps the parent rule (24 Drones, Pool ready, 2:45; rush branch 32 Drones).",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Third Hatchery placed ~2:20-2:45 (diagnostic)",
+    "recovery": "Danger/failed placement -> next site (retained choose_expansion and backoff)."
+   },
+   {
+    "id": "B6",
+    "trigger": "Pool ready (~2:24)",
+    "action": "Queens: Terran/Protoss one per ready Hatchery plus 2 spares from 2:50 (cap 8); the parent's 'Warren is paid before the second Queen' wait does not apply to Terran/Protoss (D6). Two Zerglings scout (retained).",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "2 Queens at ~3:00, 4-5 by ~4:00, 5-6 by ~4:45",
+    "recovery": "Lost Queens replaced by queen_target; protected spend until one Queen per ready Hatchery."
+   },
+   {
+    "id": "B7",
+    "trigger": "Terran/Protoss: Pool ready, >= 30 Drones counted, >= 3:20",
+    "action": "Lair from the main Hatchery without waiting for the Roach Warren (Lair needs only the Pool) (D2). Zerg/unknown: parent rule (Warren ready, 26 Drones, 3:30).",
+    "prerequisites": [
+     "B6"
+    ],
+    "completion": "Lair morph order on a Hatchery (~3:20-3:40)",
+    "recovery": "Cancelled/lost Lair: count_of 0 -> reissued from an idle Hatchery (retained)."
+   },
+   {
+    "id": "B8",
+    "trigger": "Terran/Protoss: >= 34 Drones and >= 3:30, or >= 4:00, or any aggression flag / home threat / wave warning",
+    "action": "Roach Warren behind the main mineral line (D2). Zerg/unknown: directly after the Pool (retained).",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Warren placed ~3:30-4:00; ready ~4:10-4:40",
+    "recovery": "Rebuilt by count_of (retained); before it is ready emergencies are answered by Queens and Zerglings."
+   },
+   {
+    "id": "B9",
+    "trigger": "Lair counted and >= 36 Drones (T/P; parent 28); Lair ready and >= 32 Drones or 6:00; Hydralisk Den ready",
+    "action": "Evolution Chamber, Hydralisk Den, Lurker Den; +1 missile, +1 carapace, Glial, Grooved Spines, Muscular Augments (retained order and research gates)",
+    "prerequisites": [
+     "B7"
+    ],
+    "completion": "Dens placed; research orders seen on producers",
+    "recovery": "Destroyed tech rebuilt; research retried while not in obs.upgrades (retained)."
+   },
+   {
+    "id": "B10",
+    "trigger": "Terran/Protoss: >= 46 Drones, 3 resource bases, >= 4:30, no home threat, before the pre-wave window (6:40) or after the wave is met",
+    "action": "Fourth base (a real resource base, chosen by choose_expansion) (D2). Zerg keeps the parent's fourth-base hold until the wave.",
+    "prerequisites": [
+     "B5"
+    ],
+    "completion": "Fourth Hatchery under construction ~4:45-5:30",
+    "recovery": "Threat or failed placement -> next tick/next site; after 6:40 the fourth base waits for wave_met (retained hold)."
+   },
+   {
+    "id": "B11",
+    "trigger": "Terran/Protoss pre-wave window 6:40 (Zerg 7:35) until the wave is met or 10:30, or an enemy army enters our half (wave warning)",
+    "action": "Larva minerals 85% to army while the floor/threat is unmet, 100% under a wave warning or incoming attack; Drones capped at 72 (Zerg 58); Pit/Spire wait (D4, D5)",
+    "prerequisites": [
+     "B8",
+     "B9"
+    ],
+    "completion": "wave_met after a home defence of >= 20 threat weight from 8:00 (retained)",
+    "recovery": "If the wave never comes, the holds end at 10:30 and the retained late-game economy resumes."
+   },
+   {
+    "id": "B12",
+    "trigger": "Wave met (or 10:30)",
+    "action": "Infestation Pit, Hive, +2/+3, Lurker range, Overlord speed; replacement and bank expansions (retained)",
+    "prerequisites": [
+     "B11"
+    ],
+    "completion": "Hive and 5-6 mining bases",
+    "recovery": "Late expansion rules and extra extractors (retained)."
+   }
+  ],
+  "economy_and_expansion": [
+   "Drone targets (D3): opening 20 for all races. Terran/Protoss: early_game 50 with three townhalls (32 with two), mid_game 72 (66 if only 3 resource bases), late 75 (80 with >= 5 mining bases); always capped by mining slots + 8 + 10 per building resource base; pre-wave cap 72 instead of 58. Zerg/unknown keeps 20/32/44/50-60/70-75 and the 58 cap.",
+   "Drone caps under danger (retained + D5): unfavourable home fight or aggression hold caps Drones at the current count (min 22); a Terran/Protoss wave warning does the same until it clears.",
+   "Larva split (D4): Terran/Protoss before 6:00 the enemy-strength requirement counts only remembered enemies in our half of the map (an AI army seen at its own bases is not a reason to stop Drones); a time floor TP_ARMY_FLOOR (0 until 5:00, 4 at 5:30, 8 at 6:00, 14 at 6:40, 22 at 7:10, 34 at 7:40, 48 at 8:10, 62 at 8:40, 78 at 9:20, 90 at 10:00) is filled with SHARE_FLOOR 0.6; from the pre-wave window SHARE_PRE_WAVE 0.85; wave warning / incoming 1.0; Drones at target -> 1.0 (retained mechanics).",
+   "Gas (D10): Terran/Protoss 1 extractor with the natural, 2 when the Lair is counted or 30 Drones, 4 at 38 Drones with the Lair, 6 at 44 Drones on 3 resource bases, 8 at 58 Drones (retained shared rules), Lurker floor 5, extra late gas (retained); staffing hysteresis 3/1/0 by bank band (retained).",
+   "Expansion (D2): natural ~1:05 (all), Terran/Protoss third at 20 Drones from 2:20, fourth at 46 Drones from 4:30 outside the pre-wave window; site selection, danger check and replacement/bank expansions retained. A macro Hatchery (no resources) only after 20 s of >800 minerals with no larvae (retained) and it is never counted as a resource base.",
+   "Drones consumed by construction (Hatcheries, Extractors, tech, Spores) are replaced automatically because targets count Drones; the Drone scout is counted as a Drone and returns to mining.",
+   "Worker safety retained: evacuation of bases whose threat exceeds 1.2x local defence; Drone pulls only against Zerglings before 8:00."
+  ],
+  "construction": [
+   "Build tasks keep the parent's lifecycle (moving -> issued -> ordered -> confirmed by a new structure; backoff 2 s, 30 s after 3 failures; site block 60 s every third failure); Lair/Hive morphs are counted from townhall orders and never treated as a lost base (retained).",
+   "Placement retained: tech behind the main mineral line with lateral retries, Extractors on visible geyser units, Hatcheries 'exact' on public expansion points, Spores 3 toward the mineral centroid.",
+   "D7 Terran/Protoss Spores: one per mining base at once after a Banshee, Dark Templar or Dark Shrine, or any ground-attacking air unit is seen (urgent: paid before reservations), two under heavy air (>= 4 in 45 s); otherwise one per mining base only from 6:30 with >= 50 Drones (late Liberator/Oracle/drop insurance). The parent's timed 4:00/5:00 Spores are removed.",
+   "D7 Terran/Protoss pre-wave front Spines are removed (TP_SPINES empty); the generic late Spines (bank > 1500 at >= 185 supply) and Zerg mirror Spines are retained.",
+   "Cancellation of dying unfinished structures and rebuilding destroyed tech by count_of retained."
+  ],
+  "technology": [
+   "Path retained: Pool -> Lair -> Evolution Chamber -> Hydralisk Den -> Lurker Den -> second Evolution Chamber -> (after the wave) Infestation Pit -> Hive; Roach Warren for Roaches/Ravagers/Glial.",
+   "D2 ordering for Terran/Protoss: Lair (Pool only) at 30 Drones/3:20 before the Warren; Warren at 34 Drones/3:30 or 4:00 or any threat; first Evolution Chamber at 36 Drones after the Lair. Opportunity cost: no Roaches before ~4:30, Queens and Zerglings cover 2:30-4:30.",
+   "D8: against Terran/Protoss one Overseer as soon as the Lair is ready (detection for Dark Templar/Banshee before the army supply reaches 16); two after a cloak signal or at 80 army supply (retained).",
+   "The Infestation Pit keeps the parent's hold window (5:00 until the wave is met) for all races, so Hive gas does not compete with the first-wave army.",
+   "Upgrades retained: Glial at 4 Roaches, +1 missile/+1 carapace, Grooved Spines/Muscular Augments, Overlord speed after the wave, +2/+3 and Lurker range after Hive; research pauses only for an unfavourable home fight or incoming attack.",
+   "Not chosen: Spire/Corruptors except against >= 4 Brood Lords (retained); no Infestor/Viper/Ultralisk tech (no caster control exists and the evidence locates the losses in economy size at the wave)."
+  ],
+  "army_composition": [
+   "Retained shares: early Roach only (Ravagers 16%), mid 45/55 Roach/Hydralisk buckets with 30% Lurkers (min 4), late 35/65; against Protoss mid 35/65 and late 30/70 (Immortals); air key 25/75 with 10% Lurkers.",
+   "Queens (D6): Terran/Protoss one per townhall + 2 spares from 2:50 (cap 8) as early anti-harassment and Transfuse support; they do not use larvae, so Drones keep every larva until 5:00.",
+   "Zerglings only as scouts, emergency answer before the Warren, and gas-free mineral dump (retained).",
+   "Overseers 1-2 for detection (D8 timing).",
+   "Deliberate omissions: Banelings, Infestors, Vipers, Ultralisks, Brood Lords (no control implemented; not the evidenced cause of losses); anti-air from Hydralisks, Queens and Spores."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "Game start until the Spawning Pool is ready",
+    "objective": "Hatch-first economy to 20 Drones with Pool and gas; Drone scout identifies the race by ~1:25",
+    "priorities": [
+     "Drones and Overlords without supply block",
+     "Drone scout at 0:36 (D1)",
+     "natural Hatchery ~1:05",
+     "Pool and Extractor ~1:37",
+     "Terran/Protoss: third Hatchery from 2:20 at 20 Drones (D2)"
+    ],
+    "transition": "Pool ready -> early_game",
+    "fallback": "Enemy Zerglings near our start before the Pool: Pool immediately (retained); a Terran/Protoss proxy or >= 6 ground weight at our bases before 3:42 selects the rush branch (retained X2) and the parent's rush rules replace the T/P macro rules."
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready until the Lair is ready or 6:00",
+    "objective": "Terran/Protoss: three bases, 44-50 Drones and 4-6 Queens by ~4:30 with no army; Zerg: parent branches",
+    "priorities": [
+     "Queens to towns + 2",
+     "Lair at 30 Drones",
+     "Warren at 34 Drones/3:30",
+     "Evolution Chamber at 36 Drones",
+     "reactive Spores on cloak/air signals"
+    ],
+    "transition": "Lair ready or 6:00 -> mid_game",
+    "fallback": "Wave warning, incoming attack or unfavourable home fight: every larva to army (Zerglings before the Warren), Drones capped at the current count; Queens fight and transfuse."
+   },
+   {
+    "phase": "mid_game",
+    "entry": "Lair ready or 6:00 until Hive, 60 Drones on 3 mining bases or 12:00",
+    "objective": "Terran/Protoss: fourth base and 66-72 Drones by ~6:45, then build the largest possible army for the 7:05-10:00 wave and hold it on creep at the front base",
+    "priorities": [
+     "fourth base at 46 Drones before 6:40",
+     "Hydralisk/Lurker Dens, +1/+1, Glial",
+     "TP floor from 5:30, pre-wave 85% army from 6:40",
+     "100% army under a wave warning",
+     "counterattack only after a won defence (retained)"
+    ],
+    "transition": "wave met -> late tech and expansions; Hive/60 Drones on 3 mining bases/12:00 -> late_game",
+    "fallback": "If the wave is not met by 10:30 the holds end; an unfavourable home fight caps Drones (min 22) and sends every larva to army (retained)."
+   },
+   {
+    "phase": "late_game",
+    "entry": "Hive, 60 Drones on 3 mining bases, or 12:00",
+    "objective": "Max out, attack with a maxed or banked army, retreat from losing local fights, keep 4-6 mining bases (retained)",
+    "priorities": [
+     "maxed launch (>= 180 supply or banked)",
+     "+2/+3, Lurker range",
+     "replacement bases",
+     "regroup before fighting for outlying bases",
+     "raid after the main attack held 60 s"
+    ],
+    "transition": "No remembered enemy structure after searching (>= 12:00), 25:00, or no mining base after 15:00 -> end_game",
+    "fallback": "Late gate with the decaying estimate after 2 retreats; Drone recovery below 75% of target between fights (retained)."
+   },
+   {
+    "phase": "end_game",
+    "entry": "No remembered enemy structures after searching, or 25:00",
+    "objective": "Find and destroy every remaining structure; finish a stalled game (retained)",
+    "priorities": [
+     "split army: hunt unexplored sites and nearest target",
+     "replace depleted bases",
+     "mineral dump into Zerglings when gas is short"
+    ],
+    "transition": "A newly seen enemy structure returns to late_game targeting",
+    "fallback": "Searched sites cleared and the search restarts from the enemy start."
+   }
+  ],
+  "scouting": [
+   "D1 Drone scout: one Drone at >= 36 s (13 Drones) to the enemy start, then the enemy natural, then our natural; it identifies the race from the first visible enemy unit or structure (diagnostic ~1:20-1:35, previously 2:23-5:02). Once the race is known it skips to the natural leg; it is released to mining at the end of the route or at 170 s; if it dies the parent scouts take over.",
+   "Retained: Overlord 1 to the enemy natural until 3:30, then a watch post 24 toward the map centre; Overlord 2 in front of our natural; further Overlords on the nearest expansion sites; damaged Overlords retreat; Overlords flee Terran/Protoss anti-air.",
+   "Retained: 2 Zerglings after the Pool run enemy natural -> main edge -> centre -> our side and are replaced 45 s after death.",
+   "D5 information use: an enemy ground army (non-worker, attacks ground) of weight >= max(10, 0.4 x our army) seen in the last 10 s in our half of the map or within 35 of our townhalls is a wave warning (Terran/Protoss, before 12:00); an army seen at its own bases only feeds the decaying estimate and, after 6:00, the 1.25x requirement.",
+   "Memory retained: enemy units 60 s with position/weight, structures until seen destroyed, decaying estimate 180 s; confirmed sightings are kept apart from the inferred race build (the race is a fact; 'rush', 'mirror', 'wave warning' are inferences)."
+  ],
+  "micro": [
+   "Retained army control: formation gather in front of the front base, defend with batching/brace/regroup, attack with cohesion, retreat when the local ratio stays < 0.7 for 1.5 s (0.55 maxed) or < 0.45 at once, focus fire with overkill budget, Lurker burrow/hold rules, Zergling/Hydralisk/Queen Baneling avoidance, Nova dodge, detector targeting.",
+   "Retained Queen micro: Transfuse in fights (hp < 50%, missing >= 70) and between fights on Queens/Lurkers; posted Queens in a line at the guarded base from 6:40; outnumbered Queens before 5:00 fall back to the mineral line where Drones help.",
+   "D1 Drone scout micro: no fighting; it keeps moving along its route; its role keeps it out of mining, building and pulls until released.",
+   "Separation retained: scouts, raids and hunts are roles excluded from the main army."
+  ],
+  "abilities": [
+   "Queen Inject Larva (251), Transfuse (1664), creep tumor (1694) and tumor spread (1733) with the parent's energy reserves, locks and confirmation by observed tumors (retained).",
+   "Ravager Corrosive Bile (2338) on stationary defenders first (sieged Tanks, Liberator zones, Cannons, Bunkers, Fortresses, Spines/Spores) (retained).",
+   "Lurker burrow/unburrow (2108/2110) with the 2 s recast guard, Lurker morph from healthy Hydralisks (retained).",
+   "Overseer morph (train 129) as soon as the Lair is ready against Terran/Protoss (D8); Lair/Hive morphs; Cancel (314) of dying unfinished structures (retained).",
+   "No new ability IDs are introduced; the Drone scout uses move intents only."
+  ],
+  "adaptation": [
+   "Race known Zerg or unknown: parent rules unchanged (rush/mirror/greedy branches, Zerg inferences).",
+   "Race known Terran/Protoss and not in the rush branch: T/P macro rules D2-D10 (tp_macro).",
+   "Terran/Protoss proxy or >= 6 ground weight at our townhalls before 3:42: rush branch (retained), T/P macro rules off.",
+   "Banshee/Dark Templar/Dark Shrine or ground-attacking air: Spores at every mining base at once (urgent) and a second Overseer; >= 4 such air units in 45 s: two Spores per base and the air composition (retained X4/X6 signals).",
+   "Enemy army in our half (wave warning): army share 1.0, Drones capped at the current count, supply margin 20, until no such army was seen for 10 s.",
+   "Anti-oscillation retained: retreat only after 1.5 s of a bad ratio and not in the first 10 s; no relaunch within 15 s of a retreat; regroup hysteresis; the wave warning needs a fresh sighting each 10 s and only caps Drones (it never removes them)."
+  ],
+  "capability_gaps": [
+   {
+    "gap": "Cloak/detection state of enemy units is not in the observation.",
+    "fallback": "Reactive Spores and an early Overseer supply detection; attack orders on undetected cloaked units may do nothing."
+   },
+   {
+    "gap": "Effects (Psionic Storm, Liberator zones, Disruptor impact areas) are not observable except the Purification Nova unit (733).",
+    "fallback": "Retained Nova dodge and formation spacing; Liberator AG units biled/prioritised."
+   },
+   {
+    "gap": "No engine confirmation of accepted commands; the scouting Drone's arrival is only known from its observed position.",
+    "fallback": "Route progress by observed distance (<= 5) and a 170 s release deadline; build tasks confirmed by observed structures/orders (retained)."
+   },
+   {
+    "gap": "No early sight of the first Terran/Protoss wave: replaying the recorded traces, an enemy army away from its own bases is first seen 0-7 s before it fights us.",
+    "fallback": "D4 time-based army floor (from 5:30) carries the defence; the wave warning only stops Drones once the army is in our half. A forward Overlord/Zergling watch post is deferred until a game confirms the floor is insufficient."
+   }
+  ]
+ },
+ "changes": [
+  {
+   "id": "D1",
+   "title": "Early Drone scout for race identification",
+   "requirements": "New drone_scout_actions in scout_actions (before overlords): at >= DRONE_SCOUT_AT 36 s with enemy_race None, >= 13 counted Drones and state.drone_scout_done False, take a free ready Drone with role None/miner that is not returning cargo (nearest the main mineral line), give it role 'drone_scout' and route [enemy start, enemy natural, own natural]; advance when within DRONE_SCOUT_REACH 5 of a waypoint; once the race is known jump to the enemy-natural leg; at the end of the route or after DRONE_SCOUT_UNTIL 170 s pop the role, set drone_scout None and drone_scout_done True (worker_actions resumes mining). prune_state drops the record when the tag is dead (done stays True). State: drone_scout (one record or None) and drone_scout_done (bool) only."
+  },
+  {
+   "id": "D2",
+   "title": "Terran/Protoss opening order and base timing",
+   "requirements": "tp_macro(state) = enemy race T/P and opening_branch != 'rush'. structure_plan: third base for tp_macro at TP_THIRD_DRONES 20 from TP_THIRD_AT 140 s with the Pool counted (parent: 24 Drones, 165 s, Pool ready); Roach Warren for tp_macro only when tp_warren_due (>= TP_WARREN_DRONES 34 and >= TP_WARREN_AT 210 s, or >= TP_WARREN_LATEST 240 s, or aggression flag/home threat/incoming/wave warning); lair_due for tp_macro needs only the Pool, >= TP_LAIR_DRONES 30 and >= TP_LAIR_AT 200 s; evo1 for tp_macro at TP_EVO_DRONES 36; fourth base for tp_macro when tp_fourth_base_due (>= TP_FOURTH_DRONES 46, >= TP_FOURTH_AT 270 s, 3 townhalls, < 4 resource towns, no threat point, not wave_spending_hold, not fourth_base_hold). manage_queens skips the parent's 'Warren first before 4:00' wait for tp_macro. The Infestation Pit keeps the parent hold window via tech_wave_hold."
+  },
+  {
+   "id": "D3",
+   "title": "Terran/Protoss Drone targets and pre-wave cap",
+   "requirements": "drone_target for tp_macro: early_game 50 with >= 3 townhalls (else 32), mid_game TP_MID_DRONES 72 with >= 4 resource bases else 66, late 75 (80 with >= 5 mining bases); slot cap retained; fourth_base_hold for tp_macro only inside the pre-wave window, cap TP_PRE_WAVE_DRONES 72 (Zerg/unknown: hold from 5:00, cap 58)."
+  },
+  {
+   "id": "D4",
+   "title": "Terran/Protoss larva split and army ramp",
+   "requirements": "army_floor uses TP_ARMY_FLOOR for tp_macro; compute_army_need for tp_macro before TP_THREAT_FROM 360 s counts only remembered enemies in our half of the map or within 35 of our townhalls (enemy_army_strength_near_us); pre_wave starts at TP_PRE_WAVE_FROM 400 s for tp_macro (pre_wave_from), PRE_WAVE_FROM 455 otherwise; all other share rules retained."
+  },
+  {
+   "id": "D5",
+   "title": "Wave warning from enemy armies entering our half",
+   "requirements": "tp_wave_warning in compute_army_need for tp_macro before TP_WAVE_WARN_UNTIL 720 s: remembered enemy units seen within TP_WAVE_WARN_SECONDS 10, non-worker, weight > 0, attacks ground, in our half of the map or within 35 of our townhalls, total weight >= max(TP_WAVE_WARN_WEIGHT 10, 0.4 x own strength) -> notes.wave_warning True; army_share returns 1.0, drone_target caps at max(22, current Drones), supply_margin 20, tp_warren_due true. Offline finding (calibration): on the 12 recorded Terran/Protoss losses the warning starts only 1-7 s before the first fight (same as the parent incoming flag), because the attacking army is not seen earlier; D5 is therefore a consistency rule (no Drones while an army is in our half), not an early-warning source. Earlier warning needs a watch post on the attack path (deferred, see capability_gaps)."
+  },
+  {
+   "id": "D6",
+   "title": "Terran/Protoss Queen count",
+   "requirements": "queen_target for tp_macro: towns (>= 60% built) + TP_QUEEN_SPARES 2 from TP_QUEEN_SPARE_AT 170 s, +1 with the air flag, +2 surplus in the pre-wave window with >= 350 minerals, capped at 8."
+  },
+  {
+   "id": "D7",
+   "title": "Reactive Spores, no pre-wave Spines against Terran/Protoss",
+   "requirements": "terran_protoss_spores: due on cloak signal, any recent ground-attacking air, or from TP_SPORE_TIMED_AT 390 s with >= TP_SPORE_DRONES 50 counted Drones (replaces the 4:00/5:00 timer); TP_SPINES = [] so terran_protoss_front_spines returns 0."
+  },
+  {
+   "id": "D8",
+   "title": "Early Overseer against Terran/Protoss",
+   "requirements": "manage_morphs: want >= 1 Overseer for tp_macro as soon as the Lair is ready (parent: from 16 army supply)."
+  },
+  {
+   "id": "D9",
+   "title": "Terran/Protoss supply margins",
+   "requirements": "supply_margin for tp_macro: cap <= 12 -> 4, used < 30 -> 4, < 60 -> 10, < 100 -> 16, else 20; 20 under a wave warning; pre-wave 20 at >= 60 used (retained)."
+  },
+  {
+   "id": "D10",
+   "title": "Terran/Protoss gas schedule",
+   "requirements": "greedy_gas_schedule for tp_macro: 1 with 2 towns or 17 Drones, 2 when the Lair is counted or >= TP_SECOND_GAS_DRONES 30 Drones, 4 at >= TP_FOUR_GAS_DRONES 38 with the Lair counted; shared rules (6 at 44 on 3 resource bases, 8 at 58, 10 at 64 on 5 mining bases, Lurker floor 5, extra gas, bank cap at 400) retained."
+  }
+ ],
+ "measurable_predictions": [
+  "state.enemy_race is set by 100 s in >= 18 of 20 games (parent: 143-302 s).",
+  "Terran/Protoss games: third Hatchery started by 2:50 and Roach Warren after 3:25 in >= 12 of 16 games; first Roach after 4:20.",
+  "Terran/Protoss games: >= 5 Queens alive at 5:00 in >= 12 of 16 games (parent ready_queens_at_300 2-3).",
+  "Terran/Protoss ready_drones_at_300 mean >= 36 (parent 28.1) and ready_drones_at_600 >= 58 where the game is still running (parent 44.3); fourth townhall started before 6:00 in >= 10 of 16 games.",
+  "Terran/Protoss supply at 8:30 >= 140 in >= 10 of 16 games (parent 93-122 at 8:00-9:00); no Spores before 6:30 unless a Banshee/Dark Templar/Dark Shrine/ground-attacking air unit was seen; no front Spines before the wave.",
+  "Terran/Protoss wins >= 5 of 16 (parent 3 + 3 time limits) with Zerg >= 3 of 4; losses should show the first home fight with >= 60 army supply instead of 21-45.",
+  "Zerg games: same branch decisions, Drone targets and army shares as the parent on the recorded observations (offline replay), apart from the Drone scout's move intents.",
+  "policy_tick_ms_p95 stays within the parent's range (<= 12 ms offline) and the final state below 60 KB; 0 rejected intents."
+ ],
+ "regression_risks": [
+  "A Terran/Protoss timing at 4:30-6:30 meets 4-6 Queens, Zerglings and few Roaches: watch losses before 7:00, Drones lost to Adepts/Hellions/Banshees, third/fourth Hatchery cancelled.",
+  "The Drone scout costs ~70 minerals of mining and could die; watch ready_drones_at_300 in Zerg games (expected within 1 of the parent).",
+  "Earlier race identification in Zerg games applies the Zerg inferences earlier; branch decisions are expected unchanged (stage3 already treated the unknown race as Zerg) but watch opening_branch differences in Zerg traces.",
+  "A wave warning from a passing harassment group stops Drones until it leaves; watch long wave_warning spells with few enemy units.",
+  "Higher Drone counts mean more supply needed: watch supply_blocked_seconds_at_300/600.",
+  "Removing timed Spores may expose mineral lines to Oracles/Liberators before 6:30; reactive Spores need ~20 s to finish.",
+  "Later Roach Warren: Glial and early Ravager Bile come later; a 7:05 Protoss wave meets fewer Roaches if the wave warning comes late.",
+  "D5 gives no extra lead time on recorded vision; if the D4 floor is too low the first wave still meets a drone-heavy army. Check army supply at the first home fight."
+ ],
+ "boundaries": [
+  "Only policy.py and root.json change; candidate name crossrace-run1-gen2 from request.json.",
+  "Parent UNIT_TYPES metadata retained unchanged.",
+  "No game launches; checks are loader validation, offline open-loop replays of recorded traces, synthetic fixtures built from recorded observations, and state_growth.py.",
+  "No artificial code/state/intent caps; new state is one Drone-scout record, one boolean, and nothing tag-keyed beyond the existing pruned maps.",
+  "Historical games describe the AI's tendencies, not the next opponent's build."
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Against Terran/Protoss the economy at the first big wave is about half the AI's (44-48 Drones and 93-98 supply at 8:00), so the army that meets the wave is 21-45 supply and loses 2-4x in value.",
+   "evidence": [
+    "replay stats: our workers 32-40 at 6:00 and 44-48 at 8:00 vs AI 46-70 at 8:00",
+    "fights: 00, 01, 02, 07, 17 lose the first home fight 2-4x",
+    "parent replay notes: 6-14 idle larvae with < 110 minerals from 5:20 to 9:00 (game 07)"
+   ],
+   "expected_win_impact": "high: decides 10 of 16 T/P games",
+   "confidence": "medium: the economic gap is measured; the resulting hold rate is untested",
+   "reason": "A larger economy feeds every retained defence and attack rule; the games that held the wave were mostly won."
+  },
+  {
+   "id": "P2",
+   "problem": "The race is unknown until 2:23-5:02, so T/P games play the Zerg-mirror opening (Warren 2:25, Roach floor from 3:50, third ~3:45).",
+   "evidence": [
+    "policy_state enemy_race_at 143-302 s in all 20 parent traces",
+    "digest: third Hatchery 3:42-4:18 in T/P games"
+   ],
+   "expected_win_impact": "medium: enables the T/P opening",
+   "confidence": "high: a Drone reaches the enemy start in ~45 s",
+   "reason": "Without early race knowledge the drone-first opening cannot start before its window."
+  },
+  {
+   "id": "P3",
+   "problem": "Timed Spores/front Spines and the 58-Drone pre-wave cap cost Drones without changing outcomes.",
+   "evidence": [
+    "ready_drones_at_600 paired mean -5.6 vs grandparent",
+    "Spines/Spores destroyed in losses 00, 07, 17",
+    "Banshee/DT only in 2 of 16 T/P games"
+   ],
+   "expected_win_impact": "medium: several Drones and ~500 minerals before the wave",
+   "confidence": "medium: reactive Spores keep the detection answer",
+   "reason": "Static defence that dies with the army does not decide fights; Drones compound into army."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "P1 is the measured cause behind most Terran/Protoss losses (16 of 20 games are T/P). P2 and P3 are parts of the same economic fix: early race knowledge lets the drone-first build start in time, and removing timed static defence returns Drones. They are implemented together as one plan.",
+ "success_criteria": [
+  {
+   "metric": "ready_drones_at_300",
+   "direction": "increase",
+   "min_delta": 3
+  },
+  {
+   "metric": "ready_drones_at_600",
+   "direction": "increase",
+   "min_delta": 6
+  },
+  {
+   "metric": "ready_townhalls_at_600",
+   "direction": "increase",
+   "min_delta": 0.5
+  }
+ ]
+}

@@ -1,0 +1,118 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "crossrace-run2-gen5",
+ "editing_parent_id": "crossrace-run2-gen4",
+ "evidence": [
+  "Parent round-4 results: 14W/4L/2TL; Terran 3W/2TL/3L carries 5 of 6 non-wins (DIGEST.md, result.json).",
+  "Versus Terran army-only value killed/lost after 12:00 is 0.57-0.91 at every fight location (replay.jsonl fights, 40 games); Roaches are the largest loss.",
+  "Parent Hive completes 11:16-12:25 in Terran games because the Pit waits for the pre-wave window (replay builds, trace 00-4).",
+  "Adaptive Talons (293) re-requested every ~3 s from the Lair (trace 00-4) but completed only after the Hive in 32/32 games."
+ ],
+ "primary_hypothesis": "A Terran-only earlier Hive plus Ultralisk Cavern, Ultralisk frontline (35% of army supply), Chitinous Plating/Anabolic Synthesis and melee upgrades raises the late-game Terran trade ratio and converts some Terran defeats/time limits, while Protoss/Zerg behaviour stays the parent's.",
+ "predicted_observable_change": "Terran games: Infestation Pit build ~7:36-8:23 (shadow intents 456-503 s; parent actual 10:20+), Hive ~10:00, Ultralisk Cavern right after, Ultralisks and research 265/263 and melee 1186-1188 orders in traces, fewer Roaches made after 12:00. Protoss/Zerg games: same decisions except no research 293 before the Hive and Lurker range (127) ordered first.",
+ "possible_regressions": [
+  "Smaller army at the Terran first wave (Pit/Hive 300/250 in the pre-wave window).",
+  "AI may counter Ultralisks with Marauders/Ghosts/Thors/Tanks; Ultralisk attack-move may run into sieged Tanks.",
+  "Gas-short larvae wait for Ultralisk gas when the army is >= 60 supply (slower replenishment; Zergling dump covers minerals).",
+  "Heavy Terran air keeps the 'air' composition, so Ultralisks stop being made while >= 6 air-to-ground units are remembered."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output): loads, name crossrace-run2-gen5, 43 UNIT_TYPES (93 added).",
+  "ids.json: 265 RESEARCH_CHITINOUSPLATING->4, 263 RESEARCH_ANABOLICSYNTHESIS->88, 1186-1188 melee->53-55, 3709/3710->293/127, 1348 LARVATRAIN_ULTRALISK, 1159 ZERGBUILD_ULTRALISKCAVERN, units 93/109.",
+  "Shadow replay of all 40 recorded traces (candidate vs parent on the same observations, 153,275 ticks): 0 exceptions; candidate tick mean 1.05-7.07 ms, max 39.8 ms; Protoss/Zerg differences are only research 293 removal, 127/293 order and resulting larva spends; Terran Pit build intents at 456-503 s and Cavern intents at 720-811 s (when the recorded Hive completed); 02 (Terran early collapse) unchanged (Pit conditions not met).",
+  "output/tmp/fixtures.py (00-4 observation at 745 s with injected Cavern/Ultralisks/chambers): 29/29 passed: Cavern planned/emitted once and not duplicated versus Terran with Hive; none versus Protoss; none during an unfavourable home fight; composition 'terran_ultra' only versus Terran with the Cavern; Chitinous before Anabolic, Anabolic after 4; Ultralisk trains with gas and supply; gas-short with large army -> no Ultralisk and no substitute; with army < 60 -> Hydralisk/Roach substitute; banked minerals -> Zergling dump; third chamber planned with Cavern and >= 60 Drones; melee 53 on an idle third chamber; no 293 with Lair, 293 with Hive; Ultralisk attack-moves to the nearest ground enemy (not a Medivac) and keeps an order near the same goal; Pit not before 450 s, Pit build intent at 455-520 s versus Terran, no Pit in the window versus Protoss.",
+  "Multi-tick injection (trace 00-4 745-1150 s with an injected Cavern and 3 Ultralisks removed at 950 s): no exceptions, worst tick 7.9 ms, Ultralisk commands issued and held (188 hold ticks), no Ultralisk tags left in any state dict after their removal, state 19 KB.",
+  "state_growth.py --match 00-crossrace-run2-gen2 (40-minute Terran game) --policy output: 6721 ticks, mean 3.3 ms, worst 16.1 ms, total state 25-42 KB with no rising key while own units level off.",
+  "Not run: live SC2 games (no game launches permitted); Ultralisk production volume, gas balance and fight outcomes are open-loop untested."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "Z5-C1",
+   "functions": [
+    "terran_opponent",
+    "defence_spending_hold",
+    "pit_due",
+    "structure_plan"
+   ],
+   "checks": [
+    "fixture T9 (no Pit before 450 s, Pit build intent 455-520 s vs Terran)",
+    "fixture T9b (no Pit in window vs Protoss)",
+    "shadow Terran Pit intents 456-503 s"
+   ]
+  },
+  {
+   "change_id": "Z5-C2",
+   "functions": [
+    "ultra_cavern_due",
+    "structure_plan",
+    "request_tech_building",
+    "research_ready (UPGRADES rows 4, 88)"
+   ],
+   "checks": [
+    "fixtures T2, T2b, T2c, T3, T3b",
+    "shadow Cavern intents at recorded Hive completion"
+   ]
+  },
+  {
+   "change_id": "Z5-C3",
+   "functions": [
+    "composition_key",
+    "choose_army_unit",
+    "compute_army_need",
+    "ultra_substitute",
+    "manage_larva",
+    "ultralisk_fight",
+    "fight_unit"
+   ],
+   "checks": [
+    "fixtures T1, T6, T6b, T6c, T6d, T6e, T7, T7b, T7c",
+    "multi-tick Ultralisk injection with deaths"
+   ]
+  },
+  {
+   "change_id": "Z5-C4",
+   "functions": [
+    "third_evo_due",
+    "structure_plan",
+    "research_ready (UPGRADES rows 53-55)"
+   ],
+   "checks": [
+    "fixtures T4, T5"
+   ]
+  },
+  {
+   "change_id": "Z5-C5",
+   "functions": [
+    "research_ready (UPGRADES rows 127, 293)",
+    "manage_research"
+   ],
+   "checks": [
+    "fixtures T8, T8b",
+    "shadow Protoss/Zerg diffs limited to 293/127"
+   ]
+  },
+  {
+   "change_id": "Z5-C6",
+   "functions": [
+    "initial_state (unchanged)",
+    "root.json name",
+    "module docstring"
+   ],
+   "checks": [
+    "loader",
+    "40-trace shadow replay",
+    "state_growth.py 40-minute game",
+    "ids.json verification"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "Ultralisk effectiveness against the CheatInsane Terran and the gas balance of the Ultralisk army are untested without games.",
+  "Early-collapse seeds (01 Protoss, 02 Terran) are not addressed (plan P2 deferred)."
+ ]
+}

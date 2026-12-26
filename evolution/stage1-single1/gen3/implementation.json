@@ -1,0 +1,75 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "evidence": [
+    "Parent gen2 won 8/8 vs builtin Zerg Harder on AcropolisLE (evidence/DIGEST.md). Its closest games were seeds 6/7 (05-opus, 06-opus), 1-base Roach openings won at 18:05/18:55, with ready_drones_at_600 = 40/42 vs 71-77 in the other six (feedback.json).",
+    "06-opus policy_state: the rush flag cleared at about 340 s, then army_floor 30/38/48 at 480/540/600 s, capped at 1.0 x workers. There was no threat and the enemy army estimate was 175-750, yet drones went only 40 -> 46 from 8:00 to 10:00 while the enemy rebuilt to 51.",
+    "06-opus/05-opus traces: maxed relaunch 30 s after the retreat (828 s / 865 s). The parent gate compared supply with 1.15 x retreat_supply, which was the remnant (23 in seed 6). In seed 7 the relaunched army was lost (L85, 4650), then the enemy's attack into our base lost 2925 vs 200 (L86)."
+  ],
+  "primary_hypothesis": "Keeping gen2 intact and changing only (C1) the time-table army floor cap to 0.75 x workers from 5:30 to 11:00 while safe, and (C2) a relaunch gate judged against the failed attack with a 90 s maximum wait, closes the post-rush drone gap and avoids re-attacking a known stronger defended army, without changing macro-read games.",
+  "predicted_observable_change": "Rush-recovery games: state.floor_cap_ratio = 0.75 between 330 and 660 s, diag.recovery_cap_first_at set, about 6-12 more drones by 10:00 (ready_drones_at_600 >= 48), and a lower army floor (seed 7 replay at 642 s: 41.9 vs 48; seed 6: 34.5 vs 46). After a retreat: no launch for 30 s, then only on remax (0.9 x failed launch supply) plus a value edge (1.1 x the enemy value met), or after 90 s. diag.relaunch_holds counts these holds; the seed 7 replay suppressed the 828 s relaunch, and the next transition was defend at 899 s, then counter_after_defense at 913 s. Macro/Baneling seeds: identical floors and attack transitions in offline replay (0 differing ticks in 6 seeds).",
+  "possible_regressions": [
+    "A thinner army from 8:00 to 11:00 in rush-recovery games if the enemy attacks before it is seen. The threat, urgent and enemy-estimate floors, Spines and Queens are unchanged buffers.",
+    "Relaunch holds of up to about 60 s after a failed attack give the enemy time to rebuild or expand.",
+    "Open-loop replay cannot show how the opponent reacts to a different army or drone count; live outcome is unverified."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads; name stage1-single1-gen3; UNIT_TYPES identical to the parent (41 IDs); root tree identical to the parent apart from the name.",
+    "Per-function sha256 vs the parent (loader function_sha256): changed army_strategy, attack_ready, attack_units, begin_retreat, initial_state, set_army_targets; added launch_reason, recovery_floor_ratio, relaunch_allowed; none removed.",
+    "Unit checks on recorded observations (06-opus at 540 s and 800 s), all passing. recovery_floor_ratio returns 0.75 when safe and 1.0 under each of: rush, threat, threat seen < 20 s ago, workers >= 56, own value below the enemy estimate, before 330 s, from 660 s. set_army_targets floor is 34.5 vs parent 38 at 43-46 workers; the threat floor still applies and resets the ratio to 1.0.",
+    "Relaunch gate checks, all passing: begin_retreat stores ref 70 (the launch supply), enemy value 6000 and remnant 30. relaunch_allowed is False at 15 s, False remaxed-but-weaker, False stronger-but-not-remaxed, True remaxed-and-stronger, False at 89 s and True at 90 s. attack_ready is blocked at 35 s and 60 s with diag.relaunch_holds counted once, then returns maxed_supply at 91 s. The gate is open with no retreat. army_depleted records the launch reference. counter_after_defense bypasses the gate.",
+    "Open-loop full-tree replays of all 8 gen2 traces (parent and candidate on the same observations): 0 invalid or stale-actor intents. Mean tick 0.95-1.09 ms, worst 3.3-5.6 ms; final state 11-12.5 KB. Floors differ only in 05-opus (724 ticks) and 06-opus (522 ticks); attack/defend transitions are identical in the other 6 games.",
+    "Open-loop replays of initial base-loss games (05-adaptive defeat at 8:04, 01-adaptive defeat at 18:12): no exceptions, 0 invalid intents, state at most 10.7 KB.",
+    "state_growth.py --policy output on the 40-minute 00-initial (6721 ticks, mean 2.1 ms, worst 6.8 ms) and 03-initial (6453 ticks): total state at most 26 KB. Every key tracks live units/enemies and none grows with elapsed time.",
+    "Not run: live SC2 games (not allowed in this call). Drone gains are open-loop estimates."
+  ],
+  "changed_files": [
+    "policy.py",
+    "root.json"
+  ],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": [
+        "recovery_floor_ratio",
+        "set_army_targets",
+        "initial_state"
+      ],
+      "checks": [
+        "unit: ratio_safe_low_economy, ratio_rush_is_1, ratio_threat_is_1, ratio_recent_threat_is_1, ratio_many_workers_is_1, ratio_behind_enemy_is_1, ratio_after_11min_is_1, ratio_before_5m30_is_1",
+        "unit: floor_capped_in_recovery (34.5 vs parent 38), threat_floor_unchanged, diag_recovery_cap_recorded",
+        "replay: 05-opus/06-opus floors lowered from 349-360 s to 660 s; 0 differing ticks in 00/01/02/03/04/07-opus"
+      ]
+    },
+    {
+      "change_id": "C2",
+      "functions": [
+        "relaunch_allowed",
+        "attack_ready",
+        "launch_reason",
+        "begin_retreat",
+        "army_strategy",
+        "attack_units",
+        "initial_state"
+      ],
+      "checks": [
+        "unit: retreat_ref_is_launch, retreat_enemy_value_kept, gate_min_wait, gate_remaxed_but_weaker, gate_stronger_not_remaxed, gate_remaxed_and_stronger, gate_before_max_wait_holds, gate_max_wait_releases",
+        "unit: attack_ready_blocked_after_retreat, diag_hold_counted_once, attack_ready_released_at_90s, no_retreat_maxed_launch, depleted_retreat_records_gate, counter_bypasses_gate",
+        "replay 06-opus: relaunch at 828 s suppressed, defend at 899 s, counter at 913 s; 05-opus: relaunch at 863 s (parent 860 s) after remax plus value edge"
+      ]
+    },
+    {
+      "change_id": "C3",
+      "functions": [
+        "initial_state",
+        "observe",
+        "prune_state"
+      ],
+      "checks": [
+        "function-hash diff vs parent: only C1/C2 functions changed; UNIT_TYPES and tree identical; root name gen3",
+        "state_growth.py on 00-initial and 03-initial: state at most 26 KB, no key grows with time",
+        "8 gen2 replays plus 2 base-loss replays: 0 invalid intents, worst tick at most 6.8 ms"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,46 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch1-run1-gen4",
+ "evidence": [
+  "Parent scratch1-run1-gen1 wins all 18 Medium..CheatVision games and loses all 6 CheatMoney/CheatInsane games (evidence/index.json); gen2 and gen3 gave 1 and 0 net improved pairs (previous_attempts.json, feedback.json).",
+  "Cheat-game digests/traces 06, 14, 22: the first AI wave meets defenders arriving strung out, and the army flees mid-fight to the main (trace 06 505-560 s, 14 557-580 s); value lost 2-4x and 18-40 drones killed.",
+  "Late cheat games bank 4.6-8k minerals because a negative gas budget blocked gas-free items in can_spend and depleted extractors still counted toward the gas goal.",
+  "Calibration on all 48 recorded games: visible enemy power >= 30 and >= 1.2x own field power (after 4:30) flags all 12 cheat losses; it also flags Harder 03/19 and CheatVision 13/21, where shadow replays show the candidate's attack starts within a few seconds of the parent's."
+ ],
+ "primary_hypothesis": "Keep the parent unchanged whenever the opponent is not clearly stronger (normal posture stays parent-equivalent in shadow replays). When it is (strong_enemy), fight at home: staged, committed defense beside bastion Spines and extra Queens, drone evacuation, and Lurkers. Gate attacks by a 120 s enemy estimate and counterattack after a won defense. Fix the gas-budget production stall for all postures.",
+ "predicted_observable_change": "Non-cheat games: same opening, attack timing and defense as the parent (shadow replays of 14 non-flagged parent games: 0-63 differing ticks, mostly larva_production from the can_spend fix). Cheat games: strong_enemy set around 5:50-7:30; >= 3 front Spines by 8:00 and 2 Queens per hall; defense decisions stage/engage/abandon instead of streaming in; drones leave a base that cannot be held; Lurker Den and burrowing Lurkers after ~8:30; no long late-game bank with idle larvae. implementation_map maps plan changes C1-C9.",
+ "possible_regressions": [
+  "Harder/CheatVision games that set strong_enemy (as recorded 03, 19, 13, 21 would) switch to the strong posture; their live outcomes are untested.",
+  "Staging 3 behind the hall can concede the hall's outer mineral line to the AI before the engage rule fires.",
+  "Extra Spines/Queens and the Lurker Den spend about 1,500 minerals/400 gas that the parent spent on army; if the defense still fails, the army is smaller.",
+  "Unburrow rules could leave Lurkers burrowed behind a moving army; the timer and goal-distance rule bound this, but it is untested live.",
+  "The can_spend fix changes larva allocation in every game (more Drones/Overlords while gas is reserved)."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory('output') loads: name scratch1-run1-gen4, 23 UNIT_TYPES; AST: no undefined called functions; all 25 root.json functions defined.",
+  "Full-tree replay of recorded observations: 00, 06, 07, 13, 14, 15, 22, 23 (gen1) and 22 (gen3). No exceptions. 0 intents with a non-own actor, invisible unit target or off-map point. p95 0.66-2.12 ms, max 4.7 ms. State 4-10 KB.",
+  "Shadow parent-vs-candidate intents on the same observations for all 18 non-cheat parent games. Without strong_enemy: 00/02/08/12/16/18: 0 differing ticks; 10: 1; 09: 6; 01: 2 (defend_orders); 17: 32 (defend_orders 11, larva 21); 04: 55, 11: 63, 05: 115 and 20: 67 (larva_production/construction from the can_spend fix). Strong flag set in 03/13/19/21; their army-mode timelines show attack starts within a few seconds of the parent's.",
+  "Fixed after the shadow comparison: the counter window and sight-clearing of enemy memory had moved normal-game attacks 50-80 s earlier (09, 08, 17); both now apply only under strong_enemy.",
+  "state_growth.py on 22-scratch1-run1-gen1 (5182 ticks, mean 0.9 ms, worst 4.7 ms) and 15-scratch1-run1-gen1: total state <= 9 KB; enemy_units follows live sightings.",
+  "Synthetic fixtures (63/63 passed), covering: can_spend with negative gas or supply budget; live_extractors and extractor_goal; gas_blocked_fallback; strong flag set or not by time, power and ratio; 120 s memory and strong-only sight clearing; won and lost defense episodes; attack_ready gating and counter window per posture; defense decisions (abandon/fallback, stage 3 behind the hall, stage orders, gathered engage, latch, direct, normal-posture parent rule); hall danger and drone evacuation to far-base minerals; bastion Spine rows, sites, the enemy-present skip and the retained pressure Spine; strong Queen target; Lurker Den wishlist; Lurker morph 2332 and its spend; burrow 2108 and claim; no re-issue inside 1.5 s; burrowed hold; unburrow 2110; lurk pruning; composition shares; 240-tick strong-posture tree run (no exceptions, no duplicate actor, defend entered, state bounded).",
+  "Bug found and fixed by fixtures review: a Lurker that had just been told to burrow was not claimed, so later army leaves could cancel the burrow; it is now claimed for 1.5 s."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "C1", "functions": ["can_spend", "live_extractors", "extractor_goal", "drone_target", "gas_blocked_fallback", "choose_army_unit", "queen_target", "structure_wishlist"], "checks": ["fixtures C1 can_spend x4, live_extractors, extractor_goal, gas_blocked_fallback", "shadow larva_production divergence limited to gas-reserved ticks"]},
+  {"change_id": "C2", "functions": ["remember_enemies", "forget_unseen_enemies", "enemy_estimate", "update_flags", "strong_enemy", "observe"], "checks": ["fixtures C2 strong flag x4, memory 120 s, strong-only sight clearing, expiry, estimate window", "replay strong flag times 06 449 s, 07 441 s, 14 435 s, 15 352 s, 22 593 s"]},
+  {"change_id": "C3", "functions": ["compute_defense_plan", "update_defense_episode", "close_defense_episode", "defend_orders", "parent_hold_point", "queen_defend", "engagement_micro", "army_strategy"], "checks": ["fixtures C3 abandon/fallback, stage, stage orders, gathered engage, latch, no-latch, direct, normal parent rule x2, episode close", "shadow: normal games defend_orders differ on <= 11 ticks"]},
+  {"change_id": "C4", "functions": ["record_hall_danger", "compute_threat", "threatened_halls", "safe_base_rows", "evacuate_threatened_bases", "worker_management", "assign_gas_workers"], "checks": ["fixtures C4 hall danger, threatened hall, drones re-gathered, far-base mineral targets"]},
+  {"change_id": "C5", "functions": ["attack_ready", "army_strategy", "close_defense_episode"], "checks": ["fixtures C5 strong fallback blocked/allowed, normal ignores estimate, strong counter window, normal counter no effect", "mode timelines 03/13/19/21 vs parent"]},
+  {"change_id": "C6", "functions": ["spine_anchors", "spine_site", "spine_point", "forward_halls", "bastion_hall", "structure_point", "execute_structure_item", "queen_target", "forward_rally"], "checks": ["fixtures C6 bastion row 5, spine site, enemy-present skip, queen target, retained pressure Spine"]},
+  {"change_id": "C7", "functions": ["lurker_target", "morph_lurker", "unit_morphs", "lurker_control", "lurker_goal", "lurker_ground_targets", "composition_shares", "structure_wishlist", "research_wishlist", "current_army_by_type", "army_supply_with_pending"], "checks": ["fixtures C7 den wishlist x2, morph 2332 + spend, burrow 2108 + claim, animation claim, burrowed hold, unburrow 2110, no repeat, pruning, composition"]},
+  {"change_id": "C8", "functions": ["economy_behind", "army_floor", "composition_shares", "close_defense_episode"], "checks": ["fixture C2 lost defense marks strong_enemy", "full-tree replays 06/14/22 without exceptions"]},
+  {"change_id": "C9", "functions": ["prune_state", "remember_enemies", "close_defense_episode", "lurker_control"], "checks": ["state_growth.py on matches 22 and 15", "fixture lurk pruned after death", "240-tick tree run with deaths: state bounded"]}
+ ],
+ "unresolved_limitations": [
+  "No live SC2 games were run; all checks are offline (recorded observations and synthetic fixtures).",
+  "Shadow replays use the parent's recorded observations, so strong-posture outcomes (Spines, Lurkers, staged fights) are untested counterfactuals.",
+  "The strong flag cannot separate CheatVision/Harder from CheatMoney/CheatInsane before the first fight (visible power at ~7:25 overlaps)."
+ ]
+}

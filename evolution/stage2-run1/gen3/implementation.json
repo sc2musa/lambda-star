@@ -1,0 +1,42 @@
+{
+  "agent_name": "solo_agent",
+  "candidate_id": "stage2-run1-gen3",
+  "decision": "candidate",
+  "evidence": [
+    "Parent stage1-league1-gen5 vs CheatInsane Zerg on AcropolisLE: its only win is seed 8 (safe branch); the greedy branch (seeds 1,2,3,6,7) lost every game. gen1 and gen2 regressed seed 8 by changing the shared code paths.",
+    "Seed 1 stage1 trace 482-506 s: 3 enemy Lurkers present, 0 attack intents targeting them; gen2 had 6 detected Lurkers with 0 attacks. The parent Overseer fled from every anti-air unit within 8.",
+    "Seeds 3/6/7: the army defended piecemeal at the outer base or launched just before the AI's first push and lost the army within 10-18 s.",
+    "Seed 2: 69 Corruptors built from 15-30 min against 1-3 Brood Lords.",
+    "Parent runtime p95 1.7-5.6 ms per tick, state 9-25 KB."
+  ],
+  "primary_hypothesis": "Keeping the safe branch byte-for-byte identical to the parent (parity verified) while hardening only greedy/mirror-origin games (fortify mode: Lurker/caster targeting and memory, escort Overseers, brace/fallback/hold-for-first-push defence, front spines/spores, army floor and extra Queen, Corruptor cap, refuge Hatchery) turns lost greedy seeds into survivals or wins without regressing seed 8.",
+  "predicted_observable_change": "Safe-branch games: identical intents to the parent. Greedy/mirror games: from 330 s front spines appear (1-4 by 510 s) plus a spore at 390 s; attack intents target Lurkers (502/503) and Infestors when they are present; Overseers stay with the army; no threshold launch before the first enemy push is resolved or 660 s; notes show brace/fallback episodes instead of whole-army losses at the outer base; Corruptors stay at most 12 and drop to 0 when no Brood Lord has been seen for 90 s; ready_queens_at_600 rises by about 1 in fortify games. All of this is predicted from offline replays, not from live games.",
+  "possible_regressions": [
+    "A delayed first attack in greedy games may give the CheatInsane AI more economy (the 660 s deadline bounds the delay).",
+    "Spine/spore/Queen spending lowers the drone count by roughly 6-10 at 8:00 in fortify games.",
+    "Fallback to the natural anchor may concede the third base if the anchor fight is also lost.",
+    "Lurker avoidance can pull units out of a fight when the memory is stale (40 s window; it is cleared when a detector sees the spot empty).",
+    "The refuge Hatchery costs 300 minerals while the army is collapsing."
+  ],
+  "offline_checks": [
+    "load: code_policy loader loads policy.py + root.json as stage2-run1-gen3 (202 functions, UNIT_TYPES 41 retained).",
+    "parity: safe-seed stage1 traces 03, 04, 07 replayed through parent and candidate on recorded observations: 0 intent mismatches on every tick; parent vs recorded 0 mismatches.",
+    "greedy replays: stage1 traces 00, 01, 02, 05, 06: no exceptions; candidate first diverges only after origin=greedy is recorded (330.7-388.9 s); mean 2.28-5.26 ms per tick (parent 2.08-4.56), worst 19.6 ms; state 13-28 KB.",
+    "open-loop behaviour replay 00-stage1 300-700 s: 172 Lurker-target attacks, 2 biles, 4 avoid moves, brace 35 ticks, fallback 107 ticks, launch hold 518 ticks, spines from 446 s, spores from 404 s, refuge requested; 00-stage2: 249 Lurker attacks, 4 biles on specials, first_push_done at 699 s; 02-stage1: 103 caster attacks, first_push_done at 614 s.",
+    "synthetic multi-tick fixtures from the 469.6 s states of 00, 02, 06: 25/25 pass on each base. They cover Lurker memory, out-of-range dives, safe-origin parity, hidden-Lurker avoidance, Overseer dispatch, detector clearing, 40 s expiry, bile on 503 before a spine, launch hold before the first push, release after it, hold at 10:20, release at the 11:00 deadline, fallback after 4 s + 1.5 s with an anchor move, extension while still bad and reset with first_push_done, the Corruptor goal 8 going to 0 after 90 s with the composition leaving air, collapse putting the refuge first at a site more than 60 from the enemy, a static schedule of 4 front spines + spore at 8:40 and none at 5:00, a brace on an approaching army, and Lurker memory bounded (0 entries after expiry).",
+    "state_growth.py --every 400 on 01-stage1 (5560 ticks, mean 2.6 ms, worst 13.8 ms, state <=38 KB) and 01-stage2-zerg-2 (5275 ticks, mean 3.0 ms, worst 16 ms, <=40 KB): no key keeps growing; new keys are negligible.",
+    "fixture debugging found only fixture errors (duplicate-suppressed Overseer order, army too small for the threshold, roles assigned one tick later); no policy code changed after the fixtures."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "Z3-1", "functions": ["record_origin", "fortify_active", "update_opening_branch", "fight_unit", "army_actions", "overseer_actions"], "checks": ["parity replay of safe seeds 03/04/07: 0 mismatches", "greedy replays diverge only after origin=greedy", "fixture S1c safe origin keeps parent targeting"]},
+    {"change_id": "Z3-2", "functions": ["update_lurker_memory", "own_detectors", "fortify_dive_enemies", "focus_target_fortify", "ravager_bile_fortify", "avoid_hidden_lurker", "fight_unit_fortify"], "checks": ["fixtures S1a,S1b,S1d,S1e,S1g,S1h,S2", "behaviour replays 00-stage1/00-stage2/02-stage1 Lurker and caster attack counts"]},
+    {"change_id": "Z3-3", "functions": ["overseer_actions_fortify", "overseer_goal_fortify", "fortify_overseer_want", "manage_morphs"], "checks": ["fixture S1f Overseer sent onto the hidden Lurker", "fixture S1g detector clears the memory"]},
+    {"change_id": "Z3-4", "functions": ["update_brace", "update_fallback", "fortify_hold_launch", "control_army_fortify", "update_army_mode", "defense_anchor", "defense_allies"], "checks": ["fixtures S3a-S3d, S4a-S4e, S8", "behaviour replay brace/fallback/hold tick counts and first_push_done times"]},
+    {"change_id": "Z3-5", "functions": ["fortify_static_wanted", "fortify_static_context", "schedule_count", "static_wanted"], "checks": ["fixture S7 schedule values", "behaviour replay spines from 446 s and spores from 404 s"]},
+    {"change_id": "Z3-6", "functions": ["fortify_corruptor_goal", "composition_key", "corruptor_follow", "choose_army_unit", "manage_morphs", "update_fortify_flags"], "checks": ["fixture S5 Corruptor goal and air composition window"]},
+    {"change_id": "Z3-7", "functions": ["army_floor", "fortify_army_first", "manage_larva", "queen_target"], "checks": ["greedy replays run without exceptions with the fortify floor active", "parity replays unchanged for safe seeds"]},
+    {"change_id": "Z3-8", "functions": ["collapse_due", "refuge_site", "request_refuge", "refuge_in_flight", "structure_plan", "execute_structures"], "checks": ["fixtures S6a-S6c", "behaviour replay 00-stage1/00-stage2 refuge requested"]},
+    {"change_id": "Z3-9", "functions": ["update_lurker_memory", "update_fallback", "observe_world"], "checks": ["fixture S9 Lurker memory bounded", "state_growth.py on 01-stage1 and 01-stage2: no growing key", "per-tick timing in replays"]}
+  ]
+}

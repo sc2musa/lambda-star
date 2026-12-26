@@ -1,0 +1,14 @@
+{
+  "version_id": "zergling-rush",
+  "controller": "policy",
+  "path": "policies/zergling-rush",
+  "identity": {
+    "code_sha256": "04b412373b81eeb4ea9bf1397b81fdba6ecb7f564fc2b6925d053e49f2109df5",
+    "root_sha256": "180dbfe55b77b8a5caf5e0e5a7a77822c6fe57b5ac06849aec4a94aafb6990bf",
+    "bundle_sha256": "97e248233669ef57fb6498fa3770e5af0b10150b7393895c468e1b1092fbf4b7",
+    "files": {
+      "policy.py": "04b412373b81eeb4ea9bf1397b81fdba6ecb7f564fc2b6925d053e49f2109df5",
+      "root.json": "180dbfe55b77b8a5caf5e0e5a7a77822c6fe57b5ac06849aec4a94aafb6990bf"
+    }
+  }
+}

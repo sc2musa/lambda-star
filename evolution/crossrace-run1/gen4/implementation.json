@@ -1,0 +1,42 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "crossrace-run1-gen4",
+ "editing_parent_id": "crossrace-run1-gen3",
+ "evidence": [
+  "Parent gen3 on CheatInsane/AcropolisLE: Zerg 4/4 wins, Protoss 6/8 (lost 01, 06), Terran 2/8 (lost 02, 05, 10, 12; time limit 07, 17) - evidence/DIGEST.md and per-game digests.",
+  "Terran losses: maxed/threshold launches against larger remembered bio-Tank armies and relaunch 15 s after each retreat (10: 11 launches by 23:20 open-loop); game 02 lost ~4000 value in 9 s (689-698 s) against 6 sieged Tanks while the 10 s commitment window held the attack.",
+  "Protoss losses 01/06: an early raid (230-235 s, weight >= 6) and High Templar seen at 314-322 s preceded a Templar timing that hit a 25-supply army at 7:40.",
+  "Late Terran/Protoss games sat gas-starved (vespene < 100, minerals >= 300) with all geysers taken until the 'depleting' fifth-base trigger at 12:35-12:37 (05, 12)."
+ ],
+ "primary_hypothesis": "Against Terran, attacking only with a clear weight advantage (1.3x memory/estimate), leaving sieged-Tank contact as soon as the local ratio is bad, and waiting 60 s after a retreat converts the parent's repeated losing trades into preserved armies, while the bounded 150 s waits and the retained stale-gather force keep the army attacking. Against Protoss, preparing 75 s earlier when early-timing signals appear saves seeds 01/06 without touching the other Protoss seeds.",
+ "predicted_observable_change": "Terran: fewer launches between 10:00 and 20:00 (open-loop: 10 6 vs 11, 05 2 vs 3, 12 1 vs 2, 07 5 vs 6, 00 5-7 vs 8, 15 6 vs 7); retreats with mode_reason 'siege_contact' come earlier than the parent's 'unfavorable_local_force' (02 687 s vs 693 s; 12 662 s vs 698 s; 10 655 s vs 663 s); counters siege_aborts, terran_gate_blocks and terran_force_launches appear in state.counts. Protoss 01/06: flags.p_timing_at is set at 234.6/231.1 s, drone target 50, queen target +1, Spines from 5:30/6:00, a 60/40 Roach/Hydra mid composition and army need from ~5:40. All other Protoss and Zerg seeds produce intents identical to the parent on the recorded observations. E4: the gas-starved fifth-base trigger is due 10-20 s before the parent's 'depleting' reason (small effect).",
+ "possible_regressions": [
+  "The Terran gate can keep a good army home: game 07's 11:24 attack aborts at ratio 0.97 against 4 Tanks, and open-loop launches drop; if the AI out-scales during the waits, Terran time-limit games could become losses.",
+  "siege_contact retreats can be followed by a chase into our base; the 60 s caution raises the next threshold.",
+  "On Protoss seeds where a raid is defended without a following timing, the 50-Drone cap and earlier army slow the economy until 10:30 or wave_met.",
+  "builds_failed rises in open-loop replay (06: 7 vs 2; 12: 11 vs 3). Diverging commands never appear in the recorded observations, so this is an open-loop artifact, but live placement of the extra Spines is unverified.",
+  "Tick time rises slightly in Terran games (open-loop p95 6.1 ms vs 6.3 ms in game 10; max 12.0 vs 15.5); no regression measured."
+ ],
+ "offline_checks": [
+  "Loader: code_policy.PolicyInstance.from_directory(output) loads policy.py and root.json (name crossrace-run1-gen4); every replayed tick validated by the loader without exceptions.",
+  "Fixture suite (33 checks, 33 pass), E1 part: real game-05 observations at 684.6-692 s with the estimate forced to 400 keep the maxed army in gather and set terran_hold_since; +30/+90/+140/+149 s stay home; +151 s attacks with reason terran_force_wait and clears the hold timer; the parent stale-gather force still launches a held army 150 s after its last attack; the cooldown blocks at 30 s and allows at 61 s; the Protoss maxed rule is unaffected.",
+  "Fixture suite, E2 part: game-02 replay retreats with reason siege_contact at 687.1 s (parent 693 s), counter 1, timer cleared. A synthetic siege line aborts only after 0.5 s of persistence; a lone Tank at ratio >= 1.0 never aborts, below 1.0 it does; with no Tank there is no abort and the timer resets; remembered (4 s) Tanks count.",
+  "Fixture suite, E3 part: the flag is set by a raid of weight 7.2 at 235 s and by High Templar at 322 s, but not by 3 Adepts (4.8), by HT first seen at 392 s, by an Archon alone, or against Terran. While active: the floor is shifted by 75 s, pre_wave_from is 325 and the composition 60/40. It turns off after wave_met and from 10:30.",
+  "Fixture suite, E4 part: gas_starved becomes due after 20 s, resets on gas >= 100, stays off while a free geyser exists and before late_game.",
+  "Intent diff vs parent on recorded observations: 0 diverging ticks on 04, 09, 03, 08, 11, 13 (to 1500 s) and 14, 19, 16, 18 (to 2400 s); 01 first diverges at 336.4 s (p_timing_at 234.6), 06 at 320.4 s (p_timing_at 231.1).",
+  "Open-loop Terran replays candidate vs parent (02, 05, 07, 10, 12, 00, 15, 17 to 1100-1500 s): launch and retreat timelines as listed in predicted_observable_change; p95 tick 2.8-6.1 ms, comparable to the parent.",
+  "state_growth.py --policy output on 07, 17 and 16 (full length): the total stays at 39-41 KB or less and tracks own_units; mean tick 2.6-3.8 ms, worst 15.5 ms; the new state is four scalars and three integer counters."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "E1", "functions": ["versus_terran", "terran_launch_gate", "terran_cooldown_active", "terran_force_wait_due", "update_army_mode", "enter_mode", "initial_state"], "checks": ["E1 fixtures on game-05 observations (gate hold, hold timer, 149/151 s force wait, stale backstop, cooldown 30/61 s, Protoss unaffected)", "open-loop Terran launch counts vs parent", "intent diff 0 on non-Terran seeds"]},
+  {"change_id": "E2", "functions": ["siege_contact_abort", "update_army_mode", "enter_mode", "initial_state"], "checks": ["game-02 replay siege_contact retreat at 687.1 s", "synthetic persistence / lone-tank / no-tank / remembered-tank fixtures", "open-loop retreat timing 10, 12"]},
+  {"change_id": "E3", "functions": ["update_protoss_timing_flag", "p_timing_active", "army_floor", "pre_wave_from", "drone_target", "queen_target", "terran_protoss_front_spines", "composition_shares", "plan_strategy", "initial_state"], "checks": ["E3 flag trigger/non-trigger fixtures", "active/inactive effect fixtures", "01/06 replay divergence and drone/queen/composition notes", "0 divergence on the other Protoss seeds"]},
+  {"change_id": "E4", "functions": ["gas_starved", "late_expansion_due", "initial_state"], "checks": ["E4 timer fixtures", "open-loop due times 05 752 s, 12 744 s"]}
+ ],
+ "unresolved_limitations": [
+  "All checks are offline and open-loop; no live SC2 game was run in this call, so engine acceptance of the extra Spine placements and the real effect on outcomes are unverified.",
+  "The parent stale-gather force (from 13:00, 150 s after the last attack) usually releases a gate-held Terran army before the E1 force wait; E1's wait mainly matters before 13:00 or after recent attacks."
+ ]
+}

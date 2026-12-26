@@ -1,0 +1,43 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage1-single3-gen1",
+  "evidence": [
+    "Parent initial: 2 wins, 4 defeats, 2 time limits (evidence/DIGEST.md); early defeats at 7:55/8:04 (seeds 6, 7); 40:00 timeouts with the enemy on 12 bases (seeds 1, 5).",
+    "Parent state reached 3-6 MB with tick p95 85-270 ms in replayed traces. The new policy on seed-700400001 (6721 ticks, state_growth.py): mean 2.8 ms, worst 10.4 ms, state 23-31 KB."
+  ],
+  "primary_hypothesis": "A roach-first safety floor holds the Harder early timing. A 4-5 base upgraded roach/ravager/hydra(/ultra) army then attacks on a strength estimate, reinforces, and hunts remaining bases instead of staying home.",
+  "predicted_observable_change": "Traces should show the roach warren by about 3:20, army supply >= 20 by 4:30, lair at about 5:00, 3 bases by about 5:00 and 4 by about 7:30, a first 'attack' mode between 6:30 and 10:30, continuous evo upgrades, 'hunt' objectives on remembered/unscouted expansions after the enemy main dies, and policy state under 100 KB with p95 tick time under 20 ms.",
+  "possible_regressions": [
+    "Slower droning from the army floor could leave us behind in maxed trades.",
+    "Attacks launched on an estimated enemy army could run into a larger unseen army.",
+    "Placement and creep validity were not tested live; spines, tumors or tech could stall on repeated placement failures (build_fail retries with 'near' placement).",
+    "The attacking army ignores small home raids; queens and spines must hold them.",
+    "Inject/bile/tumor timing is heuristic because no buff or cooldown is observed."
+  ],
+  "offline_checks": [
+    "code_policy.py loader: policy.py and root.json load (allowed syntax, ACTIONS registry, 12 leaves in a parallel root).",
+    "26/26 synthetic behaviour tests pass (temporary test_policy.py, rerun after the final edit): retreat_triggered_vs_large_force, retreat_issues_moves_toward_rally, retreat_lock_holds, after_lock_not_flapping, maxed_commit_keeps_fighting_at_moderate_ratio, defend_mode_on_home_attack, army_attacks_toward_threat, lair_morph_counted_as_lair, morphing_hatch_still_town, no_duplicate_lair_order, ravager_biles_static_defense, queen_transfuses_damaged_roach, inject_targets_town_unit, idle_drone_gets_gather, extractor_targets_geyser_unit, ready_extractors_staffed, one_command_per_unit_per_tick, no_mineral_overspend_in_tick, dead_tags_pruned, early_pressure_detected, army_floor_raised, air_threat_flag, hydra_share_raised, real_obs_runs, real_attack_defend_or_retreat, real_attack_no_drones_in_emergency (the last three on the recorded seed-700400006 failure observations at 290/300/335 s).",
+    "Replay of all 8 recorded parent traces through the tree: no exceptions, mean <= 2.2 ms per tick, worst <= 7 ms, state <= ~27 KB. Run before the last edit to decide_army_mode; state_growth.py was rerun after it.",
+    "state_growth.py --match seed-700400001 --policy output after the final edit: 6721 ticks, mean 2.8 ms, worst 10.4 ms, total state 23/31/26 KB at loops 15992/31992/47992. No collection grows with elapsed ticks.",
+    "Adapter-rule check on seeds 3 and 6 traces: 0 intents violating API.md shapes (gas builds target a geyser unit, train/research producers valid, one command per unit per tick).",
+    "Closed-loop simulator (temporary sim_test.py, crude combat model): timing scenario 600 s after the final edit gave 56/68 supply with 32 drones and 2 towns at 4:00, 3 towns by 5:00, 128/144 supply with 60 drones and 4 towns at 9:00, 6 upgrades by 9:00, the home wave held, attack at 9:24, 5.7 s supply blocked, 0 rejected intents. Earlier turtle/macro runs launched attacks at about 7:19-9:11, destroyed simulated bases and switched to hunting. Churn 0.91 intents/tick with no repeated identical command within 2 s."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["macro_structures", "build_spines", "safety_floor", "army_floor", "update_flags", "home_threat", "worker_safety", "macro_units"], "checks": ["early_pressure_detected", "army_floor_raised", "real_attack_no_drones_in_emergency", "sim timing scenario: wave held, warren and spines built"]},
+    {"change_id": "C2", "functions": ["drone_target", "larva_choice", "reset_ledger", "can_afford", "reserve", "macro_supply", "desired_resource_towns", "expansion_site", "try_expand", "healthy_mining_count", "want_extractors", "build_extractors", "gas_per_extractor", "worker_actions", "choose_mining_town"], "checks": ["no_mineral_overspend_in_tick", "idle_drone_gets_gather", "extractor_targets_geyser_unit", "ready_extractors_staffed", "sim: 60 drones / 4 towns at 9:00, 5.7 s supply blocked"]},
+    {"change_id": "C3", "functions": ["lair_due", "morph_town", "macro_tech", "research_requirement_met", "reconcile_research", "build_tech_structure", "structure_count"], "checks": ["lair_morph_counted_as_lair", "morphing_hatch_still_town", "no_duplicate_lair_order", "sim: 6 upgrades by 9:00"]},
+    {"change_id": "C4", "functions": ["composition", "pick_army_unit", "army_supply_with_pending", "macro_morphs", "queen_target", "macro_queens"], "checks": ["air_threat_flag", "hydra_share_raised", "sim army mix roach/ravager/hydra after den"]},
+    {"change_id": "C5", "functions": ["decide_army_mode", "set_mode", "enemy_army_estimate", "rally_point", "army_actions", "attack_actions"], "checks": ["retreat_triggered_vs_large_force", "retreat_lock_holds", "after_lock_not_flapping", "maxed_commit_keeps_fighting_at_moderate_ratio", "defend_mode_on_home_attack", "army_attacks_toward_threat", "real_attack_defend_or_retreat"]},
+    {"change_id": "C6", "functions": ["engagement_ratio", "our_effectiveness", "engage_group", "hydra_air_focus", "ravager_bile", "bile_priority", "try_transfuse", "queen_actions", "spread_creep_tumors", "move_overseers", "local_retreat_check"], "checks": ["ravager_biles_static_defense", "queen_transfuses_damaged_roach", "inject_targets_town_unit", "one_command_per_unit_per_tick"]},
+    {"change_id": "C7", "functions": ["update_enemy_memory", "update_expansion_vision", "update_cell_vision", "manage_overlord_posts", "manage_ling_scouts", "scout_actions", "init_map_plan"], "checks": ["real_obs_runs", "trace replay of 8 matches without exceptions", "sim: ling scout route and overlord posts"]},
+    {"change_id": "C8", "functions": ["choose_objective", "hunt_candidates", "hunt_cells", "hunt_cell_objective", "select_phase", "attack_actions"], "checks": ["sim turtle/macro: bases destroyed then hunt mode reaches remaining expansions", "hunt flapping check (fixed cell search)"]},
+    {"change_id": "C9", "functions": ["build_index", "prune_state", "reconcile_builds", "issue_point", "current_order_matches"], "checks": ["dead_tags_pruned", "state_growth.py seed-700400001: state 23-31 KB, mean 2.8 ms", "trace replay: mean <= 2.2 ms, worst <= 7 ms", "churn: no identical command repeated within 2 s"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run; combat outcomes, pathing, placement validity and creep spread are untested in the engine.",
+    "Simulator combat is a crude model; its attack timings are indicative only.",
+    "Ability timing uses energy and timers in state because buffs and cooldowns are not observed."
+  ]
+}

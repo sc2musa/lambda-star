@@ -1,0 +1,74 @@
+{
+  "agent_name": "critic_agent",
+  "task": "review",
+  "revision": 1,
+  "candidate_id": "stage1-multi-gen3",
+  "editing_parent_id": "stage1-multi-gen1",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "plan_alignment_note": "The repair changes only update_defense_concentration, concentrated_defense_actions, expansion_actions and manage_expansion, and adds reanchor_defense_rally, defense_contact, release_defenders, engage_goal and advance_on_threat. C7/M11 now does what the plan describes: gather at a rally near the currently threatened base, engage on the unchanged 70% / 15 s / enemy-at-rally / structure-attacked / ratio conditions, then advance as one group. The natural follows the plan's BO5 trigger (Pool started).",
+  "review_gate": "high_only",
+  "checks": [
+    "Function diff against input/parent/policy.py: 55 new, 39 changed, 0 removed. Unchanged from the parent: select_phase, end_game_sweep_ready, economic_depletion, home_defense_needs_squads, manage_squads, threat_facts, fight_micro, command and move_near. defend_actions only adds the concentration branch at the top. update_threat_level only adds update_soft_clear when level == 'high'.",
+    "Code reading of the CR-8 repair (policy.py 4704-4868). reanchor_defense_rally recomputes the rally when home_threat.base changes or the nearest home enemy is more than 15 tiles away, and keeps 'since'. release_defenders adds a unit to 'released' once it is within 8 tiles of the rally, in contact, or within 20 tiles of the released group; it rebuilds the list from live defenders every tick and never recalls a released unit. In the engaged branch, units that have not been released and are not in contact go to the current rally. Released units use fight_micro inside 12 tiles; otherwise advance_on_threat attack-moves them and re-orders only when the goal moves more than 4 tiles or the unit goes idle.",
+    "My own kinematic fixture (tmp_fix.py, since deleted). The candidate was replayed on 06-stage1-multi-gen1 up to 853.57 s: defend mode, trigger behind, rally (74.5,41.8), 19 mobile enemies centred at (43.4,49.8). Own units then moved toward their last commanded point at 1.125 tiles per tick (Queens 0.5), with no teleporting. Attack-moving units stopped within 5 tiles of an enemy.",
+    "Fixture (a), frozen enemy: engaged at tick 4 (gathered_70_percent). Defenders within 6 tiles: 9/20 at tick 20, 18/20 at tick 30, 20/20 at tick 80 (the last 2 were far reinforcements, released at ticks 50-60). At most 5 orders per unit (mean 3.5) and at most 1 move/attack kind change. Parent on the same snapshot: 17/20 at tick 20, 18/20 at tick 40, so the plan-intended gather costs about 10 ticks (3.6 s).",
+    "Fixture (b), base switch: at tick 20 the enemy was moved to Hatchery 4404019203 (146.5,118.5), about 100 tiles away. The rally re-anchored once to (146.2,112.5), conc.base and home_threat.base matched, and the median enemy distance fell steadily, about 11 tiles per 10 ticks (118 to 5.7). 14/20 defenders were within 6 tiles at tick 120 and 20/20 at tick 130. That is the straight-line travel time, with no stall or oscillation.",
+    "Fixture (c), second episode: enemies vanished at tick 30, defend mode ended at about tick 45 and defense_concentration was cleared (mode gather). They reappeared at the far base at tick 70. A fresh record gathered at the new rally, engaged at 893.9 s on timeout_15s, and the median enemy distance fell from 103 to 25.5 by tick 139, with all 20 units released.",
+    "Fixture (d), enemy walking toward our base at 0.6 tiles per tick: 18/20 within 6 tiles at tick 20 and 20/20 at tick 60. Up to 40 orders per unit came from fight_micro target fire once in range; the parent's identical fixture gave up to 43. Kind changes per unit were at most 3.",
+    "Fixture (e), congestion at 0.35 tiles per tick: 18/20 within 6 tiles, at most 6 orders per unit, and no recall of released units.",
+    "Replay of all 16 evidence traces through the final candidate (tmp_all.py, since deleted): 0 exceptions, 0 intents with a non-own actor, invisible unit target or off-map point, and 0 ticks with two non-queued intents for one actor. Worst tick 47.8 ms (07-1); final state 78-136 KB. Concentration ticks / ticks where the rally base differed from home_threat.base: 06-1 1436/0, 03-2 1363/4, 05-2 1853/11, 07-1 724/0, 01-2 311/0, 06-2 275/0, 04-1 44/0. Before the repair these were up to 1226. 'released' never held a dead tag, and its maximum size was 20-49.",
+    "state_growth.py --match 05-stage1-multi-gen2 --policy candidate: 6721 ticks, mean 10.0 ms, worst 40.0 ms. Total state 38-177 KB, ending at 108 KB. enemy_buildings rises 0 to 28 KB; that is the parent's seen-structure memory, bounded by observed enemy structures (the enemy ended on 14 bases) and pruned when a structure is observed absent. No new key rises. defense_concentration is cleared outside defend mode, and 'released' is rebuilt from live defenders every tick.",
+    "CR-9 opening replay (tmp_nat.py, since deleted). 00-1: the parent and the candidate both emit the natural Hatchery build at 108.6 s and the Hatchery starts at 110.0 s. 06-1: departure at 89.6 s against the parent's 70.7 s; the recorded Hatchery started at 96.1 s. Pool build at 72.5 s in both. The candidate sets the natural due once the Pool exists (it waits without a reservation before BO5), which matches plan BO5 ('Pool started').",
+    "Prior resolved issues CR-1, CR-2 and CR-4 were re-checked: the functions they depend on are still identical to the parent (see above)."
+  ],
+  "issues": [
+    {
+      "id": "CR-10",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "planner/plan.json C7 AD12 (behind state) together with M11; candidate update_defense_concentration trigger 'behind'",
+      "explanation": "Retained and unchanged. Through AD12, M11 concentration governs nearly every mid- and late-game defense, including small threats, not only the large or superior threats the plan describes. With CR-8 fixed, the cost per episode is a gather of at most 15 s before engaging. In fixture (a) the candidate reached 9/20 defenders in contact at tick 20, against 17/20 for the parent. Whether that delay costs structures against small raids is unconfirmed before games.",
+      "evidence": [
+        "Final-candidate replays: concentration ticks 1436 (06-1), 1853 (05-2), 1363 (03-2), 724 (07-1), 311 (01-2), 275 (06-2), 44 (04-1). The previous review measured AD12 behind active for 2075-4193 ticks per long game, including the wins 07-1 and 01-2.",
+        "Fixture (a) on the 06-1 snapshot at 853.6 s, trigger 'behind' with enemy weight 12 (below CONCENTRATE_ENEMY_WEIGHT 16): candidate 9/20 within 6 tiles at tick 20, parent 17/20."
+      ],
+      "expected_behavior": "M11 concentration applies to large or superior threats; small raids are answered directly.",
+      "actual_behavior": "AD12 'behind' forces M11 in every defend episode once behind is active (from about 8-14 minutes in long games).",
+      "repair_requirement": "Planner: decide whether AD12 should force M11 for threats below 16 WEIGHTS. If not, restrict the 'behind' trigger to threat['enemy'] >= 16 or local ratio < 1.0. Verify in the first long games by comparing the count, duration and structure losses of defend episodes against the parent."
+    }
+  ],
+  "resolved_issues": [
+    {
+      "id": "CR-8",
+      "evidence": "Repaired and verified with an independent multi-tick moving-unit fixture (no teleporting) on the 06-1 snapshot at 853.6 s. Frozen enemy: 18/20 defenders within 6 tiles by tick 30, at most 5 orders and 1 move/attack kind change per unit (before the repair: 0/20, 69 order flips). Base switch at tick 20: the rally re-anchored to (146.2,112.5), the group closed about 100 tiles at full speed, and 20/20 were in contact at tick 130 with no stall. A second episode after the enemy left and returned built a fresh record and advanced. Congestion: 18/20 in contact with no recalls. In the 16-trace replay, ticks where the rally base differed from the threatened base fell to 0-11 per game (up to 1226 before). Released units are never recalled; unreleased units go to the current rally (policy.py 4757-4868)."
+    },
+    {
+      "id": "CR-9",
+      "evidence": "The natural is due once the Pool exists and waits without a reservation before BO5 (expansion_actions 2569, manage_expansion 2509-2512); this matches plan BO5 ('Pool started'). 00-1 opening replay: natural build intent at 108.6 s, the same as the parent. 06-1: departure at 89.6 s against the parent's 70.7 s. The parent left before the Pool, counting the Pool's minerals, which the plan does not require. The 1:51 natural start still needs confirmation in live games."
+    },
+    {
+      "id": "CR-1",
+      "evidence": "Retained: economic_depletion, end_game_sweep_ready and select_phase are identical to the parent; no end_game latch appeared in the 16 final-candidate trace replays."
+    },
+    {
+      "id": "CR-2",
+      "evidence": "Retained: threat_facts is identical to the parent; update_threat_level only adds update_soft_clear when level == 'high'."
+    },
+    {
+      "id": "CR-4",
+      "evidence": "Retained: home_defense_needs_squads and manage_squads are identical to the parent; launch_readiness still forbids launches while home_threat is active, so squad_recalled is released only by the C3 path in attack mode."
+    }
+  ],
+  "historical_notes": [
+    "CR-5, CR-6 and CR-7 are round-2 labels and are not registered in review_issue_context. The peak-hold estimate and parity code are still absent. The CR-7 concern (the parent made 0 launches in seed 7) is addressed by the C3 post_hold_window, but its live effect is unassessed.",
+    "Postmortem recommendations R1, R3 and R6 were implemented and checked offline in the previous review. R2, R4 and R5 are in the plan, and their game effect needs live games. Planner deferred R7.",
+    "Engagement after engaged_at is now committal: released units chase until contact or until the enemy leaves the 25-tile home radius. The parent's defend_actions always attacked the nearest home enemy, so this is no more committal than the parent. It is noted, not raised as an issue.",
+    "evidence/index.json plan_sha256 binds the match execution plan, not planner/plan.json."
+  ],
+  "unassessed": [
+    "Game outcomes, real pathing and collision during M11 engagements, combat trades after a timeout_15s engagement against a superior army, the natural start time on seeds like 06-1, the seed-7 post-hold window, Hive timing and the economic effect of C4/C5/C6 all need live games. Trace replays do not execute the candidate's own commands, and the fixtures use straight-line movement."
+  ]
+}

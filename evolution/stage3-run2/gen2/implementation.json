@@ -1,0 +1,123 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "evidence": [
+  "OUTPUT/plan.json R1-R6",
+  "matches 08-12 of stage3-run2-gen1",
+  "trace scan of 32 recorded games"
+ ],
+ "primary_hypothesis": "The parent fails only when an opening is misread (Zergling-first build labelled macro), when the one large Roach-first wave at ~8:40 is met with macro spending still running, or when upgrades and gas stall in a long game. Reading the opening from unit counts, sizing the army for that wave, and paying for upgrades and extra gas removes these failures without touching the opening, army control and attack rules that win the other games.",
+ "predicted_observable_change": "Rush label from Zergling counts by ~165-175 s; suspicion release at ~195 s; >=60 army supply at 510 s against the Roach-first build; level 3 upgrades started soon after Hive; more Extractors when gas is empty; Queens at the staging point 7:10-15:00. Opening, army control and attack gates are the parent's.",
+ "possible_regressions": [
+  "The Roach-first hold delays Lurkers and the fourth base by 1-2 minutes; if the wave does not come the economy is slightly behind.",
+  "Upgrade reservations cost about 1-4 army supply on average between 10:00 and 20:00 in the attrition simulator.",
+  "A macro opponent showing 8 Zerglings before 200 s would be labelled rush; not seen in 20 such games (6 at 202 s at the earliest).",
+  "Releasing a suspicion at 195 s could be wrong for a slower rush; units seen until 240 s still switch back.",
+  "Guarding Queens can die in front of the third base and reduce later injects.",
+  "More Roaches in gas-starved phases lower range damage and anti-air if air units appear unseen."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance loads policy.py and root.json; name stage3-run2-gen2.",
+  "Open-loop replay of all 32 recorded games: no exception, no stale or duplicate actors and no invisible unit targets in emitted intents. Branches: 12 Zergling-first games rush confirmed at 163-175 s, 4 Roach-first games rush with roach_rush at 209 s, 16 macro games greedy (match 10 released at 195 s).",
+  "Edge cases on modified recordings: no Overlord near the enemy natural keeps the suspicion until 285 s; 8 Zerglings at 185 s give rush, 7 do not, 12 at 218 s do not; 4 Roaches at 200 s after a release return to rush with roach_rush.",
+  "Own closed-loop economy simulator (no combat, enemy sightings from recordings), candidate against parent: match 11 army with eggs 63 vs 49 at 510 s; match 08 63 vs 45; match 10 39 vs 26 drones at 330 s; matches 00 and 03 within a few supply.",
+  "Same simulator, match 12 at 330 s: 30 army supply finished against 20 finished plus 8 in eggs, so the gain is about the egg phase, not 10 supply.",
+  "Simulator with 55% gas and 35% army losses per 30 s (recording of match 09): the parent starts no level 3 upgrade by 1200 s (2906 idle chamber-ticks), the candidate starts both by 761 s (114).",
+  "Nine attrition runs per policy (3 recordings x 3 random seeds, 600-1200 s, 80% gas; run before LING_MASS_UNTIL went from 215 to 200): mean upgrades held +0.8 to +2.6, mean army supply -0.6 to -4.0.",
+  "Injected waves at 515 s: the front-base Queen attacks at 518 s instead of ~529 s; two spare Queens wait 4.5 from the staging point; against 60 Roaches they stay back until the enemy reaches them.",
+  "state_growth.py on the 40-minute match 09: state 20-33 KB without steady growth, mean tick 3.9 ms, worst 15 ms.",
+  "Function comparison with the parent: 12 new, 17 changed, none removed; no army-movement or attack function changed.",
+  "Not run: any SC2 game. Combat results of R2, R3 and R6 are untested."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "R1",
+   "functions": [
+    "note_early_mass",
+    "update_flags",
+    "natural_needs_confirmation",
+    "suspicion_unfounded",
+    "rush_branch_progress",
+    "natural_spines"
+   ],
+   "checks": [
+    "32-game branch replay",
+    "edge cases with 7/8/12 Zerglings and without Overlord"
+   ]
+  },
+  {
+   "change_id": "R2",
+   "functions": [
+    "very_early_lings",
+    "rush_floor_table",
+    "army_floor",
+    "scout_lings_needed",
+    "rush_army_priority"
+   ],
+   "checks": [
+    "simulator on match 12: 30 army supply at 330 s, Lair and third base after 305 s"
+   ]
+  },
+  {
+   "change_id": "R3",
+   "functions": [
+    "note_early_mass",
+    "rush_floor_table",
+    "army_floor",
+    "roach_wave_hold",
+    "structure_plan",
+    "gas_target",
+    "research_ready",
+    "choose_army_unit",
+    "manage_larva"
+   ],
+   "checks": [
+    "simulator on matches 08 and 11 against the parent",
+    "roach_rush set only in the 4 Roach-first recordings"
+   ]
+  },
+  {
+   "change_id": "R4",
+   "functions": [
+    "upgrade_saving_due",
+    "manage_research",
+    "macro_actions"
+   ],
+   "checks": [
+    "low-gas attrition simulation: level 3 started, idle chamber-ticks 114 vs 2906",
+    "nine attrition runs per policy"
+   ]
+  },
+  {
+   "change_id": "R5",
+   "functions": [
+    "update_gas_starvation",
+    "gas_starved",
+    "gas_target",
+    "gas_light_roach_due",
+    "choose_army_unit",
+    "plan_strategy"
+   ],
+   "checks": [
+    "low-gas simulation: 12 Extractors against 10 for the parent",
+    "40-minute replay of match 09 without errors"
+   ]
+  },
+  {
+   "change_id": "R6",
+   "functions": [
+    "queen_guard_post",
+    "queen_guard_fight",
+    "queen_creep",
+    "queen_actions"
+   ],
+   "checks": [
+    "injected 14- and 60-Roach waves at 515 s"
+   ]
+  }
+ ]
+}

@@ -1,0 +1,310 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "crossrace-run2-gen3",
+  "editing_parent_id": "crossrace-run2-gen2",
+  "evidence": [
+    "DIGEST.md / index.json: parent crossrace-run2-gen2 scored 10 wins, 6 losses, 4 time limits on the 20 comparison seeds (Terran 3W 3L 2TL: 05,12,17 won, 02,10,15 lost, 00,07 time limit; Protoss 4W 2L 2TL: 06,08,11,18 won, 01,13 lost, 03,16 time limit; Zerg 3W 1L: 09,14,19 won, 04 lost). Its predecessor gen1 scored 10W 8L 2TL. Seven seeds (03,06,07,13,14,15,16,17) changed result between the two versions, all decided after 12:00.",
+    "Early losses are identical in both versions (01 P 10:12, 04 Z 10:58/11:09; 02 T 10:27/12:31): replay timelines show 31 workers at 6:00 in 01/02 (Adept harass, cloaked Banshees killed the third Hatchery and 3 Queens at 5:23-6:17) and an out-produced army in 04 (17 army units against 27 at 7:58).",
+    "Late class (losses 10,13,15 and time limits 00,03,07,16): replay army tables at 15:00/20:00 show the AI's maxed army is mostly units that cannot shoot air: Terran 6-12 Siege Tanks, 5-20 Marauders, Medivacs, Hellbats (anti-air only 7-16 Marines, 2-5 Vikings, 1-5 Ghosts, 1-4 Battlecruisers, Thor/Cyclone); Protoss 3-9 Immortals, 4-20 Zealots, 4-5 Disruptors, 1-5 Colossi, Sentries (anti-air 5-10 Stalkers).",
+    "Late trades of the armored Roach/Ravager/Lurker + Hydralisk army against those comps: game 10 lost 4600 vs 1575 (11:45), 5625 vs 2225 (14:58), 6775 vs 2075 (15:44) and 30 units in 6 s at 19:00 (trace 1139-1145 s: 31 units -> 7 against 18 Marauders + 8 Siege Tanks); game 13 lost 7250 vs 4025 (15:25) and 9050 vs 550 (16:20); game 16 lost 4950 vs 1800 and 4850 vs 3575 at 16:04-18:01; game 03 10000 vs 10150 at 14:34. The AI then banks 30-57k minerals and remaxes; our remax is resource-bound (trace 00 at 24:00: 80 idle larvae, 113 minerals, 63 gas).",
+    "Upgrade timing (replay build records): our +2 carapace at 12:27-13:41 and +3 at 15:08-27:05, or never (games 10 and 13 had a Hive at 12:21/11:55 and no +3 by 21:57/19:53); the AI's +3 weapons came at 13:02-17:10. The parent reserves gas only for Glial and +1/+2 rows, so +3 rows are starved whenever larvae take the gas.",
+    "Opening gas staffing (feedback fixed window 300 s): in 15 of 20 parent games minerals were 0-80 while 186-316 gas sat banked with 4 Extractors at 32-39 Drones; replay bank at 5:30 reached 363-465 gas in 01,08,13,15,16. The Lair switches the gas band to [400,200], which refills all Extractors to 3 workers right after the Lair is paid.",
+    "Supply blocks (trace scan 0-620 s): every inspected game was blocked at 32/32 around 3:31-3:41 for 7-21 s with 0-40 minerals and one Overlord egg (games 06,08,13,16), i.e. the Overlord was ordered at margin 8 too late for the Queen+Drone burst.",
+    "Win pattern (fights): wins crush the first wave on our side of the map (11: 1825 vs 7775 at 8:38; 17: 2350 vs 4475; 06: 1075 vs 4550) and then counterattack; the opening, wave defence, counter window and launch rules of the parent work and are retained.",
+    "Diagnostics of the parent are healthy: rejected_intents 0, policy_tick_ms_p95 <= 6.4 ms, final state 8-27 KB in all 20 games; retained."
+  ],
+  "hypothesis": "The parent's opening and first-wave defence are retained because they win most games that reach 9:00 with a held wave; what decides the remaining Terran/Protoss games is the late attrition against a CheatInsane AI whose maxed army (Siege Tanks, Marauders, Immortals, Zealots, Colossi, Disruptors) mostly cannot shoot air while it shreds our armored Roach/Lurker ground army. Adding a Hive-timed Brood Lord/Corruptor component (Spire after the wave, Greater Spire at Hive, ~40% of army supply in Corruptors+Brood Lords, Brood Lords paced with the ground army, Corruptors escorting and killing Vikings/Medivacs/Colossi), together with an earlier Hive and +3 upgrades that are no longer gas-starved, lets the maxed army trade efficiently, so long games end in wins instead of losses or time limits. Small opening corrections (mineral-first gas staffing until 7:00, earlier Overlords at 20-60 supply) add Drones before the wave without touching the branch logic.",
+  "strategy": {
+    "win_condition": "Retained core: out-economy the CheatInsane AI (three Hatcheries, 66 Drones by ~8:00 versus Terran/Protoss), crush its first big wave (7:05-10:00) on creep with Roach/Ravager/Hydralisk/Lurker plus Queens, counterattack within the window and keep attacking enemy bases. New: from ~10:30 versus Terran/Protoss the maxed army transitions into Brood Lords (with Corruptor escort) on top of the Hydralisk/Roach/Lurker core, reaching Hive and +3 upgrades earlier, so every late attack trades efficiently against ground-heavy Tank/Marauder or Immortal/Zealot/Colossus armies and the game is finished before the time limit. Zerg opponents keep the parent's mirror/rush/greedy plan and late composition.",
+    "build_order": [
+      {
+        "id": "B1",
+        "trigger": "Game start (12 supply, 1 Hatchery, 3 larvae).",
+        "action": "Drones from every larva; one Overlord at 13 supply (margin 4 while supply used < 20). Retained.",
+        "prerequisites": [],
+        "completion": "13-14 Drones counted (units + eggs) and one Overlord egg.",
+        "recovery": "Short minerals: larva waits; Overlord request is protected and retried every tick."
+      },
+      {
+        "id": "B2",
+        "trigger": ">=14 Drones counted and fewer than 2 townhalls (~1:05).",
+        "action": "Nearest mining Drone builds the natural Hatchery (exact placement); 300 minerals reserved while it walks. Retained.",
+        "prerequisites": ["B1"],
+        "completion": "Unfinished Hatchery within 5 of the site (reconcile_builds clears the record).",
+        "recovery": "Worker death / no order after 1.6 s -> retry after 2 s (30 s after 3 failures); site blocked 60 s every 3 failures; next-best site."
+      },
+      {
+        "id": "B3",
+        "trigger": "2 townhalls placed and >=15 Drones, or 1:45, or enemy Zerglings near our start.",
+        "action": "Spawning Pool behind the main mineral line, then the first Extractor; 3 workers per Extractor while gas < 75 (band [175,75]). Retained.",
+        "prerequisites": ["B2"],
+        "completion": "Pool and Extractor seen as own structures.",
+        "recovery": "Placement failure -> next lateral offset; missing builder -> next tick."
+      },
+      {
+        "id": "B4",
+        "trigger": "Pool ready (~2:25).",
+        "action": "One Queen per ready Hatchery (protected), two scouting Zerglings, race inference from every seen type. C1: from 20 supply the Overlord margin is 10 (parent 8) so the Queen+Drone burst at ~3:30 is not blocked at 32/32.",
+        "prerequisites": ["B3"],
+        "completion": "2 Queens counted; enemy_race set or still None; no supply block at 32 supply.",
+        "recovery": "Lost Queen replaced while queen_target exceeds count; dead scout re-sent after 45 s."
+      },
+      {
+        "id": "B5",
+        "trigger": "Race Terran/Protoss inferred, or no Zerg evidence at 3:00 (opening_branch 'macro').",
+        "action": "Third Hatchery at >=21 Drones and >=2:20; no army floor before 5:00; Queens towns+2 from 4:00. Retained.",
+        "prerequisites": ["B4"],
+        "completion": "Three townhalls by ~3:30; 36+ Drones at 4:30 (diagnostic).",
+        "recovery": "Dangerous site -> next site; local threat produces army through threat_need."
+      },
+      {
+        "id": "B6",
+        "trigger": "Macro branch: Pool ready and (>=30 Drones, >=4:00 or local threat). Other branches: right after the Pool.",
+        "action": "Roach Warren near the main. Retained.",
+        "prerequisites": ["B4"],
+        "completion": "Roach Warren seen.",
+        "recovery": "Destroyed/cancelled Warren -> count_of 0 -> requested again."
+      },
+      {
+        "id": "B7",
+        "trigger": "Warren ready, >=26 Drones, >=3:30.",
+        "action": "Lair; Extractors 2 (Lair or 30 Drones), 4 (34 Drones + Lair), 6 (44 Drones, 3 bases), 8 (58). C1: from the Lair until 7:00 (unless the wave was met earlier) the gas band is [250,120] instead of [400,200] and a middle step keeps 2 workers per Extractor when gas exceeds the band midpoint while minerals are below 300; 3 workers return when gas < 120 or minerals > 900.",
+        "prerequisites": ["B6"],
+        "completion": "Lair order then Lair unit; at 5:00 gas bank <= ~250 with minerals no longer pinned at 0-80 (diagnostic).",
+        "recovery": "Order re-issued while the Hatchery is idle and Lair count is 0; banked gas > 400 pauses new Extractors."
+      },
+      {
+        "id": "B8",
+        "trigger": "Lair counted and >=28 Drones.",
+        "action": "Evolution Chamber; +1 missile (30 Drones); Glial after 4 Roaches; Hydralisk Den (Lair ready and 32 Drones, air or 6:00); Lurker Den (Den ready, 30 Drones). C2: second Evolution Chamber with the Lair counted and 36 Drones (parent 40 Drones and Hydra Den/10:00), so +1 carapace runs beside +1 missile.",
+        "prerequisites": ["B7"],
+        "completion": "Structures/research seen (units, orders, upgrades).",
+        "recovery": "Research pauses only for an incoming attack or unfavourable home fight; cancelled tech blocked 30 s and re-placed one lateral offset further (parent Z2-C3)."
+      },
+      {
+        "id": "B9",
+        "trigger": "Macro branch from 5:00 (MACRO_FLOOR) and 5:30 (threat need).",
+        "action": "Army floor 4 at 5:30, 14 at 6:30, 34 at 7:30, 48 at 8:00, 64 at 8:40, 80 at 9:20; pre-wave larva share 0.85 (7:35-10:30). Retained.",
+        "prerequisites": ["B6"],
+        "completion": "First big wave met (wave_met).",
+        "recovery": "Early wave -> share 1.0, Drones capped, research paused."
+      },
+      {
+        "id": "B10",
+        "trigger": "Wave met (or 9:00) with >=55 Drones, Lair and Lurker Den counted, no incoming attack.",
+        "action": "C2: Infestation Pit (parent waited for the end of the pre-wave window, the fourth-base hold and 55 Drones on 3 mining bases); Hive as soon as the Pit is ready; +2 missile/+2 carapace after the wave; +3 missile/+3 carapace at Hive with gas reservations like the earlier levels.",
+        "prerequisites": ["B8"],
+        "completion": "Hive by ~11:00 (parent 11:24-12:48); +3 missile started within ~30 s of Hive + +2 completion.",
+        "recovery": "Pit/Hive lost -> count_of 0 -> requested again; reservations block only gas so Drones/Zerglings continue."
+      },
+      {
+        "id": "B11",
+        "trigger": "C3, Terran/Protoss only: Lair ready, >=55 Drones, and wave met or >=10:30, no incoming attack.",
+        "action": "Spire near the main (tech_placement, near). Then up to 4 Corruptors from larvae (they become the first Brood Lords). At Hive: morph the idle Spire into a Greater Spire (train 102, ability 1220). With the Greater Spire ready: Corruptors+Brood Lords fill 40% of army supply; Brood Lords morphed from healthy Corruptors out of anti-air reach (train 114, ability 1372) while more Corruptors than the escort need exist; flyer attack +1/+2 at the Greater Spire once 4 Brood Lords exist.",
+        "prerequisites": ["B10"],
+        "completion": "Spire seen ~10:30-11:10; Greater Spire ~12:30-13:00; first Brood Lords ~13:00-13:30; 8+ Brood Lords by ~15:00 when gas allows (diagnostic).",
+        "recovery": "Spire/Greater Spire destroyed -> count_of drops to 0 and it is requested again (a Spire under the Greater Spire morph is not mistaken for a missing Spire: count_of(92) includes 102 and the 1220 order). Corruptor lost -> refilled by the composition gap; a cocoon (113) counts as a Brood Lord."
+      },
+      {
+        "id": "B12",
+        "trigger": "Race Zerg (Hatchery/Drone/Overlord/Zergling seen).",
+        "action": "Parent opening retained: Warren after the Pool, mirror branch vs hatch-first, rush branch vs early aggression, greedy otherwise; no Brood Lord transition (C3 is Terran/Protoss only; Corruptors only against >=4 Brood Lords as in the parent).",
+        "prerequisites": ["B4"],
+        "completion": "Parent branch selected and handed to post_push by 10:00-12:00.",
+        "recovery": "Parent rules (drone pull vs Zerglings, rush floor, Queen guard)."
+      }
+    ],
+    "economy_and_expansion": [
+      "Retained worker targets: opening 20; early 32/44 (macro 36/50); mid 50/60 (macro 52/66); late from 12:00 70 real workers (72 on >=5 mining bases) counting one hidden Drone per working Extractor; capped by slots + 8 + 10 per building base.",
+      "Retained: Drones capped at 58 (macro 66) and no fourth base between 5:00 and the wave; late expansions on depletion, open-slot shortage, bank > 1200 or gas shortage; macro Hatchery after 20 s without larvae at > 800 minerals.",
+      "C1 gas staffing: band [175,75] before the Lair; [250,120] from the Lair until 7:00 or the wave (parent jumped to [400,200] and refilled every Extractor to 3); [400,200] afterwards. Middle step: gas above the band midpoint with minerals < 300 keeps at most 2 workers per Extractor; above the high mark with minerals < 500 at most 1; above twice the high mark 0; gas < low or minerals > 900 restores 3. Rationale: 15/20 games banked 186-316 gas with 0-80 minerals at 5:00; minerals there are Drones/Overlords/Queens.",
+      "C1 supply: Overlord margin 4 below 20 supply, 10 from 20 to 60 (parent 8 from 30), 12 to 120, 16 above; pre-wave 20 at >= 60 supply retained.",
+      "C3 gas for Brood Lords: versus Terran/Protoss once the Spire is counted with >= 58 Drones and >= 4 mining bases the Extractor target is at least 10 (parent 10 only on >= 5 mining bases with 64 Drones); the extra-gas rule (12) and the banked-gas pause are retained.",
+      "Retained: worker safety/evacuation (threat > 1.2x defence), Drone pull only vs Zerglings before 8:00, Drone recovery at 40% of larvae below 75% of target from 12:00, transfers between bases, Queens towns+1/+2 (cap 8, +1 with enemy air)."
+    ],
+    "construction": [
+      "Retained: natural at 14 Drones, third at 21 Drones/2:20 (macro) or 24/2:45, fourth after the wave at 46 Drones, late bases by late_expansion_due up to 9; tech structures 7 behind the main Hatchery (lateral offsets on failure); Extractors on visible geysers; Spores per mining base vs air harass/cloak; two Spines per base at 185 supply and > 1500 minerals; mirror front spines vs Zerg.",
+      "C2: second Evolution Chamber at Lair + 36 Drones (not during the wave hold); Infestation Pit from wave_met or 9:00 with >= 55 Drones and the Lurker Den counted, not during an incoming attack or unfavourable home fight (it no longer waits for the pre-wave window/fourth-base hold).",
+      "C3 (Terran/Protoss): Spire (tech_placement, near) at Lair ready + 55 Drones + (wave met or 10:30); Greater Spire is a morph of the idle Spire at Hive (train 102 with the Spire as actor, reserved like the Lair). count_of(Spire) counts Spires, Greater Spires and in-flight builds; count_of(Greater Spire) counts Greater Spires, Spires with order 1220 and the 1.2 s recent ledger, so the morph is never re-issued or mistaken for a lost Spire.",
+      "Retained construction records (issued -> ordered -> seen; 1.6 s/50 s failure; backoff), cancel of dying unfinished structures, tech rebuild block (30 s) and danger check (no Drone into a visible enemy within 9)."
+    ],
+    "technology": [
+      "Path: Pool -> Warren -> Lair -> Evo x2 -> Hydra Den -> Lurker Den -> Infestation Pit (wave/9:00) -> Hive -> versus Terran/Protoss: Spire (after the wave) -> Greater Spire at Hive. Versus Zerg: parent path (Spire only against >= 4 Brood Lords).",
+      "Upgrades (retained order): Glial, +1/+2/+3 missile, +1/+2/+3 carapace, Hydra range/speed, Lurker range and adaptive talons, Overlord speed after the wave, Metabolic Boost only late with many Zerglings. C2: gas is reserved for +3 missile and +3 carapace too (parent reserved only Glial and the +1/+2 rows), so their research starts despite constant larva demand. C3: flyer attack +1 (100/100) and +2 (175/175) at the Greater Spire once >= 4 Brood Lords exist.",
+      "Production continues during tech: reservations block only the reserved resource; research pauses only for an incoming attack or an unfavourable home fight (before 9:00 also when threat_need > 14).",
+      "Opportunity cost: Spire 200/200 (engine; Burny reports 150/150), Pit 100/100, Hive 200/150, Greater Spire 100/150 (Burny 150/200) ~ 650 gas between 10:00 and 12:30 that would have been ~13 Hydralisks; paid while the army is usually maxed (bank 1000-3300 minerals at 10:00-10:30 in 03/07/08/10/13/15).",
+      "Information that changes tech: enemy race Zerg -> no Spire unless >= 4 Brood Lords; cloak/air -> Lair priority, Overseers, Spores (retained); enemy anti-air fleet (Vikings, Battlecruisers, Tempests, Void Rays, Carriers, Liberators, Phoenixes) -> more Corruptors kept as escort instead of morphing."
+    ],
+    "army_composition": [
+      "Early (before Lair): Roaches (+Ravagers 16%, max 4, one per 5 Roaches) and scouting/sink Zerglings. Retained.",
+      "Mid: 45% Roach/Ravager, 55% Hydralisk bucket with Lurkers 30% of army supply (min 4). Late: 35/65 with Lurkers 30%. Air: 25/75 Hydra-heavy, Lurkers 10%. Swarm: 50/50 with Lurkers 40%. Retained for Zerg opponents and for Terran/Protoss until the Greater Spire.",
+      "C3 Terran/Protoss with the Spire but no Greater Spire: late shares plus up to 4 Corruptors (they become the first Brood Lords and already shoot Medivacs, Vikings, Warp Prisms, Colossi).",
+      "C3 Terran/Protoss with the Greater Spire ('brood' composition): Roach/Ravager 25%, Hydralisk bucket 35% (Lurkers 12% of army supply, Ravagers 8%), Corruptor+Brood Lord bucket 40% (Corruptor 2, Brood Lord or cocoon 4 supply). Escort Corruptors kept = clamp(2 + 0.75 x enemy anti-air flyers seen in the last 45 s, 3, 10); the rest of the bucket is Brood Lords (at least 4, at most 16).",
+      "Purposes: Brood Lords (range 10, broodlings) break Tank/Marauder and Immortal/Zealot/Colossus/Disruptor armies that cannot shoot up; Corruptors kill Vikings, Medivacs, Liberators, Battlecruisers, Warp Prisms, Colossi; Hydralisks are the ground anti-air against Marines/Stalkers that shoot the Brood Lords; Roaches/Lurkers/broodlings are the frontline; Queens (8) heal and shoot air at home.",
+      "Detection: 1 Overseer at 16 army supply with Lair, 2 with enemy cloak/Lurkers, 80 army supply or late game; one with the army, one at home. Retained.",
+      "Deliberate omissions: no Ultralisks (Marauder-heavy Terran comps and Immortals counter them), no Vipers/Infestors (energy-spell control not validated), no Brood Lords versus Zerg (the Zerg AI fields Hydralisks/Corruptors and the parent already wins 3 of 4 Zerg games after the opening)."
+    ],
+    "phases": [
+      {
+        "phase": "opening",
+        "entry": "Game start until the Spawning Pool is ready.",
+        "objective": "Hatch-first economy, natural Hatchery, Pool and gas on time; first Overlord to the enemy natural for race and opening information.",
+        "priorities": ["Drones to 20", "Natural Hatchery at 14 Drones", "Pool + Extractor", "Overlord scouting", "C1: no supply block from 20 supply"],
+        "transition": "Pool ready -> early_game.",
+        "fallback": "Enemy Zerglings near our start before the Pool: Pool immediately, Drones pull against Zerglings."
+      },
+      {
+        "phase": "early_game",
+        "entry": "Pool ready, before Lair/6:00.",
+        "objective": "Versus Terran/Protoss: third base and maximum Drones under Queen cover with mineral-first gas; versus Zerg: parent rush/mirror/greedy defence.",
+        "priorities": ["Race/branch selection", "Queens", "Third Hatchery", "Warren", "C1 gas band [250,120] once the Lair is paid", "Local threat response"],
+        "transition": "Lair counted or 6:00 -> mid_game.",
+        "fallback": "Attack near our bases: threat_need/incoming turn larvae into army (share up to 1.0), Queens fight, Drones evacuate unsafe bases."
+      },
+      {
+        "phase": "mid_game",
+        "entry": "Lair counted or 6:00.",
+        "objective": "Saturate three bases, build the wave army from 5:30-7:30, hold the first big wave on creep, counterattack inside the window.",
+        "priorities": ["Army floor ramp and 85% pre-wave share", "Hydra Den, Lurker Den, +1/+1 with two Evolution Chambers (C2)", "Queens on posts with Transfuse energy", "Counterattack window"],
+        "transition": "Hive, 12:00 or 60 Drones on 3 mining bases -> late_game.",
+        "fallback": "Early wave or unfavourable defence: every larva to army, Drones capped, research paused, braced defence at the natural; collapse/losing-trade retreats retained."
+      },
+      {
+        "phase": "late_game",
+        "entry": "Hive counted, 12:00, or 60 Drones on 3 mining bases.",
+        "objective": "Max out, complete Hive/+3 and (versus Terran/Protoss) the Brood Lord transition, trade efficiently with Brood Lords paced in front of the ground army, keep attacking bases, replace depleted bases.",
+        "priorities": ["C2 Pit/Hive early, +2/+3 reserved", "C3 Spire -> Greater Spire -> Corruptors -> Brood Lords (40% of army supply)", "C3 attacks: ground army does not run more than 8 ahead of the Brood Lords while not fighting; Corruptors escort and hit air/Colossi", "Attack gates retained (84 supply from 11:30, maxed launch, stale-force every 150 s, counter window)", "Late Drone target 70 real workers"],
+        "transition": "No remembered enemy structure after a search, or 25:00 -> end_game.",
+        "fallback": "After retreats the decaying estimate gates attacks but maxed/stale-force launches continue (no permanent home hold); if Brood Lords are lost, Corruptor/Brood Lord gaps are refilled from larvae while the ground share keeps defending; drone recovery below 75% of target."
+      },
+      {
+        "phase": "end_game",
+        "entry": "No remembered enemy structure after a search from 12:00, 25:00, or no mining base after 15:00.",
+        "objective": "Finish the game: hunt remembered structures then unsearched expansion sites with two groups; Corruptors/Hydralisks kill lifted Terran buildings; keep producing.",
+        "priorities": ["Main army to remembered structures, then unsearched sites", "Hunt group of half the ground army sweeps other sites (C3: flying units stay with the main army)", "Keep anti-air in the army"],
+        "transition": "A newly seen enemy structure returns to late_game rules.",
+        "fallback": "All sites searched -> searched set cleared and sweep restarts from the enemy start."
+      }
+    ],
+    "scouting": [
+      "Retained: Overlord 1 to 9 short of the enemy natural (until 3:30), then an enemy-watch post 24 toward the centre; further Overlords to our natural front and every expansion nearest-first; damaged Overlords flee and block their post 120 s; Overlords flee anti-air.",
+      "Retained: two Zerglings scout enemy natural -> enemy main -> forward watch -> map centre, re-sent 30-45 s after finishing/dying until 15:00.",
+      "Information sought: race (C1 of gen1), natural timing, early aggression, air/cloak tech, army composition and approach (60 s memory + 180 s decaying estimate), structure memory. C3 reads the composition memory: anti-air flyers seen in the last 45 s set the Corruptor escort size; the race decides whether the Brood Lord transition applies.",
+      "Facts vs inference: seen types/positions are facts; race, branch, wave timing and enemy army estimates are inferences kept in state and never treated as seen units. Brood Lord counts and Corruptor keep are computed only from own observed units and remembered enemy records.",
+      "Recovery after losing scouts: blocked posts reassigned, ling scouts rebuilt, army target falls back to unsearched sites."
+    ],
+    "micro": [
+      "Retained: gather formation at the staging point (Lurker arc ahead, rows behind), reinforcements batch at staging (8 supply or 20 s), defence batching/brace/regroup, local force-ratio retreats (0.7/0.55/0.45 thresholds, collapse < 45% of launch supply) and the losing-trade retreat (35% own loss in 10 s while the enemy holds).",
+      "Retained target selection: priority table (Banelings, Lurkers, casters, sieged Tanks, Disruptors, Liberators AG, Banshees first; workers and structures last), lowest health next, 1.3x overkill budget per target; Baneling and Disruptor-ball dodges; Ravager bile priorities; Lurker burrow control; Queens transfuse/fight/air defence; Hydralisks shoot air harass while gathering.",
+      "C3 Brood Lord pacing: in attack mode with no enemy within the fight radius, ground units of the main army whose distance to the target is more than BROOD_PACE_LEAD (8) shorter than the Brood Lords' median distance are sent to a point 6 ahead of the Brood Lord centroid instead of the target, so the army arrives with the Brood Lords in range (Brood Lord speed 1.97 versus 3.15-4.2 for Roach/Hydra). Brood Lords with a ground target within range 10 attack it (focus_target), otherwise follow the attack target; laggards farther than 14 from the army centre move to it (parent rule).",
+      "C3 Corruptors: attack visible flying enemies and Colossi (Colossus can be hit by anti-air weapons; focus_target lets air-only attackers pick unit type 4) within reach; otherwise escort the Brood Lord centroid (army centre without Brood Lords) and never lead into ground enemies.",
+      "C3 end-game hunt groups take only ground units so Brood Lords/Corruptors stay with the main army.",
+      "Morph safety (C3): a Corruptor morphs into a Brood Lord only with >= 70% health and no visible enemy anti-air unit within 10 (the 24 s cocoon is defenceless)."
+    ],
+    "abilities": [
+      {"ability": "Inject Larva (251)", "caster": "Queen with home Hatchery", "requirements": "energy >= 25 + transfuse reserve, Hatchery ready, no buff 11", "trigger": "< 12 larvae (8 posted), < 3 emergency", "priority": "after Transfuse/fighting, before creep", "confirmation": "inject_at per town (3 s), buff 11 observed; retained"},
+      {"ability": "Transfuse (1664)", "caster": "Queen", "requirements": "energy >= 50, target within 7 (fighting) or 10", "trigger": "mobile ally/Queen < 50% hp missing >= 70 in a fight; Queen/Lurker missing >= 90 between fights", "priority": "highest Queen action", "confirmation": "transfuse_lock 3 s; retained"},
+      {"ability": "Creep tumor (Queen 1694, spread 1733)", "caster": "Queen / burrowed tumor", "requirements": "energy >= 25 + reserve; tumor within 40 of a town", "trigger": "2 per base before 7:35, 6 after, toward staging", "priority": "after inject", "confirmation": "tumor seen near the point within 12 s, else failure count; retained"},
+      {"ability": "Corrosive Bile (2338)", "caster": "Ravager", "requirements": "7.5 s since last bile, target within 9", "trigger": "static defence, burrowed units, sieged Tanks/casters, stationary units, clusters of 3", "priority": "before normal attack", "confirmation": "bile_at per Ravager; retained"},
+      {"ability": "Burrow/Unburrow Lurker (2108/2110)", "caster": "Lurker", "requirements": "Lurker Den; not re-sent within 2 s", "trigger": "enemy ground within 8.5 / quiet 2.5 s", "priority": "Lurker leaf claims every Lurker", "confirmation": "type 503/502 observed; retained"},
+      {"ability": "Morphs: Ravager (688), Lurker (502), Overseer (129), Lair (100), Hive (101)", "caster": "Roach/Hydralisk/Overlord/Hatchery/Lair", "requirements": "unit_data cost and tech", "trigger": "composition shares, Overseer want, tech plan", "priority": "manage_morphs before research and larvae", "confirmation": "count_of includes cocoons/orders and the 1.2 s recent ledger; retained"},
+      {"ability": "C3 Greater Spire morph (train 102 = ability 1220)", "caster": "idle ready Spire (92)", "requirements": "Hive ready, Terran/Protoss opponent, unit_data cost 150/200 (Burny) affordable; protected reservation like the Lair", "trigger": "structure_plan 'greater_spire' when no Greater Spire is counted", "priority": "in execute_structures order after the Hive", "confirmation": "count_of(102) = Greater Spires + Spires with order 1220 + recent ledger; not re-sent while the order exists; a destroyed Greater Spire is rebuilt via a new Spire"},
+      {"ability": "C3 Brood Lord morph (train 114 = ability 1372)", "caster": "ready free Corruptor (112), >= 70% hp, no visible enemy anti-air within 10, role not scout/raid/hunt, nearest the staging point first", "requirements": "Greater Spire ready, 150/150 affordable (else gas reserved), Brood Lords+cocoons below the desired count, more Corruptors than the escort keep", "trigger": "manage_morphs every tick, one morph per tick", "priority": "after Ravager/Lurker morphs, before research and larvae", "confirmation": "count_of(114) counts Brood Lords, cocoons (113) and the recent ledger, so the same Corruptor is not ordered twice"},
+      {"ability": "Cancel build (314)", "caster": "unfinished own structure", "requirements": "< 25% hp, losing hp, stronger enemies near", "trigger": "dying structure", "priority": "macro leaf", "confirmation": "structure disappears; type blocked 30 s; retained"}
+    ],
+    "adaptation": [
+      "Retained: race inference; Zerg-only opening inferences require race Zerg; macro branch for Terran/Protoss; early pressure handled by Queens and local threat need; timing attack -> all larvae army, research paused, Queens to posts; air/cloak -> Spores, Hydra Den due, Lair priority, 2 Overseers; Brood Lords >= 4 (enemy Zerg) -> Spire + up to 8 Corruptors; counter window after a won defence; losing-trade retreat.",
+      "C3 Terran/Protoss late: Brood Lord transition at Hive; enemy anti-air flyers (Vikings 35, Battlecruisers 57, Liberators 689 (AG mode 734 does not shoot air), Ravens 56, Medivacs 54 do not count, Tempests 496, Void Rays 80, Carriers 79, Phoenixes 78, Mothership 10) seen in the last 45 s raise the Corruptor escort (keep 3-10), so the bucket shifts from Brood Lords to Corruptors when the AI answers with air.",
+      "C3 Brood Lords lost: the bucket gap is refilled with Corruptors (larvae) and new morphs; the ground share keeps defending; attack gates use the same weights (Brood Lord 5.0, Corruptor 2.0).",
+      "Opponent Zerg: no change from the parent apart from C1 (gas/supply) and C2 (Evo/Pit/+3 timing)."
+    ],
+    "capability_gaps": [
+      {"gap": "No ability availability/cooldown/energy query except unit energy; cast/train intents are unchecked.", "fallback": "Local timers and count_of ledgers (orders, cocoons, recent intents); morphs are confirmed by the observed cocoon/order."},
+      {"gap": "Observation has no weapon ranges, upgrades of the enemy, cloak/detection state or creep/pathing grid.", "fallback": "Static RANGES/WEIGHTS tables; cloak inferred from seen types; Brood Lord pacing uses distances to the target instead of pathing."},
+      {"gap": "Burny's unit_data costs for Spire (150/150) and Greater Spire (150/200) differ from the engine's cost; can_afford_check uses Burny's numbers.", "fallback": "The policy reserves the unit_data (Burny) cost so the adapter's affordability check passes; the engine charges its own cost."},
+      {"gap": "Workers inside Extractors are absent from own_units.", "fallback": "Parent Z2-C1 estimate: one hidden worker per working Extractor."},
+      {"gap": "No direct information whether an enemy unit can shoot air beyond the static AIR_ATTACKERS table.", "fallback": "Morph safety and Corruptor keep use AIR_ATTACKERS and an anti-air flyer list from ids.json."}
+    ]
+  },
+  "changes": [
+    {
+      "id": "C1",
+      "title": "Mineral-first gas staffing before 7:00 and earlier Overlords",
+      "area": ["economy_and_expansion", "build_order"],
+      "requirements": "gas_bank_band: [175,75] before the Lair (parent); [EARLY_LAIR_GAS_HIGH=250, EARLY_LAIR_GAS_LOW=120] while the Lair is counted, now < EARLY_GAS_BAND_UNTIL=420 and not wave_met; [400,200] afterwards. update_gas_staffing adds a middle step: gas > (high+low)/2 and minerals < GAS_MID_MINERALS=300 -> per = min(per, 2); the parent rules (gas < low or minerals > 900 -> 3; gas > 2*high and minerals < 500 -> 0; gas > high and minerals < 500 -> min(per,1)) keep precedence in that order. supply_margin: used < 20 -> 4; used < 60 -> 10 (parent: < 30 -> 4, < 60 -> 8); rush/pre-wave/saving branches unchanged. No new state.",
+      "parent_behavior": "changed: gas band between the Lair and 7:00, middle staffing step, Overlord margin at 20-60 supply; everything else retained."
+    },
+    {
+      "id": "C2",
+      "title": "Earlier second Evolution Chamber, Infestation Pit/Hive and reserved +3 upgrades",
+      "area": ["technology", "construction"],
+      "requirements": "structure_plan: evo2 when count(Evo) < 2, Lair counted, drones >= EVO2_DRONES=36 and not wave_hold (parent: 40 Drones and Hydra Den or 10:00). infestation_pit_due(obs,state,ctx,drones): Lair ready, no Pit counted, Lurker Den counted, drones >= 55, (wave_met or now >= PIT_EARLY_AT=540), no incoming attack/home_unfavorable, not mirror_tech_deferred; replaces the parent's wave_hold/fourth_base_hold/3-mining-base gate. manage_research reserves gas for rows [2,59,56,60,57,61,58] (parent without 61/58).",
+      "parent_behavior": "changed: timing of Evo2/Pit and +3 reservations; upgrade order and research blocking retained."
+    },
+    {
+      "id": "C3",
+      "title": "Brood Lord / Corruptor late-game transition versus Terran and Protoss",
+      "area": ["technology", "construction", "army_composition", "micro", "abilities", "adaptation", "economy_and_expansion"],
+      "requirements": "brood_plan_active(state) = non_zerg_opponent. spire_due: brood active, Lair ready, count_of(92)==0, drones >= BROOD_SPIRE_DRONES=55, (wave_met or now >= BROOD_SPIRE_AT=630), no incoming/home_unfavorable -> plan ['spire',92] (parent's Zerg broods rule kept). greater_spire_due: brood active, Hive ready, Spire ready, count_of(102)==0 -> plan ['greater_spire',102] executed by morph_spire (idle ready Spire, train 102, reserve like morph_townhall). count_of(92) = units 92 + units 102 + active builds; count_of(102) = units 102 + order_counts[1220] + recent(102); has_tech(92) true for ready 92 or 102. composition_key returns 'brood' when brood active and Greater Spire ready: COMPOSITIONS brood {110:0.25,107:0.35,112:0.40}, RAVAGER_SHARE 0.08, LURKER_SHARE 0.12. choose_army_unit: brood active with Spire ready and no Greater Spire -> Corruptor while count(112)+count(114) < BROOD_PRE_CORRUPTORS=4; with 'brood' -> 112 is a gap option where current = 2*count(112) + 4*count(114) (cocoons included). corruptor_keep(state) = clamp(2 + int(0.75 * recent anti-air flyers), 3, 10) using ANTI_AIR_FLYERS [35,57,689,496,80,79,78,10] (LiberatorAG 734 cannot shoot air; Zerg 108/112 listed but the plan is inactive versus Zerg) seen <= 45 s; broods_desired = clamp(int((0.40*max(army_supply,60) - 2*keep)/4), 4, 16). morph_brood_lord: Greater Spire ready, count_of(114) < desired, ready Corruptors > keep, candidate Corruptor free, hp >= 0.7, role not scout/raid/hunt, no visible enemy AIR_ATTACKERS within 10 -> train 114 (one per tick; reserve gas if short). Research rows [68,[102],1312,100,100,0,102,55] and [69,[102],1313,175,175,68,102,60] only when count_of(114) >= 4. gas_target >= 10 when brood active, Spire counted, drones >= 58, mining bases >= 4. Control: focus_target lets air-only attackers target Colossus (4); escort_army: Corruptor fights when flying enemies or Colossi are near, else moves to the Brood Lord centroid (army centre without them); control_army attack: when no enemy is near (fighting empty) and Brood Lords are in the main army, ground units more than BROOD_PACE_LEAD=8 ahead (distance to goal) of the Brood Lords' median are sent to toward(brood_centroid, goal, 6); hunt_actions picks only ground units. RANGES[112]=6. No new state keys (recent ledger and ctx only).",
+      "parent_behavior": "new for Terran/Protoss after the wave; Zerg games keep the parent's Corruptor-vs-Brood-Lord rule."
+    },
+    {
+      "id": "C4",
+      "title": "Identity, retained behaviour and state hygiene",
+      "area": ["robustness"],
+      "requirements": "root.json name = crossrace-run2-gen3 (frozen candidate_id); docstring lists Z3-C1..C4; parent UNIT_TYPES retained (113 BroodLordCocoon added for metadata); no new state collections. Verify: code_policy load, multi-tick fixtures for opening gas/supply, Pit/Evo2 timing, Spire -> Greater Spire -> Corruptor -> Brood Lord with cocoon confirmation, Brood Lord pacing, Corruptor escort/Colossus targeting, Zerg opponent unchanged, replay of recorded traces without exceptions, state size bounded, and state_growth.py on a long match.",
+      "parent_behavior": "retained: all parent pruning and behaviour outside C1-C3."
+    }
+  ],
+  "area_retention": [
+    {"area": "build_order", "decision": "retained; C1 changes only Overlord margin and gas staffing; C2/C3 add late tech steps", "evidence": "opening identical across gen1/gen2 and not punished in 17 of 20 seeds"},
+    {"area": "economy_and_expansion", "decision": "retained targets; C1 gas band/middle step; C3 gas target 10 on 4 bases with Spire", "evidence": "5:00 window: 0-80 minerals with 186-316 gas in 15/20 games; supply blocks at 32/32"},
+    {"area": "construction", "decision": "retained plus Evo2/Pit timing (C2) and Spire/Greater Spire (C3)", "evidence": "Hive 11:24-12:48, +3 never in 10/13"},
+    {"area": "technology", "decision": "changed late: earlier Hive, +3 reservations, Greater Spire and flyer attack (C2, C3)", "evidence": "AI +3 at 13:02-17:10 vs ours 15:08-27:05 or never"},
+    {"area": "army_composition", "decision": "retained until the Greater Spire; 'brood' composition vs Terran/Protoss afterwards (C3)", "evidence": "AI late armies mostly ground-only; our late trades 2-4:1 against us in 10/13/16"},
+    {"area": "scouting", "decision": "retained; memory additionally sizes the Corruptor escort", "evidence": "race inference correct in all 20 games"},
+    {"area": "micro", "decision": "retained plus Brood Lord pacing, Corruptor escort/Colossus targeting, ground-only hunt groups (C3)", "evidence": "new units need control; no change to proven retreat/defence rules"},
+    {"area": "abilities", "decision": "retained plus Greater Spire and Brood Lord morphs (C3)", "evidence": "0 rejected intents in 20 games"},
+    {"area": "phases", "decision": "retained thresholds; late_game objectives extended (C2/C3)", "evidence": "attacks launched in every game that reached 9:30"},
+    {"area": "robustness", "decision": "retained; no new state collections", "evidence": "state 8-27 KB, p95 <= 6.4 ms"}
+  ],
+  "measurable_predictions": [
+    {"metric": "supply_blocked_seconds_at_300", "prediction": "lower than the parent in most seeds (parent 2-24 s; the 32/32 block at ~3:35 disappears or shrinks below 4 s)", "check": "feedback metrics paired by seed"},
+    {"metric": "opening gas bank", "prediction": "vespene_at_300 below the parent (parent 186-316 in macro games) with ready_drones_at_300 equal or +1-3", "check": "fixed window 300 s"},
+    {"metric": "Hive and +3 timing", "prediction": "Hive done by ~11:00 in games reaching it (parent 11:24-12:48); +3 missile started in every Terran/Protoss game lasting beyond 15:00", "check": "replay_report builds"},
+    {"metric": "Brood Lord transition", "prediction": "Terran/Protoss games lasting beyond 13:30 show a Spire by ~11:10, a Greater Spire by ~13:00 and >= 6 Brood Lords alive at some point before 16:00; first Brood Lord unit by ~13:30", "check": "replay_report builds first-unit table; army composition at 15:00"},
+    {"metric": "late trades", "prediction": "fights after 13:00 in Terran/Protoss games lose less value per value killed than the parent's same seeds (parent games 10/13/16: 2-4x worse); fewer time limits (parent 4) and fewer late losses (parent 10, 13, 15)", "check": "replay_report fights paired with the parent"},
+    {"metric": "win rate", "prediction": ">= parent's 10 wins with >= 2 net improved pairs among the late-decided seeds (00,03,07,10,13,15,16); early seeds 01/02/04 may still be lost", "check": "result.json per seed"}
+  ],
+  "regression_risks": [
+    "C1: less gas banked at 5:00-7:00 could delay Hydra Den/Lurker Den/+1 by a few seconds or starve the first Ravagers/Lurkers if the wave comes at 7:00; the band returns to [400,200] at 7:00 and refills when gas < 120.",
+    "C1: the larger Overlord margin buys ~1 Overlord earlier at 20-30 supply (100 minerals ~ 2 Drones for ~20 s).",
+    "C2: Pit (100/100) and Evo2 (75) before the wave take resources from the wave army; the Pit is still blocked by incoming attacks and unfavourable home fights.",
+    "C3: ~650 gas of tech at 10:00-12:30 and 250 gas per Brood Lord reduce Hydralisk/Lurker numbers; if the AI attacks during the transition the army is smaller. If the AI answers with mass Vikings/Stalkers/Tempests the Brood Lords may die without trading; the Corruptor keep rises with seen anti-air flyers only, not with Marines/Stalkers.",
+    "C3: Brood Lords slow the army's advance; pacing holds the ground army near them, which delays engagements by a few seconds and could expose the army longer to siege fire before it engages.",
+    "C3: Brood Lords in retreat are slow and can be caught; no special retreat cover is implemented.",
+    "C3: Burny cost differences (Spire/Greater Spire) can delay the morph until 150/200 is banked.",
+    "Butterfly effect: C1 changes every game's opening, so long-game results of all seeds are re-rolled, not only those the late changes address."
+  ],
+  "boundaries": [
+    "Single policy plays Terran, Protoss and Zerg CheatInsane on Acropolis LE; race inferred in game; Brood Lord transition only for inferred Terran/Protoss.",
+    "Parent opening branches, army floors, wave rules, attack/retreat gates, defence and Lurker control retained.",
+    "No API capability beyond API.md; morphs via train intents whose creation abilities are listed in unit_data (102:1220, 114:1372).",
+    "Thresholds (250/120 band, margin 10, Evo2 36 Drones, Pit 9:00, Spire 10:30/55 Drones, 40% air share, keep 3-10, pace lead 8) are calibration values, untested in games.",
+    "No game was played for this plan; checks are offline fixtures and replays of recorded observations through the new policy."
+  ],
+  "feedback_response": [],
+  "priorities": [
+    {"id": "P1", "problem": "Late attrition: the armored ground army trades 2-4:1 against the AI's maxed Tank/Marauder or Immortal/Zealot/Colossus/Disruptor army, producing late losses and time limits.", "evidence": ["losses 10, 13, 15 and time limits 00, 03, 07, 16", "game 10 trace 1139-1145 s: 31 units -> 7", "AI late armies mostly unable to shoot air (replay army tables)"], "expected_win_impact": "high: 7 of the parent's 10 non-wins are decided after 12:00", "confidence": "medium: composition logic is standard SC2 practice and the AI comps are observed, but the transition and its control are untested in games", "reason": "Largest class of non-wins and fully within the late game, so the proven opening is kept."},
+    {"id": "P2", "problem": "Upgrades and Hive arrive late; +3 rows are gas-starved.", "evidence": ["+3 never in 10/13", "AI +3 2-10 min earlier"], "expected_win_impact": "medium: improves every late fight", "confidence": "high: mechanism visible in the reservation code and build records", "reason": "Cheap and supports P1 (Hive is the Greater Spire prerequisite)."},
+    {"id": "P3", "problem": "Opening gas banking and the 32/32 supply block cost early Drones.", "evidence": ["5:00 window 0-80 minerals with 186-316 gas in 15/20 games", "32/32 blocks 7-21 s in 06/08/13/16"], "expected_win_impact": "low: a few Drones before 6:00", "confidence": "medium: measured inefficiency, small size", "reason": "Small mechanical correction; does not touch branch logic."},
+    {"id": "P4", "problem": "Early harass/wave losses (01 Adepts, 02 cloaked Banshees, 04 out-produced ZvZ wave).", "evidence": ["01/02 31 workers at 6:00", "04 17 vs 27 army units at 7:58"], "expected_win_impact": "medium: 3 seeds", "confidence": "low: no single rule isolated; deferred", "reason": "Kept visible for a later round; this plan does not claim to fix them."}
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "Seven of ten non-wins are late attrition games; the Brood Lord transition with an earlier Hive (P2) addresses them directly while keeping the opening that wins the early game. P3 is a small, independent opening correction; P4 stays deferred without an isolated rule.",
+  "success_criteria": [
+    {"metric": "supply_blocked_seconds_at_300", "direction": "decrease", "min_delta": 2},
+    {"metric": "vespene_at_300", "direction": "decrease", "min_delta": 40}
+  ]
+}

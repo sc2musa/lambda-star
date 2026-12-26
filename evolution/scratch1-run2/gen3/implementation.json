@@ -1,0 +1,54 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run2-gen3",
+  "editing_parent_id": "scratch1-run2-gen2",
+  "evidence": [
+    "plan.json E1-E10: parent won 17/24 (15/15 Medium..VeryHard); all 6 losses are to CheatVision/CheatMoney/CheatInsane.",
+    "Game 23 trace 406-600 s: 11-13 drones, 20 idle larvae, queen + hatchery reserves kept the larva budget negative (fixed by C1).",
+    "All parent traces: gather intents re-issued to drones carrying gas (order 1184), up to 1675 per game (fixed by C2).",
+    "Game 14 trace 583-610 s: army fought a ~1.0 power-ratio lurker/infestor army in the open at the forward rally and died in 15 s (C4/C5/C7).",
+    "Game 06 replay: last enemy Extractor 8.5 from a site survived 19 minutes of sweeps (C9)."
+  ],
+  "primary_hypothesis": "Keeping the parent's opening, floor table and forced 6:00 wave (which beat Medium..VeryHard) while fixing the economic deadlock, frozen gas drones, open-field home fights against superior armies, gas float, lurker detection, wave cohesion and the end-game hunt converts some cheat-level losses without regressing the 15 lower-difficulty wins.",
+  "predicted_observable_change": "Traces show economy_recovery drone trains after early collapses; zero gather intents on returning drones; army.hold true with move intents to a point 3 from the threatened hatchery when the local enemy cluster out-powers us (game 14 588 s fixture: hold, 13 moves, 0 attacks on enemies > 11 from the hold point, parent issued 21 attacks); a 20 s linger at the hold point instead of shuttling back to the rally; earlier/costed Hydralisk Den and hydras taking ~50% of roach+hydra supply; lower gas bank; 1-4 forward spines only against large remembered enemy armies; overseers 2 ahead of the army; lings waiting for the wave centroid; end-game sweeps that require a unit within 5 of each site, add geyser points after an empty sweep and spread overlords to every site.",
+  "possible_regressions": [
+    "Hold doctrine may concede structures outside 11 of the hold point while the army waits for 1.4x local power.",
+    "Roach-prepare (Roach Warren seen before 4:00) now adds 1 natural spine and a 3rd queen in many Medium..VeryHard games (replay: emergency spine intents in 01, 02, 09, 10, 12, 14, 18 ...), a small economic cost.",
+    "Forward spines (up to 4) were requested in replays of won games 03, 06, 13, 19, 21.",
+    "Wave cohesion can slow attacks when the main group is split.",
+    "Earlier Den with reserved cost can delay ~1 roach before the first wave."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads; root name scratch1-run2-gen3; 21 ACTIONS incl. economy_recovery; UNIT_TYPES unchanged (19 ids).",
+    "Replayed all 48 recorded traces (24 parent + 24 rush-script) through the candidate tree: 0 exceptions, 0 intents with a non-own actor, 0 unit targets not own/visible, 0 off-map points, 0 gather intents on RETURN drones (parent: 1127 in 03, 1051 in 14), worst tick 19.7 ms, sampled state <= 19.4 KB.",
+    "state_growth.py --match 06-scratch1-run2-gen2 --policy output: 5696 ticks, mean 1.9 ms, worst 17.0 ms, state levels at 17-18 KB as own units level off.",
+    "C1: game 23 420-600 s candidate issues 722 drone trains vs parent 1; 540 s tick: economy_recovery drone intents and no expansion intent; game 14 400 s: recovery silent; 20 drones at 500 s: no Evo/Den in structure_plan and desired_bases 2.",
+    "C2: pick_drone on game 14 576 s with 25 returning drones never selects a RETURN drone.",
+    "C3: game 05: early_roaches flagged at 217 s, spine requested at 249 s (parent first spine 5:11), prepare true and queen_target 3 at 240 s.",
+    "C4: game 14 588 s: hold true, hold point (60.2,109.0) next to the natural, ratio 0.98 with the 14-radius threat cluster (a 22-radius-only first draft rated it 3.6 and failed this check, then fixed); weak 4-ling threat engages with 26 attacks; hysteresis sequence 1.04/1.3 keep hold, 2.07 releases; linger: gather+linger at 7.1 s and 14.3 s, off at 26.8 s.",
+    "C5: 80-supply estimate yields one 'near' spine 6 from the forward natural, 10-supply estimate yields none, main excluded.",
+    "C6: composition 50/50 with Den; gas_wanted false at 520/200, true at 520/350; 320 gas/380 minerals with Den chooses hydra.",
+    "C7: overseer goal 2 ahead toward the target in attack and at the hold point when holding; lurker intel at 600 s with 2 overseers emits a morph.",
+    "C8: unit 12 ahead waits, 4 ahead does not, groups < 4 never wait, an enemy within 10 overrides; game 07 wave tick runs.",
+    "C9: unit 9 from a site does not count, 4 does; geyser memory contains (98.5,26.5) and hunt points include it after a sweep; end-game net sends 20 overlords to 16 distinct sites with Spire flags present but no recent anti-air.",
+    "Not run: any live SC2 game (forbidden in this call)."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["update_recovery", "economy_recovery", "recovery_blocked_by_threat", "queen_production", "expansion_construction", "tech_construction", "research_upgrades", "structure_plan", "desired_bases"], "checks": ["C1 game23 420-600s drone trains candidate >= 10x parent", "C1 single tick at 540s: recovery drone intents and no expansion", "C1 healthy economy (game 14 400s): recovery leaf silent", "C1 time fallbacks gated at 20 drones / 500 s: no Evo/Den", "C1 desired_bases at 500 s with 20 drones stays < 4"]},
+    {"change_id": "C2", "functions": ["is_free_drone", "pick_drone", "worker_defense"], "checks": ["C2 pick_drone never returns a RETURN-order drone", "48-trace replay: 0 gather intents on RETURN drones"]},
+    {"change_id": "C3", "functions": ["update_intel", "update_pressure", "emergency_defense", "queen_target"], "checks": ["C3 early_roaches flagged before 300 s in game 05", "C3 spine requested before 4:50 (parent first spine 5:11)", "C3 prepare and queen target >= 3 at 240 s"]},
+    {"change_id": "C4", "functions": ["defense_anchor", "local_defenders", "threat_cluster", "assess_home_defense", "hold_position", "army_strategy", "army_control"], "checks": ["C4 game 14 588 s: hold, hold point near natural (58,111)", "C4 hold: army moves toward hold point, no attack on enemies > 11 from it", "C4 weak threat (4 lings): engage, attack intents", "C4 hysteresis sequence (hold kept below 1.4, released at >= 1.4)", "C4 linger: after the threat leaves, gather mode lingers at the hold point, then ends after 20 s"]},
+    {"change_id": "C5", "functions": ["forward_spine_halls", "forward_spine_intents", "tech_construction"], "checks": ["C5 spine at a forward hall vs 80-supply estimate, none vs 10"]},
+    {"change_id": "C6", "functions": ["structure_plan", "composition_targets", "choose_army_unit", "gas_wanted", "ravager_target"], "checks": ["C6 composition 50/50 with Den (no air)", "C6 gas_wanted false at 520 gas / 200 minerals", "C6 gas_wanted true at 520 gas / 350 minerals", "C6 320 gas / 380 minerals with Den -> hydra"]},
+    {"change_id": "C7", "functions": ["unit_morphs", "overseer_army_goal", "overseer_control", "bile_target"], "checks": ["C7 overseer 2 ahead of centroid toward target", "C7 overseer at hold point when holding", "C7 lurker intel at 600 s: overseer morph while < 3 exist"]},
+    {"change_id": "C8", "functions": ["cohesion_wait", "army_control"], "checks": ["C8 unit 12 ahead waits", "C8 unit 4 ahead does not wait", "C8 small group (<4) never waits", "C8 unit with an enemy within 10 fights instead", "C8 game 07 wave tick runs; plan mode/center present"]},
+    {"change_id": "C9", "functions": ["remember_geysers", "choose_attack_target", "hunt_points", "hunt_point_seen", "recent_anti_air", "overlord_control"], "checks": ["C9 site seen only with a unit within 5 (parent: centroid within 10)", "C9 geyser memory contains the geyser of the missed Extractor (98.5,26.5)", "C9 after a sweep the hunt includes that geyser point", "C9 end-game overlord net sends overlords to many distinct sites (no air)", "state: geysers <= 40, visited <= 60, hunt_sweeps scalar"]}
+  ],
+  "unresolved_limitations": [
+    "All checks are offline replays of recorded observations; commands are not executed, so fight outcomes, placement success of spines and hold-point pathing are unverified until live games.",
+    "Power table values (lurker 4.5, infestor 2.0) remain calibration guesses; the 1.25/1.0/1.4 hold thresholds compensate but are uncalibrated.",
+    "Hydra Den timing could not be measured offline because recorded mineral banks reflect the parent's spending."
+  ]
+}

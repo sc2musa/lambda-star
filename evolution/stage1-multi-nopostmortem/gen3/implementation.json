@@ -1,0 +1,97 @@
+{
+  "agent_name": "coding_agent",
+  "decision": "candidate",
+  "candidate_id": "stage1-multi-nopostmortem-gen3",
+  "editing_parent_id": "stage1-multi-nopostmortem-gen2",
+  "evidence": [
+    "planner/plan.json C1-C8 implemented on input/parent/policy.py; root.json is the parent tree with name stage1-multi-nopostmortem-gen3. The loader (code_policy.PolicyInstance) accepts the bundle: 43 UNIT_TYPES, a superset of the parent's; bundle_sha256 1fb3475466f64fb6ba8abaadfd67a1a40b6d7e5304c491bb8e4c81ce113e58f5.",
+    "Open-loop replays of all 8 gen2 traces plus 00/03/05/06 gen1 traces ran without exceptions. Worst tick 53 ms, mean 2.2-10.2 ms, state at most 179 KB.",
+    "Engine finding for Planner/Critic (not changed in the parent estimate, per the C3 requirement to keep update_estimate): record_enemy_losses credits enemy units that vanish next to our units as kills. In 00-zerg-2 it credited 16000 value by 660 s, while replay.jsonl shows 100-175 enemy value killed by 7:00-8:30. 245 of 299 vanished enemy tags reappeared later. The C3 projection therefore refunds a kill credit when the tag is seen again (reconcile_projection_kills)."
+  ],
+  "primary_hypothesis": "Against the Harder Zerg AI, protecting drones during the safety latch (C1) and running a drone-first rebuild after it (C2) restores the economy lost in 04/05/06. Gating launches on a projected enemy army plus a 170-supply timing launch (C3), proportional detachments (C4), a last stand at the main (C5), protected overlords (C6) and an end-game collapse trigger with two squads and an overlord sweep (C7) convert that economy into fewer losing trades and faster game ends.",
+  "predicted_observable_change": "Latched games: drone intents 120-225 s rise from 2 to about 30 in the open loop (05/06). The first latch spine comes at or after 225 s (or the early move-out); at most 3 spine placements. econ_rebuild_enter is logged on the latch-exit tick and the first rebuild spend is a drone. Launch logs carry kind/own/estimate/projection; ratio launches at 05 515/670/790 and 06 535/620/795/945 no longer fire in the open loop. 'timing' launches appear at >= 170 supply with >= 90 army supply. Late raids produce home_detachment events instead of whole-army defend recalls (05 after 1500 s: 0 defend ticks). last_stand_main appears when the main is threatened. end_game is entered on enemy_collapse, with squad_split, squad_target and overlord_sweep events. Standard games are intent-identical to the parent before 240 s.",
+  "possible_regressions": [
+    "C3: the projection remains near the confirmed estimate right after a sighting of >= 0.7x the projection (the plan's reset rule). Ratio launches still fire in the open loop at 00 602/655 s and 06 811 s, and the projection is >= 2x the estimate at only 3 of the 9 listed parent launch ticks (05: 1.33/1.72/1.21x; 06: 1.2/3.06/2.92/1.53x; 00: 15.0/1.0x). If the projection overestimates, launches can come too late; growth is capped at 11000 x ppv.",
+    "C1: more drones during the latch with only 2-3 later spines could expose the main to an early roach/ling move-out; the step3_cap freezes drones when a move-out is observed.",
+    "C2: 'drones' counts drones in eggs (the parent's drone_count convention), so the 26-drone gate for the third can open while some drones are still eggs.",
+    "C4: responders (at most 8 seen in the 05 replay) leave the main army; if the raid is larger than estimated, the main army fights with less power until they rejoin.",
+    "C7: squads split the army; a hidden enemy army could meet one squad. Squads merge when enemy >= 0.6x is seen.",
+    "Open-loop replays cannot show closed-loop effects; intent counts are inflated by re-issue against an unchanging world."
+  ],
+  "offline_checks": [
+    "Loader: PolicyInstance.from_directory(output) succeeds; name stage1-multi-nopostmortem-gen3; parent UNIT_TYPES are a subset; every root.json function exists.",
+    "Full open-loop replays without exceptions: gen2 00-07 (2390-5143 ticks, worst 22-53 ms, max state 129-164 KB); gen1 00/03/05/06 (worst 7-52 ms, max state 60-179 KB).",
+    "state_growth.py --match 05-stage1-multi-nopostmortem-gen2 --policy output: 5143 ticks, mean 9.0 ms, worst 40.7 ms. Total 156 KB with own_units levelled at 355-361. milestones rises to 23 KB because log_event keeps a count plus the last 20 entries per fixed event name (bounded). projection stays at 3 KB; responders, squads and sweep are pruned by live tag.",
+    "C1 PASS: drone train intents 120-225 s: candidate 30 (05) / 31 (06) vs parent 2/2.",
+    "C1 PASS: with own spines removed from observations, the first latch spine intent is at 240 s (05, move-out at 220 s) and 249.6 s (06, no move-out).",
+    "C1 PASS: distinct latch spine placements 3 (05) and 2 (06).",
+    "C1 PASS: latch_spine_goal synthetic schedule [200 s:0, 230 s:2, 260 s with 8 roaches:3, 300 s sticky:3, 270 s with estimate 1400:3].",
+    "C1/C8 PASS: gen2 standard games 00/01/02/03/07 have identical intents to the parent before 240 s (537/530/474/577/536 intents).",
+    "C2 PASS: 05 econ_rebuild_enter at 335.7 s (latch_exit_X2_stronger); the first rebuild larva intent is a drone, 147 of 151 larva intents.",
+    "C2 PASS: 06 rebuild entered at 328.2 s; the first spend is a drone.",
+    "C2 PASS: no third-hatchery intent during the rebuild before 26 drones / 420 s (05).",
+    "C2 PASS: wave fixture (12 roaches at the natural, 05 at 360 s): suspended, production army_only, ladder off; resumed at 387.5 s after the wave cleared (resumes=1).",
+    "C2 NOTE: the 'expansion' reservation for the third appears during the rebuild at 05 345.7 s, 06 368.6 s and 04 322.1 s, because drone_count (with eggs) is >= 26 (e.g. 05: 27 counted, 15 on the field in the open loop).",
+    "C3 MEASURED: projection/estimate at the parent launch ticks: 05 515 1.33x, 670 1.72x, 790 1.21x; 06 535 1.2x, 620 3.06x, 795 2.92x, 945 1.53x; 00 500 15.0x, 605 1.0x. Remaining ratio launches: 00 602.5/654.6 s and 06 811.1 s. The plan's >= 2x everywhere is NOT met (see unresolved_limitations).",
+    "C3 PASS: launch_check on a 06 gathering tick (90 army supply, projected ratio 1.1): 165 used -> no launch; 175 -> 'timing'; 186 -> 'max'.",
+    "C3 PASS: kinematic fixture: after the timing launch, with units moved 2.2/s toward their ordered points for 30 s, the core's distance from staging grows 28.4 -> 59.2.",
+    "C4 PASS: CR-07 fixture (00 at 450 s + 8 zerglings at the main mineral line, damaged drones): 20 own units get attack orders on the first tick (queen_actions and combat_actions).",
+    "C4 PASS (after fix): 05 replay to 1640 s has detachments at 1565.4 and 1629.6 s with 0 defend ticks after 1500 s; at most 8 responders; 793 responder attack intents vs 19 moves. Before the fix, responders grew by 4 per tick to 35 and the parent recall fired at 1568 s.",
+    "C5 PASS: 06 at 600 s + 15 roaches at the main: last_stand_main (threat_at_main) on 12/12 ticks; no retreat move for engaged units.",
+    "C5 PASS: 05-zerg-1 344-377 s open loop: last stand on 92/92 ticks, 14 attack orders near enemies, no move behind the main for units with an enemy within 6.",
+    "C6 PASS: fund_production(106) under the 'expansion' reservation (300 of 350 minerals reserved): candidate funds an overlord at supply_left 4 and 7 (3 towns) and refuses at a pending egg or supply_left 12; the parent refuses in all four cases.",
+    "C6 PASS: 02-zerg-2 and 02-zerg-1, 270-600 s: 0 ticks with supply_left <= limit, no overlord egg, the expansion reservation and no overlord intent (85/418 expansion ticks).",
+    "C7 PASS: 05 from 1440 s: end_game active when the projection is < 0.25x own (1440 s); squad objectives up to 108.9 apart; sweep assignments to sites unseen >= 120 s; squad A distance to its objective 37.2 -> 6.4, B 45.0 -> 17.8.",
+    "C7 PASS: 06 from 1260 s: projection < 0.25x own at 1260 s, end_game at 1275 s (15 s); objectives 85.1 apart; 11 sweep assignments, none to recently seen sites; squads A 39.3 -> 7.0, B 55.8 -> 9.8.",
+    "C7: full replays logged end_game_enter, squad_split and squad_target in all 8 gen2 games and overlord_sweep in all of them; 05/06 show one end_game exit and re-entry each (20 s dwell)."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": ["larva_ladder_mode", "latch_ladder", "latch_drone_protected", "ladder_drones", "latch_roach_step", "latch_queens", "latch_step7_reached", "latch_balanced_step", "latch_zergling_step", "latch_overflow_roaches", "latch_spine_goal", "latch_spine_base", "safety_structures", "spine_direction", "record_early_moveout", "manage_supply", "queen_target", "worker_stage_goal", "execute_opening", "macro_actions"],
+      "checks": ["open-loop drone intents 120-225 s (05/06)", "spines-removed fixture: first latch spine time and distinct placements (05/06)", "latch_spine_goal synthetic schedule", "standard-game intent identity before 240 s (00/01/02/03/07)"]
+    },
+    {
+      "change_id": "C2",
+      "functions": ["enter_econ_rebuild", "exit_econ_rebuild", "update_econ_rebuild", "rebuild_ladder_active", "rebuild_ladder", "rebuild_drone_protected", "exit_safety_latch", "update_recovery", "gas_demand", "queen_target", "expansion_plan", "next_technology", "army_production", "roach_floor", "update_production_mode", "research_actions", "morph_actions", "post_latch_catch_up_started", "macro_actions"],
+      "checks": ["05/06 rebuild entry on the latch-exit tick and first spend is a drone", "no third-hatchery intent before 26 drones / 420 s (05)", "wave fixture suspend/resume (05 at 360 s)", "expansion reservation timing measured (04/05/06)"]
+    },
+    {
+      "change_id": "C3",
+      "functions": ["assumed_enemy_mining_towns", "update_power_per_value", "update_projection", "reconcile_projection_kills", "record_enemy_losses", "projected_enemy_power", "launch_check", "projected_contact_power", "engagement_view", "raid_actions"],
+      "checks": ["projection vs estimate at the parent launch ticks (05/06/00)", "launch kind fixture 165/175/186 supply", "kinematic leave-staging fixture", "engine killed value vs policy kill credit (replay_report timeline 00)"]
+    },
+    {
+      "change_id": "C4",
+      "functions": ["home_threat_rows", "responder_candidates", "release_responders", "update_home_response", "assign_army_roles", "responder_orders", "hold_fight_orders_leash", "combat_actions", "record_damage", "prune_c4_c7_records"],
+      "checks": ["CR-07 fixture 00 at 450 s (first tick and 8 ticks)", "05 late raid detachment without defend mode, responder bound and attack orders"]
+    },
+    {
+      "change_id": "C5",
+      "functions": ["last_stand_due", "update_defense_decision", "home_assessment"],
+      "checks": ["06 at 600 s main-threat fixture", "05-zerg-1 344-377 s open-loop replay"]
+    },
+    {
+      "change_id": "C6",
+      "functions": ["fund_production", "overlord_protected", "manage_supply"],
+      "checks": ["direct fund_production fixture candidate vs parent", "02-zerg-2/02-zerg-1 270-600 s refusal scan"]
+    },
+    {
+      "change_id": "C7",
+      "functions": ["select_phase", "enemy_collapse", "enemy_collapse_over", "enter_end_game", "enter_late_from_end_game", "own_army_power", "select_army_mode", "squads_formable", "squads_dissolve_reason", "form_squads", "dissolve_squads", "update_squads", "squad_orders", "squad_reinforcements", "overlord_sweep", "sweep_sites", "overlord_actions", "remember_enemies"],
+      "checks": ["05 from 1440 s and 06 from 1260 s: end_game timing, objective separation, sweep freshness, squad distance to objectives", "full gen2 replays: end_game/squad/sweep events"]
+    },
+    {
+      "change_id": "C8",
+      "functions": ["prune_unit_records", "prune_c4_c7_records", "log_event", "observe_world", "choose_plan"],
+      "checks": ["loader validation", "state_growth.py on 05-zerg-2 (5143 ticks)", "12 full open-loop replays without exceptions", "standard-game intent identity before 240 s"]
+    }
+  ],
+  "unresolved_limitations": [
+    "C3 verification target only partly met: the projection is >= 2x the parent estimate at 3 of the 9 listed ticks, and ratio launches still fire in the open loop at 00 602.5/654.6 s and 06 811.1 s. At those ticks a sighting of >= 0.7x the projection reset the base to the visible power, as the plan's rule specifies. The rule was implemented literally rather than altered; Planner may recalibrate (e.g. keep part of the grown value on reset).",
+    "Parent kill-credit estimate is inflated by units leaving vision (00-zerg-2: 16000 credited vs about 100-175 engine-killed by 7:00-8:30). This lowers the confirmed estimate used by production/defence/launch. Only the projection compensates (refunds); the parent estimate is unchanged as the plan requires.",
+    "C2 counts drones in eggs toward the 26-drone third gate (parent drone_count convention).",
+    "All checks are synthetic or open-loop; no SC2 game was run in this call."
+  ]
+}

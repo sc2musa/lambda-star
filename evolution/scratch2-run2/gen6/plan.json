@@ -1,0 +1,226 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "scratch2-run2-gen6",
+  "editing_parent_id": "scratch2-run2-gen4",
+  "matchup": "ZvZ on AcropolisLE vs built-in Zerg CheatInsane (game-default build selection), game_step 8, 2400 s game limit",
+  "evidence": [
+    "DIGEST.md (paired comparison gen4 vs gen5, 24 seeds): parent scratch2-run2-gen4 won 15/24. Its 9 losses: 00 (35:30), 01 (12:04), 08 (10:16), 12 (10:25), 13 (15:32), 15 (11:53), 16 (16:20), 20 (11:08), 23 (12:04); 8 of 9 end before 16:30 with 0 enemy structures killed. Wins are long games ending with every enemy structure dead (bases at end P1/P2 9-15/0).",
+    "Decisive push timing: in the losses the first large home fight starts 8:30-9:20 (replay fights: 01 8:48 lost 12 drones/11 queens/8 spines; 13 8:51; 15 9:04; 20 8:30; 12 8:08; 08 7:41; 23 ~8:35). Wins survive the same timing (02 9:00-9:30 killed 4250 lost 1425).",
+    "Lurker timing decides that fight (replay builds, first Lurker): parent wins 8:21-8:58 (02 517 s, 03 527, 04 525, 05 518, 09 515, 10 516, 17 514, 18 516, 19 522, 21 519, 22 501); in 5 of 9 losses no Lurker existed before the collapse (01, 08, 12, 15, 20) although the Lurker Den had started 7:03-7:30. Army at 9:00 in game 02 (won): 8 queens, 6 roach, 4 lurker; game 01 (lost) at 8:30: 8 queens, 6 roach, 2 hydra, 0 lurker against 20 roach/11 ling/8 muta/6 infestor.",
+    "Tech gates cause the late Lurkers: Lair completes 5:18-6:06, but the Hydralisk Den starts only 6:14-6:55 (structure_plan gate drones>=44 or 6:00, deferrable in build mode until 6:30) and the Lurker Den 7:03-7:31 (gate drones>=48 or 6:45, deferrable until 7:00); first Hydralisk 7:28-9:18.",
+    "Minerals, not larvae or gas, limit the economy: feedback metrics (parent, 24 games) median vespene_at_300 196, minerals_at_300 32, ready_larvae_at_300 8.5, ready_drones_at_300 23 (ECON_MIN wants 41); at 600 s vespene 214, minerals 55, larvae 27. Game 02 trace 200-300 s: 20 drones, 6-10 idle larvae, 35-110 minerals, 200-340 gas, gas_off switching on at 310 s.",
+    "Cause of the gas float: extractor_target asks for the 2nd extractor as soon as the Roach Warren starts (~3:10) and gas_worker_limit allows drones//3 (6-7 of 20-23 drones) on gas; the only early gas consumers are Metabolic Boost (100), ~6 roaches (150), Lair (100) and a Ravager (75), which one saturated extractor (~170 gas/min observed in game 02 at 140-170 s) covers.",
+    "Drones at 8:00 decide close games: gen5 lost 04/07/10/14 (all parent wins) with 4-6 fewer drones at 8:00 than the parent on the same seed (timelines: 42 vs 46, 42 vs 43, 41 vs 47, 41 vs 46), after moving ~400 minerals of Evolution Chamber/upgrade spending before 8:00. Any earlier tech in this plan must be paid by recovered minerals, not by drones.",
+    "gen5 queen hold never fired in the games it won (00/01/16/20); it fired only during collapses that were already lost (04, 07, 10, 13, 14 policy_state). Its ling-flood 'lings first' rule fired only in D/E seeds (08, 12, 15, 20, 22) and lost seed 22, where banelings followed (gen5 lost the natural at 4:02; parent held 4:07-4:42 and won).",
+    "gen5 half-supply evidence: game 15 trace 267.9-276.1 s, 30/32 supply with an odd Zergling count, 27 queued Roach intents and no Roach egg until the Overlord finished; supply_used is the floor of the true value.",
+    "Runtime is healthy in the parent: final state 5.8-17 KB, policy_tick_ms_p95 1-4 ms, 0 rejected intents (feedback.json metrics)."
+  ],
+  "hypothesis": "The parent's fortress doctrine (spines + queens at the forward hall, waves, late base hunt) wins when burrowed Lurkers are on the spine line at the CheatInsane push (8:30-9:20) and loses when they are not; its Lurkers arrive 8:21-8:58 or never because the Hydralisk and Lurker Dens wait for drone/time gates after the Lair is already done. Building the Dens as soon as their prerequisites complete, guaranteeing 4 Lurkers, and keeping Lurkers on the fortress line until we are near max will put 4+ burrowed Lurkers at the push about one minute earlier. The tech is paid with minerals recovered by mining one extractor instead of two before the Lair starts (the parent floats ~200 gas at 5:00 while starving for minerals), so drones at 8:00 do not fall as they did in gen5.",
+  "parent_retention": [
+    {"area": "build order", "status": "retained (B1-B14); B14 handover changes Lair gate and gas only", "reason": "The opening is not the loss cause in A/B/C families (parent 14/19); gen5's opening edits (lings-first flood abort) lost seed 22."},
+    {"area": "economy/expansion", "status": "changed: C4 early gas discipline; drone schedule, floors, expansion rules retained", "reason": "vespene 196 / minerals 32 / 8.5 idle larvae at 5:00 (feedback metrics) show misallocated workers, not wrong targets."},
+    {"area": "construction", "status": "changed: C1 Den/Lurker Den timing; fortress spines, spores, Warren, evo retained", "reason": "Den gates delay Lurkers past the push (replay builds)."},
+    {"area": "technology", "status": "changed: C1 Lair gate 30 drones/4:00 and morph-hall kept free from 3:30; research order retained", "reason": "Lurkers absent at the push in 5/9 losses."},
+    {"area": "army composition", "status": "changed: C2 minimum 4 Lurkers with Hydralisk feed; shares retained", "reason": "Lurker count at the push differs between wins and losses (02 vs 01)."},
+    {"area": "scouting/memory", "status": "retained", "reason": "Intel flags fire correctly (early_roaches ~195-207 s in every game; ling_flood-type sightings in D/E only)."},
+    {"area": "micro/tactics", "status": "changed: C3 Lurkers hold the fortress until 150 supply; all other micro retained", "reason": "Lurkers that join the forced first wave (~7:20-7:50) would be absent from the 8:30 push; mobile army waves are retained so the army still attacks."},
+    {"area": "abilities", "status": "retained", "reason": "Inject/transfuse/creep/bile/burrow logic works in wins; no ability failure was found in the losses."},
+    {"area": "phases/attack doctrine", "status": "retained", "reason": "Forced first wave, assessed waves, maxed attack, stall-break and base hunt produce every win; the user's priority is that the army keeps attacking."}
+  ],
+  "priorities": [
+    {
+      "id": "P1",
+      "problem": "Burrowed Lurkers are missing or too few on the fortress line when CheatInsane's first max push arrives (8:30-9:20), because the Hydralisk/Lurker Dens wait for drone/time gates after the Lair completes.",
+      "evidence": ["first Lurker 8:21-8:58 in wins, none before the collapse in losses 01/08/12/15/20", "Hydra Den 6:14-6:55 although Lair done 5:18-6:06", "game 02 vs 01 army at the push"],
+      "expected_win_impact": "high: the push decides 6-7 of 9 parent losses (01, 13, 15, 16, 20, 23 and partly 12)",
+      "confidence": "medium: Lurker presence correlates with held pushes, but CheatInsane brings overseers and some losses have weak economies",
+      "reason": "Directly strengthens the doctrine that produced the parent's improvement without changing the opening or attacks."
+    },
+    {
+      "id": "P2",
+      "problem": "Two extractors and 6-7 gas drones from ~3:10 leave the economy mineral-starved (gas floats ~200) during 3:00-5:00, so drones stall at 20-25.",
+      "evidence": ["vespene_at_300 median 196, minerals_at_300 32, larvae 8.5", "game 02 trace 200-300 s"],
+      "expected_win_impact": "medium: ~3 extra mineral drones for ~1.5 min (~300 minerals, ~5-6 drones of compounding) and the funding for C1",
+      "confidence": "medium: gas needs before the Lair are small and deterministic; risk is roach/Lair delays if gas runs short",
+      "reason": "Pays for P1 without repeating gen5's drone loss."
+    },
+    {
+      "id": "P3",
+      "problem": "Early ling/baneling floods (D/E families: 08, 12, 15, 20, 22) damage the economy before 4:30.",
+      "evidence": ["parent 1/5 in D/E", "gen5 lings-first rule lost seed 22"],
+      "expected_win_impact": "medium: 4 losses",
+      "confidence": "low: no tested rule improved these seeds; lings-first regressed against banelings",
+      "reason": "Deferred: kept parent behavior; C4 leaves more minerals for the existing emergency defense."
+    },
+    {
+      "id": "P4",
+      "problem": "Half-supply rounding lets 2-supply trains be proposed at 1.5 true free supply.",
+      "evidence": ["gen5 game 15 trace 267.9-276.1 s"],
+      "expected_win_impact": "low: seconds of lost production",
+      "confidence": "high: deterministic accounting bug",
+      "reason": "Cheap correctness fix (C5)."
+    }
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "The CheatInsane max push at 8:30-9:20 decides most parent losses and Lurker presence is the clearest difference between held and lost pushes; C4 is the economic enabler that pays for it, and C5 is a correctness fix. Early-flood play (P3) is deferred because the only tested change regressed.",
+  "changes": [
+    {
+      "id": "C1",
+      "area": "technology timing",
+      "requirement": "structure_plan: LAIR entry when the Roach Warren exists (any progress), queen_count >= 2 and (drones_total >= LAIR_DRONES 30 or now >= LAIR_AT 240) [parent 36/255], reserve True, not deferrable. HYDRALISKDEN entry when a Lair/Hive is ready and (enemy air or drones_total >= DEN_DRONES 40 or now >= DEN_AT 345 s): [91, 1, reserve True, deferrable False] (parent: drones>=44 or 6:00 or air, deferrable before 6:30). The gate replaces an initial 'at Lair ready' design after a closed-loop economy simulation showed it cost ~9 drones at 6:00. LURKERDENMP entry as soon as the Hydralisk Den is ready and the Lair is ready: [504, 1, reserve True, deferrable False] (parent: drones>=48 or 6:45, deferrable before 7:00). queen_production keeps the pending Lair/Hive morph hall free from LAIR_HALL_KEEP_AT 210 s (parent 330 s). Expected: Lair start ~4:00-4:30, Den ~5:30-5:50, Lurker Den ~6:00-6:30 (build-time assumptions: Lair ~57 s, Den ~29 s, Lurker Den ~57 s; calibration needed).",
+      "retains": "Warren, evo, second evo, Infestation Pit, Hive gates; research order; fortress spines and defense queens"
+    },
+    {
+      "id": "C2",
+      "area": "army composition",
+      "requirement": "New lurker_target_count(ctx, state): when lurkers_available, max(MIN_LURKERS 4, share-based count) capped at MAX_LURKERS 16. lurker_morph_intents morphs while lurker_count < MIN_LURKERS even when the supply share is already reached (keeps 4 hydras when enemy air is known, as before). choose_army_unit: when the Lurker Den exists (any progress) and the Hydralisk Den is ready, and hydras (incl. eggs) + lurkers < MIN_LURKERS + (4 if enemy air else 0), the army choice is HYDRALISK (gas permitting; otherwise the parent fallbacks); the condition lives in lurker_feed_needed(ctx, state), hydras already ordered to morph excluded.",
+      "retains": "LURKER_SHARE 0.30/0.10, roach/hydra shares, ravager/overseer morphs, ling fallback when gas-starved"
+    },
+    {
+      "id": "C3",
+      "area": "tactics (lurkers)",
+      "requirement": "lurker_holds_home(ctx, state): True while supply_used < LURKER_ATTACK_SUPPLY 150 and phase != 'end_game'. army_strategy builds the wave from units excluding home-holding lurkers (wave_ready supply/power, launch_wave roles), so lurkers keep role 'rally'; lurker_goal returns the hold spot (or the defend point/fallback during home defense) for them. Lurkers still count in update_posture, defense_plan and the home-defense power. At >= 150 supply or end_game the parent behavior (lurkers follow the wave) applies.",
+      "retains": "burrow/unburrow rules, hold spot geometry, waves for every mobile unit, retreat rules"
+    },
+    {
+      "id": "C4",
+      "area": "economy/gas",
+      "requirement": "early_gas_phase(ctx): lair_count == 0 and now < EARLY_GAS_UNTIL 330 and drones_total < EARLY_GAS_DRONES 34. During it: extractor_target <= 1 (parent asked 2 at Warren start); gas_worker_limit <= 3 (parent drones//3); a hysteresis state['early_gas_hold'] stops gas mining at vespene >= EARLY_GAS_FLOAT 200 and resumes below EARLY_GAS_RESUME 100 (parent: 250 only before the Warren is ready). Outside the phase the parent rules apply unchanged (2nd extractor follows the Lair start or 34 drones/5:30).",
+      "retains": "gas_off float hysteresis, GAS_MAX_OFF release, extractor schedule after the Lair, live-extractor accounting"
+    },
+    {
+      "id": "C5",
+      "area": "supply accounting",
+      "requirement": "build_context: the supply budget is supply_left - 0.5 when the count of Zerglings + Banelings + Baneling cocoons is odd (half_supply_correction).",
+      "retains": "all overlord rules"
+    },
+    {
+      "id": "C6",
+      "area": "identity",
+      "requirement": "root.json name and the policy docstring use scratch2-run2-gen6; tree node ids unchanged; new state keys are scalars in initial_state (early_gas_hold).",
+      "retains": "all leaves"
+    }
+  ],
+  "strategy": {
+    "win_condition": "Out-drone CheatInsane to 3-4 mining bases while holding its first max push (8:30-9:20) at a fortified forward hall with Spine Crawlers, defense Queens and 4+ burrowed Lurkers that arrive about one minute earlier than in the parent; then use the AI's post-push weakness and our maxed roach/hydra/lurker army (retained waves, maxed attack, stall-break) to trade forward and hunt every remaining base.",
+    "build_order": [
+      {"id": "B1", "trigger": "game start (12 drones, 12/14)", "action": "Drones toward 13 supply; Overlord when free supply <= 2 with none pending (reserve 100).", "prerequisites": [], "completion": "supply incl. eggs >= 13", "recovery": "Reservation blocks drones until the Overlord is made; diagnostic first Overlord ~0:20."},
+      {"id": "B2", "trigger": "B1 done", "action": "Ensure 2 Overlords.", "prerequisites": ["B1"], "completion": "overlords incl. eggs >= 2", "recovery": "Reserve 100 until a larva is free."},
+      {"id": "B3", "trigger": "B2 done", "action": "Drones to 16 supply.", "prerequisites": ["B2"], "completion": "supply >= 16", "recovery": "Wait for larvae."},
+      {"id": "B4", "trigger": "B3 done", "action": "Natural Hatchery: premove nearest mineral drone at >= 180 minerals, build at 300 on the natural site.", "prerequisites": ["B3"], "completion": "townhalls + hatchery orders >= 2", "recovery": "3 failed placements block the site 120 s and the next safe site is used; diagnostic ~1:16-1:20."},
+      {"id": "B5", "trigger": "B4 done", "action": "Drones to 17.", "prerequisites": ["B4"], "completion": "supply >= 17", "recovery": "Wait for larvae."},
+      {"id": "B6", "trigger": "B5 done", "action": "Spawning Pool at the main tech spot.", "prerequisites": ["B5"], "completion": "Pool exists or a drone holds its order", "recovery": "Placement rotates after a 4 s attempt without a Pool; diagnostic ~1:40."},
+      {"id": "B7", "trigger": "B6 done", "action": "Drones to 17 while saving.", "prerequisites": ["B6"], "completion": "supply >= 17", "recovery": "Wait."},
+      {"id": "B8", "trigger": "B7 done", "action": "First Extractor on the nearest free main geyser (geyser unit target).", "prerequisites": ["B7"], "completion": "extractors >= 1", "recovery": "Retry every 4 s on the next free geyser."},
+      {"id": "B9", "trigger": "B8 done", "action": "Drones to 19, Overlord at <= 2 free supply.", "prerequisites": ["B8"], "completion": "supply >= 19", "recovery": "Overlord first when due."},
+      {"id": "B10", "trigger": "B9 done", "action": "Ensure 3 Overlords.", "prerequisites": ["B9"], "completion": "overlords >= 3", "recovery": "Reserve 100."},
+      {"id": "B11", "trigger": "Pool ready", "action": "First Queen at an idle ready Hatchery.", "prerequisites": ["B6"], "completion": "queens >= 1", "recovery": "Reserve the Queen cost until a hall is idle."},
+      {"id": "B12", "trigger": "Pool ready", "action": "4 Zerglings (scouts and early defense).", "prerequisites": ["B6"], "completion": "lings >= 4", "recovery": "Wait for larvae."},
+      {"id": "B13", "trigger": "natural ready or 2:50", "action": "Second Queen at the natural.", "prerequisites": ["B11"], "completion": "queens >= 2", "recovery": "Any idle ready hall after 2:50."},
+      {"id": "B14", "trigger": "all steps done, 180 s timeout, or real pressure", "action": "Hand over to macro: Metabolic Boost at 100 gas; ONE extractor (3 gas drones) until the Lair starts (C4); Roach Warren at 28 drones or 3:00 (scouted aggression: emergency defense with Warren, 1-2 natural spines, 4-6 roaches); Lair at Warren + 2 queens + 30 drones or 4:00 (C1) with the main hatchery kept free of queens from 3:30; 2nd extractor once the Lair starts; Hydralisk Den once the Lair is ready and 40 drones or 5:45 (at once vs air), Lurker Den the moment the Den completes (C1); third base at 26 drones after 2:30.", "prerequisites": ["B13"], "completion": "state opening_done, then Lair/Den/Lurker Den structures confirmed by type and build_progress", "recovery": "Pressure aborts into the parent's emergency defense; a destroyed Den/Lurker Den is re-planned by the same structure_plan entry (count by type incl. drone orders); a Lair morph is confirmed by LAIR/orders, never mistaken for a lost hatchery."}
+    ],
+    "economy_and_expansion": [
+      "RETAIN larva allocation order: drones below 12; army below the hard floor; drones below ECON_MIN (22@3:00, 32@4:00, 41@5:00, 48@6:00, 54@7:00, 58@8:00, 62@9:00, 66@10:00); army below the soft floor; drones below the drone target (16 per resource base + 3 per live extractor, cap 75); army. Build mode (drones below ECON_MIN, no threat) defers deferrable tech.",
+      "CHANGED (C4) early gas: until the Lair starts (or 5:30 / 34 drones) one extractor, at most 3 gas drones, and gas mining pauses at >= 200 banked gas until it falls below 100. Gas use in that window: Metabolic Boost 100, prepare roaches ~150, Lair 100, first Ravager 75, all covered by ~170 gas/min. The ~3 drones kept on minerals add ~300 minerals by 5:00, spent on drones by the existing allocation (8.5 idle larvae at 5:00 show larvae are available).",
+      "RETAIN gas after the Lair: extractor targets 2 (Lair started or >= 30 drones once the early phase ends), 3@36, 4@42, 5@50 with 3 bases, 6@56, then 2 per base up to 10 at 64 drones; gas drones drones//3 (none below 14, 3 below 20); gas_off float hysteresis (>= 300 and >= minerals + 200; resume < 150, minerals float or 120 s).",
+      "RETAIN expansion: nearest safe free site weighted away from the enemy; premove at 180 minerals; site blocked 120 s after 3 failures; only bases with >= 3000 minerals count as active so depleted bases are replaced; macro Hatchery only at >= 900 minerals with <= 1 larva; no expansion with enemies at our bases or an incoming army. 3rd base at 26 drones (after 2:30), 4th at 50 drones or 8:00, more when mineral drones saturate or minerals >= 1200.",
+      "RETAIN transfers every 8 s from over-saturated or mined-out bases; idle drones to open mineral lines; returning drones never re-tasked; drones consumed by structures are replaced by the schedule/target.",
+      "RETAIN Queens: inject queens min(ready halls, 3) + 1 creep queen at >= 30 drones; defense queens 1/2/3/4 at 5:30/6:30/7:30/8:30 (+1 defensive posture) with >= 3 resource halls or from 7:30; cap 10 (12 vs air); reservation from 6:30. CHANGED (C1): from 3:30 the hall that the pending Lair morph will use is not used for queens.",
+      "RETAIN early worker defense (pull <= 2 per raider, <= 12, before 4:00 against <= 8 non-baneling raiders) and economy_recovery below 20 drones."
+    ],
+    "construction": [
+      "RETAIN Pool, Extractors per target (C4 limits the early count), Roach Warren (28 drones / 3:00 / pressure / prepare), Evolution Chamber (42 drones and 3 bases or 5:15, deferrable before 6:00), second Evolution Chamber (56 drones or 7:30), Infestation Pit (50 drones after 9:00 or 11:00), Hive (Pit ready, >= 10:00). Tech placement rotates after a failed 4 s attempt (place_try); counts include drones holding the build order so nothing is duplicated.",
+      "CHANGED (C1): Lair at Warren + 2 queens + (30 drones or 4:00), reserved; Hydralisk Den when a Lair is ready and 40 drones or 5:45 or enemy air (reserved, never deferred); Lurker Den as soon as the Den is ready (reserved, never deferred). Reservation means larva spending cannot postpone these 300 minerals / 350 gas of tech; total mineral cost is unchanged, only ~45-60 s earlier.",
+      "RETAIN fortress spines at the forward resource hall (1/2/4/6 at 5:30/6:30/7:00/7:45, 8 in defensive posture), second hall 1/2 at 7:00/7:45, arc slots toward the map centre, one per hall per 6 s, skipped while enemies stand within 15, rebuilt by the same count rule; emergency natural spines (1, 2 vs banelings/early roaches) under prepare; reactive spores per resource hall after air intel; bank spines when maxed with >= 1500 minerals.",
+      "Lost key structures: each structure_plan entry counts existing structures of that type (any progress) plus pending drone orders, so a destroyed Den, Lurker Den, Warren or Pool is re-queued automatically when its prerequisites still hold; a Lair/Hive morph is counted by LAIR/HIVE type and morph orders (lair_count), so a morphing hall is neither a lost base nor a completed unrelated tech."
+    ],
+    "technology": [
+      "Path: Metabolic Boost -> Roach Warren -> Lair (C1 ~4:00-4:30) -> Hydralisk Den (Lair ready + 40 drones or 5:45, ~5:30-5:50) -> Lurker Den (at Den ready, ~6:00-6:30) -> Evolution Chambers -> Infestation Pit -> Hive. Research order retained: Metabolic Boost, Glial Reconstitution (Lair), +1 missile (exempt from build mode), +1 carapace, Grooved Spines/Muscular Augments (>= 4 hydras), +2/+3 after Lair/Hive, Burrow when gas >= 300 after 8:00, Lurker range/Adaptive Talons at Hive.",
+      "Gas budget 4:15-7:30 (~1500): Lair 100, Den 100, Lurker Den 150, Glial 100, +1 missile 100, 4 hydras 200, 4 lurker morphs 400, ravagers/roaches/overseer ~350; supplied by 2 extractors from ~4:40 and 3-4 from ~5:30 (parent schedule).",
+      "Production continues during tech: tech entries reserve only their own cost in leaf order (queens -> tech -> research -> morphs -> larva); the hard floor army and ECON_MIN drones keep using the remaining larvae and minerals.",
+      "Information that changes the path: confirmed spire/mutalisk/corruptor/brood lord -> parent air response (queens up to 12, spores per base, hydra share 0.55-0.65, lurker share 10%, 4 hydras kept); enemy lurkers -> 2 overseers, ravagers 1 per 4 roaches. Opportunity cost: ~200 minerals of Den/Lurker Den spent ~1 min earlier, paid by C4's recovered minerals."
+    ],
+    "army_composition": [
+      "RETAIN shares: before the Den roaches with ravagers 1 per 6 roaches (1 per 4 vs lurkers/static/roach-heavy/gas >= 400); with the Den 60% roach line / 40% hydra line; with the Lurker Den 40/60 and lurkers 30% of the line (10% vs air), max 16; vs air 45/55 or 35/65. Zerglings only before the Warren, under early pressure or when gas-starved.",
+      "CHANGED (C2): at least MIN_LURKERS 4 lurkers once the Lurker Den is ready (share permitting more); while hydras + lurkers < 4 (+4 kept hydras vs air) and the Lurker Den exists, the army larva choice is Hydralisk so morph candidates exist when the Den completes. Expected at 8:00 in normal games: 4 burrowed lurkers, 6-8 queens, 4-6 spines at the forward hall, 6-10 roaches/ravagers, 2-6 hydras.",
+      "RETAIN floors: hard floor 6@5:00 ... 30@8:00, 40@9:00, 52@10:00 capped at 0.6 x drones and raised by home threats, incoming armies and remembered enemy supply; soft floor after ECON_MIN. Army strength uses the POWER table (lurker 4.5 burrowed, 2.0 moving), not raw counts.",
+      "Roles: roaches/ravagers frontline and bile; hydras anti-air and DPS; lurkers static area damage on the approach; queens anti-air, transfuse and spine support; spines static frontline; 1-2 overseers detection. Omitted: mutalisks, infestors, ultralisks, brood lords (no evidence they win the 9:00 fight; gas goes to lurkers/upgrades)."
+    ],
+    "phases": [
+      {"phase": "opening", "entry": "game start", "objective": "Hatch-first two-base economy with 2 queens and 4 lings by ~3:00, no supply blocks.", "priorities": ["B1-B13 in order", "Overlord at <= 2 free supply", "worker pull only against small raids"], "transition": "all steps done, 180 s timeout, or real pressure", "fallback": "Pressure aborts into the parent's emergency defense (Warren, 1-2 natural spines, 4-16 roaches or capped lings)."},
+      {"phase": "early_game", "entry": "opening done", "objective": "Drone toward 41 by 5:00 on one extractor (C4); Warren, third Hatchery, Lair by ~4:00-4:30; prepare defense against scouted aggression.", "priorities": ["drones per ECON_MIN with 3 gas drones", "Lair at 30 drones/4:00 with the morph hall kept free", "prepare/emergency defense when intel or pressure"], "transition": "mid_game at 5:00 or Lair ready with >= 18 army supply", "fallback": "Under real pressure the parent emergency defense and economy_recovery apply; early gas phase ends at 5:30/34 drones even if the Lair is late."},
+      {"phase": "mid_game", "entry": "5:00 or Lair + 18 army supply", "objective": "Hydra Den at Lair ready + 40 drones or 5:45, Lurker Den at Den ready, 4 lurkers on the forward spine line by ~7:15-7:45; fortress spines and defense queens on schedule; forced first wave of the mobile army at >= 6:00 with >= 20 supply.", "priorities": ["Den/Lurker Den reserved", "hydra feed then 4 lurker morphs", "fortress spines/queens", "+1 missile", "first wave without lurkers"], "transition": "late_game at 55 drones on 3 bases or 9:00", "fallback": "If the Lurker Den is destroyed or delayed, the roach/hydra shares and fortress still hold; if gas is short, Zerglings fill the floor (parent)."},
+      {"phase": "late_game", "entry": ">= 55 drones on 3 ready bases or 9:00", "objective": "Hold the 8:30-10:30 max pushes on the spine/lurker line, then counter when posture is normal; max out to ~190 and attack with everything (lurkers join from 150 supply).", "priorities": ["anchored defense on the spine line", "upgrades +2/+3, Hive", "waves on power superiority or stall-break", "replace depleted bases"], "transition": "end_game when <= 1 enemy hall remembered, our power >= 2x estimate after 10:00 and a wave was launched, or at 18:00", "fallback": "Defensive posture (estimate >= 1.25x ours) raises forward spines to 8 and queens; hopeless fights regroup at the fallback instead of feeding."},
+      {"phase": "end_game", "entry": "enemy nearly destroyed or 18:00", "objective": "Find and kill every remaining structure; replace mined-out bases; keep the army alive between fights.", "priorities": ["overlord/overseer net over every expansion", "attack nearest remembered structure, else unvisited sites", "raid groups vs a second hall at >= 160 supply", "bank spines at max"], "transition": "game end", "fallback": "Retreat on ratio < 0.4-0.6, re-gather and re-launch at 1.2x the previous wave; visited sites reset after a full sweep so hidden bases are revisited."}
+    ],
+    "scouting": [
+      "RETAIN: two Zerglings at the first Pool lings (enemy natural -> main -> watch point; second route over the next three expansions) and one ling every 75 s; a replacement ling is ordered when none exists after 6:00.",
+      "RETAIN overlords: first to the enemy-natural watch point, second to our natural front, then expansion sites; damaged overlords and all overlords after air intel return home except the natural-front one; end-game net over unoccupied sites.",
+      "RETAIN memory: enemy structures until seen destroyed (an own unit within 6 of an unseen record), army units for 90 s (removed when low-health and missing, or when we stand on the spot); intel flags (bane_nest, roach_warren, lair, spire, lurker_den, mutalisk, ...), early_lings (>= 6 before 3:30), early_roaches (warren < 3:30 or roach < 4:30), greedy (3 halls before 4:30), one_base.",
+      "Information sought: expansion timing (greedy), early aggression (lings/roaches/banelings), air tech (spire/mutas -> spores, queens, hydra share), lurkers (overseers, ravagers), the remembered army size (posture, hard floor) and approach (incoming_supply in our half within 15 s). Confirmed facts are flags with first-seen time; inferred builds are only the prepare/greedy/posture states."
+    ],
+    "adaptation": [
+      "Scouted early aggression (early_lings / early_roaches / bane_nest) -> prepare until 5:30: Warren, 1-2 natural spines (2 vs banelings/early roaches), 4-6 roaches, lings capped at 8, queens +1, hard floor >= 8 (retained).",
+      "Real pressure (threat power >= 3 or >= 4 lings at bases before 6:00) -> opening abort, emergency roaches 0.6 x threat supply + 2 (4-16), drone target capped at max(24, drones), worker pull vs small raids (retained). C4 stops automatically only by its own time/drone/Lair conditions; under pressure the extractor count is already capped.",
+      "Air intel -> queens up to min(8, halls + 3) and cap 12, one spore per resource hall, hydra share 0.55/0.65, lurker share 0.10, 4 hydras kept back from lurker morphs (C2 then wants 8 hydra-line units).",
+      "Remembered enemy army >= 1.25x ours after 6:00 -> defensive posture (forward spines 8, +1-3 queens, waves only at >= 0.8x); leave after 20 s at >= 1.15x or at 185 supply (retained, 30 s dwell prevents oscillation).",
+      "Enemy lurkers -> 2 overseers with the army and ravager share 1/4 (retained).",
+      "Greedy enemy -> first wave at 18 instead of 26 supply (retained).",
+      "Incomplete scouting fallback: the time-scheduled fortress, the forced wave at 6:00 and the C1 Lurker path do not depend on intel, so a lost scout never stalls defense or attack."
+    ],
+    "micro": [
+      "RETAIN grouping: rally behind the forward hall (4.5 toward the map centre with >= 3 spines or in defensive posture, else 8); wave launches when >= 70% of the units are within 14 of the rally or after 20 s; reinforcements walk to the main group centre and join within 12; late raid group (>= 160 supply, >= 2 enemy halls) of 8 supply of lings/roaches to the farthest hall.",
+      "RETAIN engagement assessment: local power (POWER x health x upgrade bonus, air/ground split) within 14 of the group; retreat at ratio < 0.4 or < 0.6 after 6 s, or after losing 60% of the wave; no retreat at >= 190 supply with ratio >= 0.5; home threats >= max(3, 0.35 x army power) recall the attack.",
+      "RETAIN defense: anchored fight 2 behind the spine line (attack in reach within 12, step back beyond 7, attack-move to enemies within 9 of the anchor); hopeless (< 0.6, exit 0.75, >= 6 s) units not in contact regroup at the fallback; home-defense detachments while attacking.",
+      "RETAIN unit control: focus fire by priority (banelings, lurkers, infestors, vipers, ravagers, hydras...) and lowest health with an overkill cap of 1.1 x HP; zerglings step away from banelings when roaches exist; units that cannot hit air step away from air attackers toward the rally; stuck detection (no 1.5 progress in 8 s).",
+      "CHANGED (C3): lurkers hold the fortress hold spots (2.2 apart across the approach, extra rows 1.5 behind) and the home defense point until 150 supply or end_game; they burrow at enemies within 8 or on their spot and unburrow after 3 s without enemies within 11 when the goal is > 5 away. Separating them from the forced first wave keeps the 4 C2 lurkers on the line when the push arrives.",
+      "RETAIN overseers: one with the army/threat, extra ones sweep unvisited sites in the late game; overlords avoid anti-air."
+    ],
+    "abilities": [
+      "Queen Inject Larva (AbilityId 251) on the bound ready hall at >= 25 energy every ~29 s, confirmed by an energy drop of >= 20 within 6 s, else retried (retained).",
+      "Queen Transfusion (1664) at >= 50 energy on an own unit, queen, hall or Spine/Spore Crawler within 7 below 50% HP missing >= 75, 2 s per-queen spacing; precedes inject (retained).",
+      "Queen creep tumor (1694) by the creep queen at >= 25 energy and inject queens at >= 75 toward the rally; tumors spread (1733) up to 3 tries toward the enemy within 55% of the map distance (retained).",
+      "Ravager Corrosive Bile (2338) every 7.5 s at static defense (100), burrowed lurkers (90), or clusters of >= 3 stationary ground units within 9.5 (retained).",
+      "Lurker burrow (2108) / unburrow (2110) with 2.5 s spacing, confirmed by the 502/503 type change (retained; C3 changes only the goal).",
+      "Hydralisk -> Lurker morph (train 502 on a ready Hydralisk, ability 2332) out of combat (no enemy within 10), >= 70% HP, at most 2 per 1.5 s, confirmed by type change to egg/lurker within 4 s; 4 failures disable morphs for 180 s (retained; C2 changes the count).",
+      "Roach -> Ravager and Overlord -> Overseer morphs by target counts (retained). Burrow research and Infestor/Viper casters are not part of the strategy (no evidence they win the decisive fight)."
+    ],
+    "capability_gaps": [
+      "No ability-availability or cooldown query: lurker morph and bile rely on type-change confirmation and time spacing; fallback is the retained 4-failure 180 s back-off.",
+      "No build-time/research-time data in the observation: Den/Lurker Den/Lair completion is read from build_progress and unit types; the plan's timing estimates (Lair ~57 s, Den ~29 s, Lurker Den ~57 s) are calibration assumptions, not inputs.",
+      "Placement validity is only checked by the adapter's find_placement('near'); failed placements are detected by the absence of the structure after 4 s and retried at rotated offsets.",
+      "Snapshot/hidden enemy units are excluded from observations, so the remembered enemy army is an estimate with 90 s expiry; posture and floors treat it as uncertain."
+    ]
+  },
+  "feedback_response": [],
+  "measurable_predictions": [
+    "Hydralisk Den starts by ~5:50 (diagnostic 5:30-5:55 in normal games; parent 6:14-6:55) and the Lurker Den within ~20 s of the Den completing (6:00-6:35; parent 7:03-7:31) in replay builds; first Lurker by ~7:40 (parent 8:21-8:58).",
+    "First Lurker in normal-economy games at ~7:05-7:50 (parent 8:21-8:58); at least 4 Lurkers (incl. burrowed) exist at 8:30 in games that are alive and not under a collapse, and they stand within ~12 of the forward hall (policy trace / army composition at 8:30-9:00).",
+    "vespene_at_300 median falls from 196 to <= 140 and ready_drones_at_300 median rises from 23 to >= 25; ready_drones_at_600 median not lower than the parent's 45.5 by more than 2.",
+    "Second extractor starts after the Lair order (or 5:30/34 drones), not at the Roach Warren start (~3:10 in the parent).",
+    "Lurkers do not appear in the enemy half before 150 supply (army_activity: tracked types 502/503 absent from enemy-half counts before maxing), while first_twelve_army_in_enemy_half stays within ~60 s of the parent and peak_army_in_enemy_half is not lower by more than 3 on median (the mobile army still attacks).",
+    "No 2-supply train intent is proposed while the true free supply is 1.5 (odd Zergling count).",
+    "Wins >= 16/24 on the comparison seeds, with gains concentrated in A/C-family push losses (01, 13, 16, 23) and no more than 2 regressions among the parent's 15 wins."
+  ],
+  "success_criteria": [
+    {"metric": "ready_drones_at_300", "direction": "increase", "min_delta": 1.5},
+    {"metric": "vespene_at_300", "direction": "decrease", "min_delta": 40}
+  ],
+  "falsification": "The Lurker idea is falsified if Lurkers are present (>= 4) at the 8:30-9:20 push in most normal games yet the push still breaks the forward hall as often as in the parent, or if drones at 8:00 fall more than 3 below the parent on the same seeds (tech paid by drones, the gen5 failure). The gas idea is falsified if vespene_at_300 falls but drones at 5:00 do not rise, or if Lair/roach production is delayed by gas (Lair completion later than the parent on most seeds).",
+  "regression_risks": [
+    "Earlier Den/Lurker Den spend ~200 minerals ~1 minute earlier; if C4 does not recover that much, drones at 7:00-8:00 could drop (watch ready_drones_at_600 and drones at 8:00 vs parent).",
+    "Measured offline (coarse closed-loop economy simulation from the game-02 250 s snapshot, no enemy): with the Den gate the candidate trails the parent by 7 drones at 6:00, 11 at 6:30, 5 at 9:00 (57 vs 62) while its first Lurker finishes at 7:37 vs 8:23. The tech spending (Den, 3rd/4th extractor, Lurker Den, hydra feed ~500 minerals) is the cause; if real games show the gen5 pattern (fewer drones at 8:00 and lost macro games) the Den gate should move later rather than the lurker idea being dropped.",
+    "One extractor until the Lair may delay prepare roaches or the Lair itself when ling speed, 6 roaches and Lair all fall into 2:50-4:15; if gas is short the parent's ling fallback fills the hard floor.",
+    "Lurkers held home reduce the first waves by up to 4 units of power after ~7:30; stall-break/assessed waves might launch slightly later or retreat sooner.",
+    "Hydra feed makes 4-8 hydras before roaches once the Lurker Den exists, weakening the roach frontline for ~1 minute.",
+    "CheatInsane overseers can detect burrowed lurkers; lurker losses at the push could cost more gas than the parent's roaches did."
+  ],
+  "boundaries": [
+    "Only TASK inputs, the parent code, the compared gen5 policy and API.md capabilities were used; no game was launched.",
+    "No new ability IDs, observation fields or intent kinds; all actions are existing build/train/research/move/attack/cast/gather intents.",
+    "Forced first wave, assessed waves, maxed attack, stall-break, raid group and base hunt are retained for every mobile unit so the army still attacks; only lurkers stay on the fortress line until 150 supply.",
+    "New state is one scalar (early_gas_hold); no new per-tag collections.",
+    "Deferred: gen5 queen hold (never fired in its wins, unproven), gen5 lings-first ling-flood rule (lost seed 22 against banelings), earlier Evolution Chamber/+1 carapace (cost 4-6 drones at 8:00 in gen5), pre-emptive spores, pool-first opening (changes every game's trajectory without evidence of A/B/C weakness)."
+  ]
+}

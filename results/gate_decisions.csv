@@ -1,0 +1,119 @@
+run,generation,parent,candidate,parent_points,candidate_points,scored_seeds,improved,regressed,points_against_parent | earlier_policies,decision,lines_of_candidate
+stage1-multi,1,initial,stage1-multi-gen1,3.0,7.0,8,5,0,,promoted,4008
+stage1-multi,2,stage1-multi-gen1,stage1-multi-gen2,7.0,5.5,8,0,2,,rejected,4908
+stage1-multi,3,stage1-multi-gen1,stage1-multi-gen3,7.0,7.5,8,1,1,,rejected,5106
+stage1-multi,4,stage1-multi-gen1,stage1-multi-gen4,7.0,6.5,8,1,2,,rejected,4824
+stage1-multi,5,stage1-multi-gen1,stage1-multi-gen5,7.0,8.0,8,1,0,,rejected,5125
+stage1-multi-nocritic,1,initial,stage1-multi-nocritic-gen1,3.0,0.0,8,0,4,,rejected,5397
+stage1-multi-nocritic,2,initial,stage1-multi-nocritic-gen2,3.0,0.0,8,0,4,,rejected,5441
+stage1-multi-nocritic,3,initial,stage1-multi-nocritic-gen3,3.0,4.0,8,3,1,,rejected,5635
+stage1-multi-nocritic,4,initial,stage1-multi-nocritic-gen4,3.0,6.0,8,4,1,,rejected,6114
+stage1-multi-nocritic,5,initial,stage1-multi-nocritic-gen5,3.0,7.0,8,5,0,,promoted,6989
+stage1-multi-nopostmortem,1,initial,stage1-multi-nopostmortem-gen1,3.0,6.0,8,4,0,,promoted,4598
+stage1-multi-nopostmortem,2,stage1-multi-nopostmortem-gen1,stage1-multi-nopostmortem-gen2,6.0,8.0,8,2,0,,promoted,5224
+stage1-multi-nopostmortem,3,stage1-multi-nopostmortem-gen2,stage1-multi-nopostmortem-gen3,8.0,8.0,8,0,0,,rejected,6464
+stage1-multi-nopostmortem,4,stage1-multi-nopostmortem-gen2,stage1-multi-nopostmortem-gen4,8.0,7.0,8,0,1,,rejected,6717
+stage1-multi-nopostmortem,5,stage1-multi-nopostmortem-gen2,stage1-multi-nopostmortem-gen5,8.0,8.0,8,0,0,,rejected,5983
+stage1-single1,1,initial,stage1-single1-gen1,3.0,4.5,8,4,2,,rejected,2570
+stage1-single1,2,initial,stage1-single1-gen2,3.0,8.0,8,6,0,,promoted,2732
+stage1-single1,3,stage1-single1-gen2,stage1-single1-gen3,8.0,8.0,8,0,0,,rejected,2831
+stage1-single1,4,stage1-single1-gen2,stage1-single1-gen4,8.0,8.0,8,0,0,,rejected,2829
+stage1-single1,5,stage1-single1-gen2,stage1-single1-gen5,8.0,8.0,8,0,0,,rejected,2888
+stage1-single2,1,initial,stage1-single2-gen1,3.0,4.0,8,2,1,,rejected,2427
+stage1-single2,2,initial,stage1-single2-gen2,3.0,8.0,8,6,0,,promoted,2693
+stage1-single2,3,,,,,,,,,no change proposed,
+stage1-single2,4,,,,,,,,,no change proposed,
+stage1-single2,5,,,,,,,,,no change proposed,
+stage1-single3,1,initial,stage1-single3-gen1,3.0,6.0,8,4,1,,rejected,2276
+stage1-single3,2,initial,stage1-single3-gen2,3.0,8.0,8,6,0,,promoted,2459
+stage1-single3,3,,,,,,,,,no change proposed,
+stage1-single3,4,stage1-single3-gen2,stage1-single3-gen4,8.0,8.0,8,0,0,,rejected,2556
+stage1-single3,5,,,,,,,,,no change proposed,
+stage1-league1,1,initial,stage1-league1-gen1,3.0,8.0,8,6,0,8 / 8 | 8 / 8,promoted,2487
+stage1-league1,2,stage1-league1-gen1,stage1-league1-gen2,8.0,7.0,8,0,1,6 / 8 | 8 / 8,rejected,2577
+stage1-league1,3,stage1-league1-gen1,stage1-league1-gen3,8.0,6.0,8,0,2,8 / 8 | 8 / 8,rejected,2761
+stage1-league1,4,stage1-league1-gen1,stage1-league1-gen4,8.0,8.0,8,0,0,8 / 8 | 8 / 8,promoted,2965
+stage1-league1,5,stage1-league1-gen4,stage1-league1-gen5,8.0,8.0,8,0,0,8 / 8 | 8 / 8,promoted,3213
+stage1-league2,1,initial,stage1-league2-gen1,3.0,7.0,8,5,0,8 / 8 | 4 / 8,promoted,2568
+stage1-league2,2,stage1-league2-gen1,stage1-league2-gen2,7.0,7.0,8,0,0,5 / 8 | 8 / 8,promoted,2839
+stage1-league2,3,stage1-league2-gen2,stage1-league2-gen3,7.0,7.0,8,0,0,6 / 8 | 5.5 / 8,promoted,3063
+stage1-league2,4,stage1-league2-gen3,stage1-league2-gen4,7.0,8.0,8,1,0,7.5 / 8 | 5 / 8,promoted,3260
+stage1-league2,5,stage1-league2-gen4,stage1-league2-gen5,8.0,8.0,8,0,0,8 / 8 | 8 / 8,promoted,3408
+stage2-run1,1,stage1-league1-gen5,stage2-run1-gen1,1.0,0.0,8,0,1,,rejected,3267
+stage2-run1,2,stage1-league1-gen5,stage2-run1-gen2,1.0,0.0,8,0,1,,rejected,3727
+stage2-run1,3,stage1-league1-gen5,stage2-run1-gen3,1.0,1.0,8,0,0,,rejected,3983
+stage2-run1,4,stage1-league1-gen5,stage2-run1-gen4,1.0,2.0,8,1,0,,rejected,3851
+stage2-run1,5,stage1-league1-gen5,stage2-run1-gen5,1.0,3.0,8,3,1,,rejected,3661
+stage2-run2,1,stage1-league1-gen5,stage2-run2-gen1,1.0,3.5,8,3,0,,promoted,3222
+stage2-run2,2,stage2-run2-gen1,stage2-run2-gen2,3.5,3.0,8,0,1,,rejected,3640
+stage2-run2,3,stage2-run2-gen1,stage2-run2-gen3,3.5,2.0,8,0,2,,rejected,3430
+stage2-run2,4,stage2-run2-gen1,stage2-run2-gen4,3.5,4.0,8,1,1,,rejected,3510
+stage2-run2,5,stage2-run2-gen1,stage2-run2-gen5,3.5,5.0,8,2,0,,promoted,3598
+stage3-run1,1,stage2-run1-gen5,stage3-run1-gen1,8.5,14.0,16,7,1,,promoted,3702
+stage3-run1,2,stage3-run1-gen1,stage3-run1-gen2,14.0,14.5,16,2,2,,rejected,4036
+stage3-run1,3,stage3-run1-gen1,stage3-run1-gen3,13.0,15.0,15,2,0,,rejected,4226
+stage3-run1,4,stage3-run1-gen1,stage3-run1-gen4,14.0,16.0,16,2,0,,promoted,4240
+stage3-run1,5,stage3-run1-gen4,stage3-run1-gen5,16.0,16.0,16,0,0,,rejected,4376
+stage3-run2,1,stage2-run1-gen5,stage3-run2-gen1,8.5,13.5,16,6,1,,promoted,3824
+stage3-run2,2,stage3-run2-gen1,stage3-run2-gen2,12.5,11.5,15,2,3,,rejected,4058
+stage3-run2,3,stage3-run2-gen1,stage3-run2-gen3,13.5,15.5,16,2,0,,promoted,4308
+stage3-run2,4,stage3-run2-gen3,stage3-run2-gen4,15.5,16.0,16,1,0,,rejected,4460
+stage3-run2,5,stage3-run2-gen3,stage3-run2-gen5,15.5,15.0,16,1,1,,rejected,4759
+crossrace-run1,1,stage3-run1-gen4,crossrace-run1-gen1,6.0,7.5,20,4,2,,promoted,4529
+crossrace-run1,2,crossrace-run1-gen1,crossrace-run1-gen2,7.5,11.5,20,7,3,,promoted,4848
+crossrace-run1,3,crossrace-run1-gen2,crossrace-run1-gen3,11.5,13.0,20,4,2,,promoted,5065
+crossrace-run1,4,crossrace-run1-gen3,crossrace-run1-gen4,13.0,12.5,20,1,1,,rejected,5285
+crossrace-run1,5,crossrace-run1-gen3,crossrace-run1-gen5,13.0,10.0,20,0,5,,rejected,5230
+crossrace-run2,1,stage3-run1-gen4,crossrace-run2-gen1,6.0,11.0,20,7,2,,promoted,4634
+crossrace-run2,2,crossrace-run2-gen1,crossrace-run2-gen2,11.0,12.0,20,5,3,,promoted,4864
+crossrace-run2,3,crossrace-run2-gen2,crossrace-run2-gen3,12.0,11.0,20,4,4,,rejected,5148
+crossrace-run2,4,crossrace-run2-gen2,crossrace-run2-gen4,12.0,15.0,20,6,4,,promoted,4975
+crossrace-run2,5,crossrace-run2-gen4,crossrace-run2-gen5,15.0,16.0,20,3,1,,promoted,5138
+scratch1-run1,1,rush-script,scratch1-run1-gen1,1.0,18.0,24,17,0,,promoted,2473
+scratch1-run1,2,scratch1-run1-gen1,scratch1-run1-gen2,18.0,19.0,24,1,0,,rejected,2925
+scratch1-run1,3,scratch1-run1-gen1,scratch1-run1-gen3,18.0,18.0,24,0,0,,rejected,2720
+scratch1-run1,4,scratch1-run1-gen1,scratch1-run1-gen4,18.0,19.0,24,1,0,,rejected,3097
+scratch1-run1,5,scratch1-run1-gen1,scratch1-run1-gen5,18.0,20.0,24,2,0,,promoted,2679
+scratch1-run1,6,scratch1-run1-gen5,scratch1-run1-gen6,20.0,22.0,24,2,0,,promoted,3014
+scratch1-run1,7,scratch1-run1-gen6,scratch1-run1-gen7,22.0,20.0,24,0,2,,rejected,3201
+scratch1-run1,8,scratch1-run1-gen6,scratch1-run1-gen8,22.0,22.0,24,0,0,,rejected,3438
+scratch1-run1,9,scratch1-run1-gen6,scratch1-run1-gen9,22.0,22.0,24,0,0,,rejected,3290
+scratch1-run1,10,scratch1-run1-gen6,scratch1-run1-gen10,22.0,22.0,24,0,0,,rejected,3140
+scratch1-run2,1,rush-script,scratch1-run2-gen1,0,0,0,0,0,,rejected,2676
+scratch1-run2,2,rush-script,scratch1-run2-gen2,1.0,18.0,24,17,0,,promoted,2829
+scratch1-run2,3,scratch1-run2-gen2,scratch1-run2-gen3,18.0,17.0,24,1,2,,rejected,3187
+scratch1-run2,4,scratch1-run2-gen2,scratch1-run2-gen4,18.0,20.0,24,2,0,,promoted,3331
+scratch1-run2,5,scratch1-run2-gen4,scratch1-run2-gen5,20.0,24.0,24,4,0,,promoted,3543
+scratch1-run2,6,scratch1-run2-gen5,scratch1-run2-gen6,24.0,21.0,24,0,3,,rejected,3608
+scratch1-run2,7,scratch1-run2-gen5,scratch1-run2-gen7,24.0,21.0,24,0,3,,rejected,3660
+scratch1-run2,8,scratch1-run2-gen5,scratch1-run2-gen8,24.0,24.0,24,0,0,,rejected,3590
+scratch1-run2,9,,,,,,,,,no change proposed,
+scratch1-run2,10,,,,,,,,,no change proposed,
+scratch2-run1,1,scratch1-run2-gen8,scratch2-run1-gen1,10.0,6.5,24,2,5,,rejected,3947
+scratch2-run1,2,scratch1-run2-gen8,scratch2-run1-gen2,10.0,4.5,24,2,8,,rejected,4017
+scratch2-run1,3,scratch1-run2-gen8,scratch2-run1-gen3,10.0,11.0,24,1,0,,rejected,4076
+scratch2-run1,4,scratch1-run2-gen8,scratch2-run1-gen4,10.0,12.0,24,2,0,,promoted,4461
+scratch2-run1,5,scratch2-run1-gen4,scratch2-run1-gen5,12.0,13.0,24,2,1,,rejected,4678
+scratch2-run1,6,scratch2-run1-gen4,scratch2-run1-gen6,12.0,14.0,24,2,0,,promoted,4811
+scratch2-run1,7,scratch2-run1-gen6,scratch2-run1-gen7,14.0,14.0,24,0,0,,rejected,5013
+scratch2-run1,8,scratch2-run1-gen6,scratch2-run1-gen8,14.0,14.0,24,0,0,,rejected,5176
+scratch2-run1,9,scratch2-run1-gen6,scratch2-run1-gen9,14.0,14.0,24,0,0,,rejected,4966
+scratch2-run1,10,scratch2-run1-gen6,scratch2-run1-gen10,14.0,13.0,24,0,1,,rejected,4919
+scratch2-run2,1,scratch1-run2-gen8,scratch2-run2-gen1,10.0,2.5,24,1,9,,rejected,3941
+scratch2-run2,2,scratch1-run2-gen8,scratch2-run2-gen2,10.0,4.5,24,0,6,,rejected,3752
+scratch2-run2,3,scratch1-run2-gen8,scratch2-run2-gen3,10.0,9.0,24,5,5,,rejected,3773
+scratch2-run2,4,scratch1-run2-gen8,scratch2-run2-gen4,10.0,15.0,24,7,2,,promoted,3882
+scratch2-run2,5,scratch2-run2-gen4,scratch2-run2-gen5,15.0,13.0,24,4,6,,rejected,4172
+scratch2-run2,6,scratch2-run2-gen4,scratch2-run2-gen6,15.0,15.0,24,4,4,,rejected,4042
+scratch2-run2,7,scratch2-run2-gen4,scratch2-run2-gen7,15.0,14.0,24,5,6,,rejected,4007
+scratch2-run2,8,scratch2-run2-gen4,scratch2-run2-gen8,15.0,17.0,24,4,2,,promoted,4057
+scratch2-run2,9,scratch2-run2-gen8,scratch2-run2-gen9,17.0,17.0,24,1,1,,rejected,4230
+scratch2-run2,10,scratch2-run2-gen8,scratch2-run2-gen10,17.0,17.0,24,0,0,,rejected,4229
+rewrite1,1,stage2-run1-gen5,rewrite1-gen1,8.5,10.0,16,2,0,,promoted,3913
+rewrite2,1,stage2-run1-gen5,rewrite2-gen1,8.5,11.0,16,4,1,,promoted,3759
+rewrite3,1,stage2-run1-gen5,rewrite3-gen1,8.5,9.0,16,3,2,,rejected,3840
+rewrite4,1,stage2-run1-gen5,rewrite4-gen1,8.5,8.0,16,5,5,,rejected,3733
+rewrite5,1,stage2-run1-gen5,rewrite5-gen1,8.5,12.5,16,5,1,,promoted,3801
+rewrite6,1,stage2-run1-gen5,rewrite6-gen1,8.5,10.0,16,3,1,,promoted,3890
+rewrite7,1,stage2-run1-gen5,rewrite7-gen1,8.5,13.0,16,5,0,,promoted,3791
+rewrite8,1,stage2-run1-gen5,rewrite8-gen1,8.5,12.0,16,4,1,,promoted,3832

@@ -1,0 +1,46 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "rewrite7-gen1",
+  "editing_parent_id": "stage2-run1-gen5",
+  "evidence": [
+    "Parent vs CheatInsane Zerg: 8 W / 7 L / 1 time limit; greedy-branch games without an aggression flag 6/6 wins; games with aggression inferred <=240 s 1 W / 1 T / 6 L (policy_state opening_branch and flags.aggression_at per seed).",
+    "Safe-branch traces 02/08/13/14: 600-750 gas banked, 0-150 minerals, 9-17 idle larvae, 14-25 drones from 4:00 to 10:00; replay Lair 8:01-8:20 or none.",
+    "Counterattacks at 384-405 s (02/13/14) and 48-50 supply launches at 530-580 s (02/07/13/14) retreated with Roach losses (replay fights).",
+    "state_growth.py with the parent on seed-700900007: bounded state, 2.4 ms mean tick."
+  ],
+  "primary_hypothesis": "After early aggression the parent loses on mineral income, not defence: thinning banked gas, guaranteeing a drone floor between waves, adding front spines and not trading Roaches before 9:00-10:00 lets these games reach the parent's winning mid-game (45-55 drones, 3 bases, Lurkers) while no-aggression games are unchanged.",
+  "predicted_observable_change": "Only games with aggression inferred at or before 240 s change: vespene at 5:00 <=250, gas workers 0-1 per extractor while >200 gas is banked before the Lair, drones >=34 at 6:00 and >=45 at 10:00, 1-2 front spines between 5:30 and 12:00, no counterattack before 9:00 below 24 supply or 0.8x estimate, no threshold launch below 64 supply before 10:00. Games without early aggression issue identical intents to the parent (replayed: 0 differing ticks to 15:00 in 8 games).",
+  "possible_regressions": [
+    "More drones during the ~6:15 second bane wave could lose the natural when the fight is misjudged as favorable.",
+    "Front spines cost two drones and 200 minerals.",
+    "A seed-04-like winning counterattack could be blocked if the estimate is inflated; 14's losing counter (0.84) is still allowed.",
+    "Thinner pre-Lair gas could briefly delay Roaches; staffing returns to 3 below 100 gas.",
+    "Calibration values (floor table, gas band, spine timings, counter gate, launch supply) are untested in live SC2."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads; root name rewrite7-gen1; UNIT_TYPES identical to the parent (42 IDs); 7 registered actions.",
+    "Shadow replay parent vs candidate on recorded observations to 15:00: seeds 01,03,05,06,10,11,15,16 -> 0 ticks with differing intents (E1 gate).",
+    "Shadow replay to 12:00 on seeds 02/04/07/08/13/14: candidate trains 67/68/70/56/73/74 drones vs parent 25/36/49/16/48/50 on the same observations; floor_active from 176-184 s; counter_denied_early at 396 s (02) and 388 s (13); 04/07/14 counters allowed (ratio 0.84/1.02/0.84). Seeds 09/12 (flag 209 s): small differences (45/65 ticks).",
+    "Fixture E2: gas_per sequence on seed 02 at 300 s for (gas,minerals) (300,50),(450,50),(150,50),(90,50),(250,950),(250,300) = [1,0,0,3,3,1] as specified; with a Lair the [400,200] band keeps 3 at 300 gas.",
+    "Fixture E3: 8 ticks at reserved+80 minerals on seed 02 at 330 s: candidate trains Roach, Drone, Roach, Drone across ticks; parent on the same fixture trains only Roaches; with 14 enemy Roaches at the main (home_unfavorable) the floor is off and only army/overlords are trained; floor table 18/30/48 at 150/330/540 s and 0 without early rules.",
+    "Fixture E4: front_spines_wanted 0 at 24 drones, 2 at 7:00 with 34+ drones and a spine build task issued; 0 after 12:00.",
+    "Fixture E5: attack_threshold 64 at 8:20 in early games, 48 for greedy without aggression; counter_allowed false at 17 supply or <0.8x estimate, true at 27 supply/0.84x and after 9:00. Launch replay: 570-600 s dip found and fixed (EARLY_LAUNCH_UNTIL 600); after the fix the early games launch at 64+ supply (07 660 s, 13 661 s).",
+    "Full replay of all 16 traces (about 64k ticks): no exceptions, 0 intents with a non-own actor, invisible unit target or off-map point; final state 10-32 KB.",
+    "state_growth.py --match seed-700900007 --policy output: 6721 ticks, mean 2.6 ms, worst 13.6 ms, every key bounded (same profile as parent 2.4/12.5 ms); seed-700900006 mean 2.5 ms.",
+    "Not run: live SC2 games (not permitted in this call)."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "E1", "functions": ["early_rules", "plan_strategy"], "checks": ["Fixture E1 (no flag/240/252.9)", "Shadow identity on 8 non-early seeds"]},
+    {"change_id": "E2", "functions": ["gas_bank_band", "update_gas_staffing"], "checks": ["Fixture E2 gas_per hysteresis sequence and Lair band", "Shadow gas_per trace on seed 02 (0 while 600+ banked, 3 below band)"]},
+    {"change_id": "E3", "functions": ["economy_floor", "drone_target", "economy_floor_turn", "manage_larva"], "checks": ["Fixture E3 alternation vs parent contrast", "Fixture E3 emergency off", "Shadow drone counts on early seeds"]},
+    {"change_id": "E4", "functions": ["front_spines_wanted", "static_wanted", "manage_static_defense"], "checks": ["Fixture E4 table, build task issued, expiry at 12:00"]},
+    {"change_id": "E5", "functions": ["attack_threshold", "counter_allowed", "update_army_mode"], "checks": ["Fixture E5 thresholds and counter gate", "Launch replay on 02/07/13/14 before and after the 600 s fix"]},
+    {"change_id": "E6", "functions": ["initial_state", "economy_floor_turn"], "checks": ["state_growth.py seed 07/06", "Full 16-trace replay state bytes and intent validity"]}
+  ],
+  "unresolved_limitations": [
+    "All new thresholds are calibration values validated only on recorded parent observations; live behaviour (holding the 6:15 wave with more drones) is unverified.",
+    "Recorded-observation replays do not reflect the candidate's own command effects (units and resources follow the parent's game)."
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage2-run2-gen2",
+  "evidence": [
+    "Parent stage2-run2-gen1: 3 wins (seeds 3, 4, 7: ling/bane or early-pool AI), 1 time limit (seed 1), 4 losses (seeds 0, 2, 5, 6: roach AI) vs CheatInsane Zerg (DIGEST.md).",
+    "Losses: first wave killed 0-6 drones; then 2-3 'favorable'/'stale_pressure' re-attacks on stale memory were lost (traces 380-540 s; replay fights); drones 21-28 with 10-26 idle larvae until ~8:30; the AI's 9:02-9:28 push met 2-10 Roaches.",
+    "Open-loop replay of the parent's recorded observations through the candidate: first-wave kill accounting 0/6/2/0 workers in seeds 0/2/5/6 (replay truth 0/6/4/0) -> consolidate; 22 workers + 1 townhall in seed 4 and 22 + 1 in seed 1 -> crippled -> parent pressure."
+  ],
+  "primary_hypothesis": "Keeping the parent's opening and first wave, but branching after the wave on observed kills (crippled AI -> parent pressure; otherwise consolidate: drones to 44+, third base, staged Queens/Spines, army floor, exits only on a defended push, strength vs an inferred benchmark, timeout or maxed), keeps the three wins and turns roach-build games into held pushes followed by counterattacks.",
+  "predicted_observable_change": "Roach seeds: campaign.stage 'consolidate' right after the first-wave retreat, no favorable/stale/forced attacks while consolidating, ready_drones_at_600 >= 44 (parent 24-34), army supply >= 50 at 9:00, the 9:00 push fought at the front base with Spines, then mode_reason counterattack_after_defense. Ling/bane seeds: same opening and first-wave timing, wave_kills >= 12 workers, pressure kept.",
+  "possible_regressions": [
+    "Kill tracking undercount could send a crippling wave into consolidate (seed 4 relied on a 540 s re-attack).",
+    "Drone-first leaves ~20 army supply plus Queens/1 Spine until 36 drones or 8:00; an earlier AI attack could take the third base.",
+    "Counted kills leave enemy memory, so army_depleted retreats are rarer (seed 4 open loop: the first wave kept attacking instead of retreating at 496 s).",
+    "The inferred benchmark is high after 10:00, so consolidate exits rely on defended pushes, the 240 s timeout gate or maxed supply."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads, name stage2-run2-gen2, 197 functions, 41 UNIT_TYPES (parent list retained), bundle_sha256 de0b67bfc35147828945d9d4e95319da80320e445353dbd2ccadd3eadd93ebd1.",
+    "Open-loop replay of all 8 parent traces (seeds 0-7, 1561-6721 ticks each) through the full tree with code_policy.tick: 0 exceptions; every intent passed validate_intent; 0 intents with a non-own actor, a unit target neither own nor visible, an off-map point, or a duplicate actor in one tick; policy p95 1.4-4.3 ms, max 11.0 ms.",
+    "state_growth.py --match 01-stage2-run2-gen1 --policy output (40-minute game, 6721 ticks): total state 7-30 KB tracking own unit count; enemy_prev 0-2 KB; mean tick 2.1 ms, worst 11.3 ms.",
+    "Stage outcomes on recorded observations: seeds 0/2/5/6 -> consolidate at 340.0/375.7/392.5/337.5 s; seed 1 -> crippled at 399 s then parent pressure/timed-consolidate cycle; seeds 3/4/7 -> first wave stays open with 25/32/28 workers and 3/3/2 townhalls killed.",
+    "Parent-vs-candidate intent diff on identical observations: identical for 696-967 ticks in seeds 2/3/4/7 (through the opening and into the first wave or the early ling defence); every first difference comes from counted kills leaving enemy memory (attack-move fight points differ slightly or a memory-only target is no longer chased).",
+    "tmp_tests.py 63/63 PASS: T1 kill tracking (damaged worker counted; full-HP, far and next-to-Extractor drones not; Roach at 34% counted and at 83% not; completed Hatchery = town; wave counters; enemy_prev bounded; 90 s decay); T2 campaign branch (6 workers -> consolidate, 12 workers or townhall -> pressure, crippled 2 retreats -> timed consolidate 75 s -> pressure, army gone ends wave, launch from consolidate -> pressure with exit reason, failed counter -> consolidate); T3 exits (prior 88.4 weight at 9:00 blocks 60, 4000 kills allow strength exit, min time, timeout 125 vs 121.1 threshold, 70-supply gate, maxed, timed consolidate only maxed, counter gate with/without kills, crippled prior 0); T4 drone-first gate (6 cases) and real 420 s seed-2 tick (larvae -> Drones only; 7 Drones with 600 minerals); T5 staged Queens (towns+1) and 1 front Spine before 36 drones/8:00; T6 anchor (parent goal before launch, anchor when outmatched, threat when even, home-area radius); I1-I5 seeds 2 and 6 consolidate integration (Drones >> army trains, Spines requested, queen target up to towns+2, no favorable/stale/forced attacks, enemy_prev <= visible); T7 full-tree multi-tick push at the front base: defend with attack orders, 16 dying Roaches -> no counter (inferred ~3000 remaining), 40 dying Roaches -> counterattack_after_defense and stage pressure, push leaving at full HP -> no kills, no counter."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["track_enemy_losses", "record_enemy_kill", "decayed_recent_kills", "observe_world", "initial_state"],
+     "checks": ["T1 kill tracking unit tests (6 cases)", "open-loop kill counts vs replay truth in 8 seeds", "T7 kill counts 1600/4000/0", "I5 enemy_prev bounded by visible enemies"]},
+    {"change_id": "C2", "functions": ["update_campaign", "record_campaign_mode", "end_wave", "open_wave", "wave_crippled", "enter_consolidate", "enter_mode"],
+     "checks": ["T2 campaign branch tests (8 cases)", "open-loop stage outcomes seeds 0-7", "seed 1 crippled -> parent pressure/timed consolidate cycle"]},
+    {"change_id": "C3", "functions": ["enemy_prior_weight", "consolidate_benchmark", "consolidate_ready", "counter_due", "counterattack_allowed", "anti_air_ready", "update_army_mode"],
+     "checks": ["T3 exit and gate tests (10 cases)", "T7 full-tree defend -> counterattack scenarios", "I4 no favorable/stale/forced attack while consolidating"]},
+    {"change_id": "C4", "functions": ["drone_target", "army_floor", "near_base_threat", "compute_army_need", "queen_target", "consolidate_economy_ready", "consolidate_drone_first", "manage_larva", "third_base_due"],
+     "checks": ["T4 drone-first gate tests", "T4 real 420 s seed-2 tick (175 and 600 minerals)", "T5 staged queen target", "I1 Drones vs army trains in consolidate (seeds 2, 6)", "I3 queen target towns+2 after 36 drones/8:00"]},
+    {"change_id": "C5", "functions": ["consolidate_front_spines", "consolidate_natural_spines", "static_wanted"],
+     "checks": ["T5 1 front Spine before the economy is ready", "I2 Spines requested in consolidate (wanted 3, build intents for type 98)"]},
+    {"change_id": "C6", "functions": ["near_own_town", "defend_anchor", "control_army", "update_army_mode"],
+     "checks": ["T6 anchor and home-area tests (4 cases)", "T7 defend mode with attack orders at the front base", "parent/candidate diff: early defence before launch unchanged"]}
+  ],
+  "unresolved_limitations": [
+    "All checks are offline: open-loop replays of the parent's observations (our commands do not change them) and synthetic fixtures. No live SC2 game was run, so the closed-loop economy (drones by 7:30-10:00), the 9:00 home fight and the counterattacks are predictions, not observed results.",
+    "Calibration values (ENEMY_ARMY_PRIOR, CONSOLIDATE_FLOOR, kill thresholds, drone/spine/queen staging) come from 4-5 replays and need live confirmation."
+  ]
+}

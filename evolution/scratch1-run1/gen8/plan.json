@@ -1,0 +1,548 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "scratch1-run1-gen8",
+ "parent_id": "scratch1-run1-gen6",
+ "evidence": [
+  "evidence/DIGEST.md + index.json: parent scratch1-run1-gen6 won 22/24 games (every Medium..CheatVision and CheatMoney game, CheatInsane 23) and lost only CheatInsane 07 (12:25) and 15 (14:22). gen7 (posture-gated drone-first) kept 20 wins but lost 06/14 (CheatMoney) in addition and did not fix 07/15 (07-7 12:36, 15-7 15:03).",
+  "Offline signature scan of all 24 parent traces (largest enemy army POWER visible at once): 07 46.0 at 365 s, 15 46.4 at 341 s; every other game stays <= 34.4 until 450 s (14: 34.4; 18: 31.0; 23: 29.2). A >= 40 gate before 450 s separates the two losses from all 22 wins.",
+  "Determinism: an offline open-loop replay of the parent over its own 24 traces reproduces every recorded intent (0 mismatched ticks); gen5/6/7 produced identical games wherever their decisions were identical (DIGEST: 00-05, 08-12, 16-21 identical across gen6/gen7).",
+  "15 (parent): the AI's first wave was beaten at home on our creep with 3 Spines and 6 Queens, 8:56-9:22, 5225 killed vs 2225 lost (replay fight 1). At 11:00 the S4 180 s anti-turtle fallback attacked a 42-unit / 87-power army in the middle and lost 4900 vs 3300 (fight 2, trace 660-690 s army supply 70 -> 5); the AI then killed every base 11:33-14:22.",
+  "07 (parent): at 440 s an attack on a decayed estimate (peak 46 at 365 s) met a 58-power army at the AI natural and lost 1575 vs 875 (fight 2, trace army supply 55 -> 30). The AI's 9:21 wave then met 32 army supply and won 6675 vs 2225 at (117,60).",
+  "15 (parent) tech under S2: Lair 8:36, Hydralisk Den 8:41, 1 upgrade by 10:00 vs the AI's 9; trace 365-660 s minerals 0-150 with 300-650 gas banked and 6-30 idle larvae (army-first mineral starvation).",
+  "gen7 15 and 07: drone-first under the posture (60-63 workers at 9:00) lost the 9:00 home fight (15-7: 6375 vs 4825; 07-7: 9325 vs 5800), so trading army for drones before the first wave is falsified as the fix.",
+  "Replay AI facts 07/15 (engine truth, not visible to the policy): AI maxes 193-200 supply at 9:30-10:00 with 72-74 workers, re-maxes within ~60 s (15: army 4050 at 9:30 -> 6200 at 10:00 -> 10425 at 10:30), floats 2-11k minerals later; army after 10:00 Roach/Hydralisk/Infestor/Baneling/Mutalisk/Viper, Lurkers from 9:18, Ultralisk cavern 12:40 (15), Hive 9:08-9:39.",
+  "selection_rule: time_limit_score 0.5, min_net_improved_pairs 2; both remaining losses must improve (win or 40:00 time limit) and no other pair may regress.",
+  "API.md / python_sc2_reference.json / ids.json: cast intents call Unit(AbilityId) without availability checks; MORPH_LURKER 2332, BURROWDOWN_LURKER 2108, BURROWUP_LURKER 2110, LURKERDENMP 504 (built by a Drone, BUILD_LURKERDEN 1163), LURKERMP 502, LURKERMPBURROWED 503, LURKERMPEGG 501 exist; no creep/pathing/cooldown observation."
+ ],
+ "hypothesis": "The parent's macro, timing and attack cycle win every game except the two CheatInsane games (07/15), and only those two show a >= 40 POWER enemy army before 7:30. In both, the decisive loss was an attack into the larger AI army (07 at 7:20, 15 at 11:00) followed by the AI's next wave breaking a depleted army, while the one fight held at home on creep behind Spines and Queens (15, 8:56) traded 2.3:1. A sticky overmatch posture gated on that signature - no attacks except maxed with a 1.2x edge or right after a crushed wave, growing Spine walls at every forward base, Lair and upgrades funded first, more Queens, Spine-credited army floor and burrowed Lurkers behind the walls - should hold the AI's repeated max waves long enough to reach the 40:00 time limit or a counter-attack win in 07 and 15, while the other 22 games replay the parent's decisions exactly.",
+ "strategy": {
+  "win_condition": "Against every opponent that does not show the overmatch signature: the parent's game - hatch-gas-pool, a 5:40 Roach/Ravager timing reinforced until it ends, then three/four-base Roach/Ravager/Hydralisk macro with +1/+2/+3, attack/retreat cycles and base hunting (retained unchanged). Against an opponent that fields >= 40 POWER of army before 7:30 (a cheating economy we cannot match): stop attacking into it, turn the forward bases into Spine/Lurker/Queen fortresses on our creep, trade its maxed waves at 2:1 or better, and only counter-attack when maxed with an edge or after a crushed wave; a 40:00 time limit is an accepted outcome, a counter-attack win the upside.",
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "game start (8 drones, 12 supply cap)",
+    "action": "Drones from every larva while supply_left >= 2 (opening drone cap 20); retained parent",
+    "prerequisites": [],
+    "completion": "13 supply",
+    "recovery": "larvae idle only when minerals < 50"
+   },
+   {
+    "id": "B2",
+    "trigger": "supply_left + 8 x pending < 2 below 13 supply (diagnostic 0:18-0:28)",
+    "action": "Overlord from larva (needs_overlord/train_overlord, retained)",
+    "prerequisites": [
+     "larva",
+     "100 minerals reserved"
+    ],
+    "completion": "Overlord egg observed (order 1344)",
+    "recovery": "RUNNING reserves 100 minerals until affordable"
+   },
+   {
+    "id": "B3",
+    "trigger": "16 supply or 95 s, no early pressure without a Pool",
+    "action": "natural Hatchery at map.expansions[1], exact placement; drone pre-moves at 190 minerals (diagnostic 1:16-1:18)",
+    "prerequisites": [
+     "drone",
+     "300 minerals"
+    ],
+    "completion": "townhall count rises",
+    "recovery": "retry; 3 failures block the site 60 s and switch to near placement; stale pre-move released (C1)"
+   },
+   {
+    "id": "B4",
+    "trigger": "natural placed and 16 supply",
+    "action": "first Extractor on the geyser nearest the main (diagnostic 1:23-1:25); 2 workers below 18 drones, then 3",
+    "prerequisites": [
+     "visible geyser"
+    ],
+    "completion": "extractor count rises",
+    "recovery": "request fails after 1.6 s without the build order and is retried"
+   },
+   {
+    "id": "B5",
+    "trigger": "17 supply with 2 halls, or 110 s, or early pressure",
+    "action": "Spawning Pool beside the main mineral line (diagnostic 1:53-1:55)",
+    "prerequisites": [
+     "200 minerals"
+    ],
+    "completion": "Pool observed",
+    "recovery": "retry with a shifted point after 2 failures"
+   },
+   {
+    "id": "B6",
+    "trigger": "Pool ready (~2:42)",
+    "action": "one Queen per ready hall (+1 creep Queen from 2:30), one Zergling pair to scout, Roach Warren immediately",
+    "prerequisites": [
+     "Pool ready",
+     "150 minerals per Queen/Warren"
+    ],
+    "completion": "Queen orders 1632 and Warren observed",
+    "recovery": "Queens reserve only while below one per hall"
+   },
+   {
+    "id": "B7",
+    "trigger": "Warren started; 28 and 36 drones",
+    "action": "Extractors 2 and 3",
+    "prerequisites": [
+     "Warren"
+    ],
+    "completion": "3 extractors",
+    "recovery": "free_geysers skips taken geysers"
+   },
+   {
+    "id": "B8",
+    "trigger": "Warren ready (~3:35)",
+    "action": "Roaches by TIMING_FLOOR (8 army supply at 4:00, 24 at 5:00, 34 at 5:30), drone cap 38 from 200 s, Ravagers 1 per 3-4 Roaches with >= 200 gas",
+    "prerequisites": [
+     "Warren ready"
+    ],
+    "completion": "32 army supply",
+    "recovery": "gas-blocked larvae fall back to drones below the cap, then Zerglings"
+   },
+   {
+    "id": "B9",
+    "trigger": "army supply >= 32 (diagnostic 5:37-5:45; 7:00 deadline)",
+    "action": "Roach/Ravager push at the enemy natural/known structures, reinforced in cohorts",
+    "prerequisites": [
+     "32 army supply",
+     "power >= 1.2 x remembered enemy power"
+    ],
+    "completion": "attack mode; ends on retreat, defense or victory",
+    "recovery": "local losing retreat; F2 forces a retreat the tick the overmatch posture starts"
+   },
+   {
+    "id": "B10",
+    "trigger": "push launched or 7:00",
+    "action": "third Hatchery, Lair, first Evolution Chamber, Hydralisk Den after Lair, +1 missile then +1 carapace, Glial (retained)",
+    "prerequisites": [
+     "push launched"
+    ],
+    "completion": "Lair 6:49-6:54, Den 6:57-7:13 (diagnostic)",
+    "recovery": "high threat suspends non-defensive construction and research"
+   },
+   {
+    "id": "B11",
+    "trigger": "strong posture flag (S1: visible army power >= 34 before 15:00)",
+    "action": "S2-S6 retained: drone cap 62/70, army floor 1.2 x estimate, 3 forward Spines, +3 Queens, estimate-gated attacks with counter and fallbacks",
+    "prerequisites": [
+     "S1 flag"
+    ],
+    "completion": "flag set (sticky)",
+    "recovery": "3 failed forward Spine/Spore requests pause forward defense 60 s"
+   },
+   {
+    "id": "B12",
+    "trigger": "overmatch flag (F1: visible army power >= 40 at once before 450 s; diagnostic 07 365 s, 15 341 s)",
+    "action": "F2 pull a running push home; F5 Lair at once (priority_technology before construction), then +1 missile/+1 carapace, Glial, Grooved/Muscular, +2/+2; F3/F4 three Spines per forward base growing by one per 60 s (7 at the front base, 4 elsewhere); F7 Queens to halls+6 (cap 12)",
+    "prerequisites": [
+     "S1 also set",
+     "Pool and >= 2 ready halls for Spines"
+    ],
+    "completion": "Lair order 1216 within ~30 s of the flag when 150/100 is available (offline 15: 358 s); first K: Spine request issued",
+    "recovery": "Lair reservation holds 150/100 until affordable; failed Spine placement retries 1.5 closer to the Hatchery, 3 failures pause Spines 60 s"
+   },
+   {
+    "id": "B13",
+    "trigger": "overmatch and Hydralisk Den ready (diagnostic 07 ~9:00)",
+    "action": "F8 Lurker Den (100/150, Drone build, structure slot 6 by the main); then Hydralisks morph to Lurkers up to half the Hydralisk line (a third with enemy air), max 10",
+    "prerequisites": [
+     "Lair",
+     "Hydralisk Den ready"
+    ],
+    "completion": "Lurker Den observed; Lurker eggs (501) then Lurkers (502/503)",
+    "recovery": "a rejected morph leaves the Hydralisk and the next tick retries; the Den is rebuilt by the count-based wishlist if destroyed"
+   },
+   {
+    "id": "B14",
+    "trigger": "overmatch, Lair, 10:00 and >= 45 drones",
+    "action": "Infestation Pit then Hive (+3 upgrades); parent 11:00 / 55 drones without the posture",
+    "prerequisites": [
+     "Lair ready"
+    ],
+    "completion": "Pit observed, Hive order 1218",
+    "recovery": "retried by the wishlist; paused during high threat"
+   }
+  ],
+  "economy_and_expansion": [
+   "Retained (parent): drone_target = 16 per active base + 3 per live extractor + 2, opening cap 20, early-game cap 44, timing cap 38 until the first push ends, global cap 72; bases wanted 3 at 30 drones/4:30, 4 at 52 drones/9:00, 5 at 13:00, 6 at 18:00 with 800 minerals; nearest safe free site biased away from the enemy; mined-out halls confirmed after 8 s without patches; macro Hatchery only when larva-starved with 700 minerals.",
+   "Retained (S2) under strong/overmatch: drone cap 62 before 15:00 and 70 afterwards; army floor >= 1.2 x enemy_estimate bounded by 4 + 1.6 x drones (army-first before the first wave - gen7's drone-first variant lost the 9:00 fight).",
+   "Changed (F6, overmatch only): every ready Spine within 12 of a forward base subtracts 1.5 army supply from the floor (a Spine is ~1.5 Roaches of defensive POWER for 100 minerals and no supply/larva), so the growing wall frees larvae for drone replacement.",
+   "Changed (F6, overmatch only): gas-to-mineral rebalancing at > 500 gas with < 150 minerals and >= 3 larvae (off below 200 gas or above 600 minerals); parent threshold 900/300 otherwise. Evidence: 15 banked 300-650 gas with 0-150 minerals and 6-30 larvae.",
+   "Retained gas schedule (3 to the timing, 4 with Lair at 44 drones, 5 at 54, 6 at 60, 8 at 66 on 4 bases, 2 per active base from 11:00) and drone evacuation of overrun bases (S6).",
+   "Queens (F7): under the posture halls + 1 + 5 (cap 12; parent posture +3 cap 10): mineral-only, no larva, Transfusion and anti-air on our creep; first Queen per hall reserves, extras do not.",
+   "Hatchery for larvae vs resource base: retained distinction - macro Hatchery only with >= 700 minerals and no larvae; resource bases come from wanted_bases/active_bases; replacement bases are taken when an active base is mined out (late game 40-minute horizon needs 4-5 bases).",
+   "Supply (retained C2): larva-aware Overlord buffer."
+  ],
+  "construction": [
+   "Retained: ordered wishlist (natural, Extractors, Pool, Warren, early-pressure Spine, third/later Hatcheries, Evolution Chambers, extractor growth, Hydralisk Den, Spores vs air, Infestation Pit, Spire vs Brood Lords, macro Hatchery); first unaffordable item reserves its cost; outstanding requests reserve cost and drone; confirmation by rising structure count; failure after 1.6 s without the build order or 45 s.",
+   "Changed (F3/F4, overmatch only, replaces S3's three front Spines): forward bases = ready townhalls other than the main, front first (nearest the enemy start). Spine target per forward base = 3 at the flag + 1 per 60 s, capped at 7 at the front base and 4 at others; slots at 6 toward the enemy start with lateral 0/+3.5/-3.5, then 5 ahead at +/-7, then a second row at 8.5 (+/-1.75); near placement; one outstanding request ('K:<hall>:<slot>') and none while an S3 'F:' or early 'S:98' Spine request is open; evacuated bases are skipped; failed placements retry 1.5 nearer the Hatchery; 3 failures pause Spines 60 s. Lost Spines are rebuilt because the count is recomputed every tick.",
+   "Changed (F8, overmatch only): Lurker Den after the Hydralisk Den, structure slot 6 (one row beyond the parent's tech slots by the main).",
+   "Changed (F5, overmatch only): Infestation Pit at 10:00 with >= 45 drones (parent 11:00 / 55).",
+   "Retained (S3): forward detecting Spore when enemy Lurkers are known; Spores per hall when air is seen; Spire only against Brood Lords. A Lair/Hive morph keeps the townhall tag and is never mistaken for a lost base."
+  ],
+  "technology": [
+   "Retained path: Lair after the push, Glial, +1 missile, +1 carapace, Grooved Spines, Muscular Augments, +2/+2 at Lair, Infestation Pit, Hive, +3/+3, Overlord speed; research reserves once half its gas is banked; paused during high threats.",
+   "Changed (F5, overmatch only): the Lair/Hive morph and research run in a new leaf priority_technology placed before construction, so Lair and upgrades are funded before Spines/army (15 parent: Lair 8:36, 1 upgrade by 10:00 vs the AI's 9); the technology leaf does nothing under the posture, so exactly one of them acts per tick.",
+   "Changed (F5): Metabolic Boost is skipped under the posture (no Zergling share).",
+   "Added (F8): Lurker Den (100/150) and Lurker morph (50/100 per Lurker). Deferred: Adaptive Talons and Seismic Spines (requirements/costs not verifiable in the supplied references; Lurkers fight from fixed posts so range matters less than numbers).",
+   "Opportunity cost: Lair 150/100 + Den 100/150 + Lurkers ~150 gas each come from the gas that 15 banked unused; minerals go to Spines/Queens; drones are replaced only when the floor is met."
+  ],
+  "army_composition": [
+   "Retained without the posture: Roach 90 % / Zergling 10 % before the Den; Roach 50 % / Hydralisk 38 % / Zergling 12 % after; air: Hydralisk 62 %; Banelings/Infestors remove Zerglings; Brood Lords with Spire: Corruptor 25 %; Ravagers 1 per 3-4 Roaches (max 12).",
+   "Changed (F8, overmatch only): Roach line (Roach+Ravager) 100 % before the Den; after the Den Roach line 50 % / Hydralisk line 50 % (Hydralisks plus Lurkers by supply), 35/65 with enemy air; no Zergling share (the AI's Banelings, Fungal and Lurkers punish them and the fight is on our creep); Corruptors 25 % against Brood Lords.",
+   "Lurkers: half of the Hydralisk line (a third with air), max 10; frontline = Spines + Roaches; damage = Lurkers/Hydralisks/Ravagers; anti-air = Hydralisks, Queens, Spores; support = Queens (Transfusion); detection = Overseers (1-3) and the forward Spore.",
+   "Under the posture the static layer (7 + 4 per extra forward base Spines, up to 12 Queens) is counted as defense, not army supply; army supply follows the S2 floor minus the F6 Spine credit."
+  ],
+  "scouting": [
+   "Retained: Overlord posts outside the enemy natural, our natural, expansions 3-7 and the centre approach; endangered Overlords retreat home and block the post 180 s; Zergling scout route enemy natural -> main -> three nearest expansions -> centre at Pool time and every 120 s; end game posts on every remaining expansion.",
+   "Retained memory: enemy structures until seen cleared, enemy units 45 s, per-type peaks, flags (early_pressure, roach_pressure, banelings, air, lurkers, broodlords, infestors, main_cleared, strong_enemy).",
+   "Added (F1): sticky 'overmatch' flag when the enemy army visible at once has POWER >= 40 before 450 s (first push or Overlord posts see it); this is an inference that the opponent's economy outgrows ours, not hidden information.",
+   "Added (F2): state.om_peak keeps, per 10 s bucket, the largest enemy army POWER seen at once in the last 180 s (no decay inside the window, older buckets deleted); attack gates use max(recent peak, S1 estimate).",
+   "Lost scouts: Zergling scout replaced after 120 s; Overlord posts reassigned; under the posture the army does not need fresh scouting to stay safe because it only attacks when maxed with an edge."
+  ],
+  "micro": [
+   "Retained: focus fire (in range first, priority table, low health, overkill limit), Corrosive Bile priorities, Transfusion, Overseers with the anchor, leading-cluster anchor, regroup at > 40 % spread, reinforcement cohorts (8 supply or 20 s), local retreat (mine < 0.7 x local enemy >= 6), retreat to rally then gather.",
+   "Changed (F2, overmatch only): the posture's first tick pulls a running attack back (retreat). Attacks start only when supply_used >= 190, army supply >= 40 and power >= 1.2 x max(recent 180 s peak, estimate), never within 20 s of a retreat; no decayed-estimate or 180 s fallback attacks. A defense that ends after a wave with peak >= 15 counters only when supply_used >= 185 and power >= max(25, wave peak). A posture attack retreats when its power falls below 70 % of its peak, even when maxed.",
+   "Changed (F3, overmatch only): when not engaging, the army holds 4 behind the forward base with >= 2 ready Spines nearest the threat (not behind an unwalled base); engagement rules unchanged (start at 1.0 x threat incl. Queens/Spines within 12, immediately when enemies are within 10 of a structure, hold down to 0.45 x).",
+   "Added (F9): Lurkers are controlled only by lurker_control (claimed before army leaves): post just behind the front wall (3.5-5 ahead of the Hatchery, lateral 0/+/-2.5/+/-5), the threatened walled base during defense, the army anchor during attacks; burrow at the post or when an enemy ground unit is within 8.5; unburrow only after 4 s without an enemy within 11 and > 5 from the post; no recast within 2 s.",
+   "Scouts, Overlords and Overseers remain separate from the field army; Queens are not part of attack waves."
+  ],
+  "abilities": [
+   {
+    "ability": "Inject Larva (251)",
+    "caster": "inject Queen per ready hall",
+    "rule": "energy >= 25, hall ready, not injecting",
+    "change": "retained"
+   },
+   {
+    "ability": "Transfusion (1664)",
+    "caster": "Queen >= 50 energy",
+    "rule": "own unit >= 90 max HP below 45 % within 8 with enemies within 14; 1.5 s lockout",
+    "change": "retained; up to 12 Queens under the posture"
+   },
+   {
+    "ability": "Creep tumor (1694/1733)",
+    "caster": "non-inject Queen / burrowed tumor",
+    "rule": "no threat, toward the enemy start, failed spots blocked 40 s",
+    "change": "retained"
+   },
+   {
+    "ability": "Corrosive Bile (2338)",
+    "caster": "Ravager",
+    "rule": "7.5 s per-Ravager timer; static defense/Lurkers/casters/clumps first",
+    "change": "retained"
+   },
+   {
+    "ability": "Lair (1216) / Hive (1218) morph",
+    "caster": "Hatchery / Lair",
+    "rule": "as parent; under the posture issued by priority_technology before construction",
+    "change": "F5 ordering"
+   },
+   {
+    "ability": "MORPH_LURKER (2332)",
+    "caster": "Hydralisk with no enemy army within 10",
+    "target": "none",
+    "rule": "Lurker Den ready, 50/100 and 1 supply in the shared budget, Lurkers below half the Hydralisk line (a third with air), max 10, one per tick",
+    "confirmation": "Lurker egg 501 appears; a rejected cast leaves the Hydralisk and is retried next tick",
+    "change": "F8 added"
+   },
+   {
+    "ability": "BURROWDOWN_LURKER (2108) / BURROWUP_LURKER (2110)",
+    "caster": "Lurker 502 / burrowed Lurker 503",
+    "rule": "burrow at the post or with enemy ground within 8.5; unburrow after 4 s quiet and > 5 from the post",
+    "confirmation": "unit type changes 502 <-> 503; no recast within 2 s; record pruned when the Lurker dies",
+    "change": "F9 added"
+   },
+   {
+    "ability": "Fungal Growth / Blinding Cloud avoidance",
+    "caster": "n/a",
+    "rule": "not implemented: effects and cooldowns are not observable",
+    "change": "capability gap"
+   }
+  ],
+  "adaptation": [
+   "Retained: early pressure / Roach pressure floors and natural Spine; Banelings or Infestors remove Zerglings; air -> Hydralisk 62 %, Spores per hall, +2 Queens; enemy Lurkers -> +1 Overseer, +2 Ravagers, forward Spore; Brood Lords -> Spire + Corruptors; strong opponent (>= 34 POWER) -> S2-S6.",
+   "Added (F1): overmatch (>= 40 POWER at once before 7:30) -> fortress posture F2-F9; sticky because the opponent's economic lead persists (07/15 AI maxed by 10:00 with 72+ workers).",
+   "Incomplete scouting under the posture: the army does not leave without a maxed edge; if the opponent never attacks the result is a 40:00 time limit, which is preferred over the parent's losing attacks; if it attacks and loses its wave while we are nearly maxed, the counter fires.",
+   "No oscillation: posture is sticky; attacks need 20 s after a retreat; Lurker burrow state has a 4 s quiet hysteresis and 2 s recast lockout; gas saving has a 500/200 hysteresis."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "game start",
+    "objective": "hatch-gas-pool economy to 20 drones (retained)",
+    "priorities": [
+     "drones",
+     "Overlord at 13",
+     "natural Hatchery at 16",
+     "Extractor",
+     "Pool at 17"
+    ],
+    "transition": "Pool ready or 2:30 -> early_game",
+    "fallback": "early Zergling pressure: Pool before natural, Zerglings, Spine (retained)"
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready",
+    "objective": "Queens, Roach Warren, 38 drones and the 32-supply Roach/Ravager push (retained)",
+    "priorities": [
+     "Queens per hall",
+     "Warren at Pool completion",
+     "TIMING_FLOOR Roaches",
+     "Extractors 2-3",
+     "Ravagers from banked gas"
+    ],
+    "transition": "5:30 or Lair with 3 halls -> mid_game; push at 32 army supply",
+    "fallback": "army floor raises and home defense against early waves; 7:00 deadline releases third/Lair/Evo"
+   },
+   {
+    "phase": "mid_game",
+    "entry": "5:30 or Lair + 3 halls",
+    "objective": "without the posture: end the game with the push/attack cycle (retained). With the posture (from 341-365 s in 07/15): pull the push home, Lair now, Spine walls at forward bases, Queens to 10-12, army-first to 1.2 x estimate minus Spine credit, hold the AI's first max wave (~9:00) behind the wall",
+    "priorities": [
+     "posture: Lair and +1/+1 first",
+     "posture: 3 -> 7 Spines at the front base, 4 at others",
+     "posture: Queens",
+     "posture: Hydralisk Den then Lurker Den",
+     "posture: no attacks unless maxed with 1.2x edge"
+    ],
+    "transition": "12:00 or 170 supply -> late_game",
+    "fallback": "defense hold behind the nearest walled base; drone evacuation; rebuild lost Spines by count"
+   },
+   {
+    "phase": "late_game",
+    "entry": "12:00 or 170 supply",
+    "objective": "without the posture: maxed Roach/Ravager/Hydralisk attacks (retained). With it: survive repeated re-maxed waves; replace drones, Spines and depleted bases; Lurkers 6-10 burrowed at the front; Hive and +3; counter only after a crushed wave when >= 185 supply",
+    "priorities": [
+     "replace depleted gas and bases",
+     "Hive +3/+3",
+     "Spores and Hydralisks vs Mutalisks, Corruptors vs Brood Lords",
+     "Spine/Lurker rebuild"
+    ],
+    "transition": "22:00, enemy main cleared with no known structures, or 15:00 with <= 2 active bases -> end_game",
+    "fallback": "drone cap 70 after 15:00; macro Hatchery when larva-starved; attrition retreat at 70 % of peak power"
+   },
+   {
+    "phase": "end_game",
+    "entry": "as above",
+    "objective": "find and destroy remaining structures or, under the posture, keep the fortress alive to the 40:00 limit while maxed counters probe",
+    "priorities": [
+     "Overlord posts on every expansion",
+     "two-group base hunt with >= 16 units (retained)",
+     "fresh expansions on our side"
+    ],
+    "transition": "game end (victory, defeat or 40:00 time limit)",
+    "fallback": "posture: no time-based attacks; maxed attacks with 1.2x edge only"
+   }
+  ],
+  "capability_gaps": [
+   {
+    "gap": "No enemy supply, bank or kill observation",
+    "fallback": "visible POWER at once (om_peak, 180 s window) and the S1 estimate; gates require maxed supply, so a wrong estimate cannot launch an unmaxed attack"
+   },
+   {
+    "gap": "No creep/placement/pathing query for Spines or Lurker posts",
+    "fallback": "near placement via the adapter's find_placement around points 5-8.5 toward the enemy start; retries closer to the Hatchery; 3 failures pause Spines 60 s; Lurker posts are 3.5-5 ahead of the Hatchery (on its creep)"
+   },
+   {
+    "gap": "No ability availability/cooldown or effect (Fungal, Blinding Cloud, Abduct) observation",
+    "fallback": "per-unit timers (Bile, Transfusion, Lurker burrow recast 2 s); unit-type change confirms burrow; spread posts"
+   },
+   {
+    "gap": "Adapter results are not fed back",
+    "fallback": "confirmation by observed structures, eggs, unit types and orders; requests time out and retry"
+   },
+   {
+    "gap": "Lurker morph/burrow has never been exercised live in this project",
+    "fallback": "ability ids taken from ids.json/python-sc2 names; if casts are rejected the Hydralisks stay Hydralisks (army still valid) and Spines/Queens carry the defense"
+   }
+  ]
+ },
+ "changes": [
+  {
+   "id": "F1",
+   "title": "Overmatch signature and sticky posture flag",
+   "area": "scouting/adaptation",
+   "requirements": "update_flags: set flags['overmatch'] = now (and strong_enemy if missing) the first tick the enemy army visible at once has POWER >= OVERMATCH_POWER 40 and now <= OVERMATCH_UNTIL 450; observe stores idx['overmatch']; every posture branch tests overmatch(state). No other behavior may change while the flag is absent (verified by identical intents on all 22 untriggered traces).",
+   "evidence": "signature scan: 07 46.0@365, 15 46.4@341, all others <= 34.4 by 450 s"
+  },
+  {
+   "id": "F2",
+   "title": "Fortress attack discipline",
+   "area": "micro/phases",
+   "requirements": "army_strategy: on the first posture tick a running attack becomes retreat (retreats+1). Gather -> attack only via overmatch_attack_ready: >= 20 s after a retreat, supply_used >= 190, army supply >= 40, power >= 1.2 x max(recent_enemy_peak (om_peak buckets, 180 s window, 10 s buckets, older deleted), enemy_estimate). Defend -> attack only via overmatch_counter_ready: supply_used >= 185, def_peak >= 15, power >= max(25, def_peak). attack_attrition under the posture: power < 0.7 x attack_power; posture retreats apply even at >= 185 supply.",
+   "evidence": "07 440 s attack lost 1575 vs 875; 15 660 s fallback lost 4900 vs 3300"
+  },
+  {
+   "id": "F3",
+   "title": "Spine walls at every forward base and hold behind them",
+   "area": "construction/micro",
+   "requirements": "fortress_halls = ready halls except the main (front first). Wishlist item 'om_spine' replaces S3 front spines under the posture when next_fortress_spine finds a base below target; execute_fortress_spine issues one near-placement request 'K:<hall>:<slot>' at a time (none while any K:/F:/S:98 request is open), slot = built % 7 from OM_SPINE_SLOTS facing the enemy start, failed slots retry 1.5 per failure nearer the hall, 3 failures -> front_block 60 s; evacuated bases skipped; not during high threat. defense_hold_point under the posture: 4 behind the walled (>= 2 ready Spines) forward base nearest the threat.",
+   "evidence": "15 8:56 held at the walled third (5225 vs 2225); 07/15-7 lost fights at the unwalled (117,60)"
+  },
+  {
+   "id": "F4",
+   "title": "Spine target growth",
+   "area": "construction",
+   "requirements": "fortress_spine_target = min(7 at the front base / 4 elsewhere, 3 + floor((now - flag time)/60)).",
+   "evidence": "AI re-maxes every ~2 min from 9:30 (15 replay timeline)"
+  },
+  {
+   "id": "F5",
+   "title": "Technology first under the posture",
+   "area": "technology",
+   "requirements": "new leaf priority_technology (root.json, before construction) runs run_technology (high-threat pause, Lair/Hive morph, research wishlist with one reservation) only under the posture; technology runs it only without the posture. Metabolic Boost removed from the posture's research list; Infestation Pit at 600 s with >= 45 drones under the posture.",
+   "evidence": "15 Lair 8:36, 1 upgrade by 10:00 vs AI 9"
+  },
+  {
+   "id": "F6",
+   "title": "Spine-credited army floor and gas rebalancing",
+   "area": "economy",
+   "requirements": "army_floor under the posture: max(schedule, 1.1 x remembered, 1.2 x enemy_estimate) - 1.5 x ready Spines within 12 of forward bases, then min(4 + 1.6 x drones); threat raise unchanged. update_gas_saving under the posture: on at > 500 gas, < 150 minerals, >= 3 larvae; off at < 200 gas or > 600 minerals.",
+   "evidence": "15 365-660 s minerals 0-150, gas 300-650, 6-30 idle larvae"
+  },
+  {
+   "id": "F7",
+   "title": "More Queens",
+   "area": "economy/army",
+   "requirements": "queen_target under the posture: parent base target + 5, cap 12 (strong posture +3 cap 10 otherwise).",
+   "evidence": "15 held with 6 Queens; Queens use no larva/gas"
+  },
+  {
+   "id": "F8",
+   "title": "Lurker tech and morphs",
+   "area": "technology/army_composition",
+   "requirements": "UNIT_TYPES += 502, 504; ARMY_TYPES += 502, 503; COST 504 [100,150,0], 502 [50,100,1]; UNIT_SUPPLY 502/503 = 3; CREATION_ABILITY 504: 1163. Wishlist: Lurker Den under the posture once the Hydralisk Den is ready (structure slot 6). composition under the posture: overmatch_shares (Roach line / Hydralisk line 50/50, 35/65 with air, no Zerglings, Corruptors vs Brood Lords); current_army_by_type counts Lurkers and Lurker eggs as Hydralisk line. unit_morphs: morph_lurkers casts MORPH_LURKER 2332 on one safe Hydralisk per tick while Lurkers < line/2 (line/3 with air), max 10.",
+   "evidence": "AI waves are Roach/Hydralisk/Zergling/Baneling ground-heavy; gas banked unused in 15"
+  },
+  {
+   "id": "F9",
+   "title": "Lurker burrow control",
+   "area": "micro/abilities",
+   "requirements": "new leaf lurker_control (abilities parallel, before army) claims every Lurker: post = lurker_post (front walled base / threatened walled base / attack anchor), burrow (2108) at the post or with enemy ground within 8.5, unburrow (2110) after 4 s without enemies within 11 when > 5 from the post, move to the post otherwise; 2 s recast lockout; state['lurk'][tag] = [last enemy time, last cast] pruned for dead tags in prune_state.",
+   "evidence": "no Lurker control existed; army orders must never move a burrowed Lurker"
+  }
+ ],
+ "parent_retention": [
+  {
+   "area": "build order / opening / timing push",
+   "decision": "retain",
+   "reason": "not punished in 24/24 parent games; the push wins all 22 non-CheatInsane-signature games"
+  },
+  {
+   "area": "economy and expansion",
+   "decision": "retain; F6 Spine credit and gas rebalancing only under the posture",
+   "reason": "15 trace: mineral starvation with banked gas under S2; S2 army-first kept because gen7's drone-first lost the 9:00 fight"
+  },
+  {
+   "area": "construction",
+   "decision": "retain; F3/F4 replace S3's three Spines under the posture, F8 adds the Lurker Den",
+   "reason": "15 held only where Spines stood; repeated AI waves need a growing wall"
+  },
+  {
+   "area": "technology",
+   "decision": "retain path; F5 funding order under the posture",
+   "reason": "15 Lair 8:36 and 1 upgrade by 10:00"
+  },
+  {
+   "area": "army composition",
+   "decision": "retain outside the posture; F8 shares/Lurkers inside",
+   "reason": "ranged fortress army vs the AI's Baneling/Infestor/Lurker waves"
+  },
+  {
+   "area": "scouting",
+   "decision": "retain; F1 signature and F2 recent-peak memory added",
+   "reason": "posture needs a precise trigger and a non-decaying bar"
+  },
+  {
+   "area": "micro and tactics",
+   "decision": "retain; F2 gates, F3 hold point, F9 Lurkers under the posture",
+   "reason": "07 440 s and 15 660 s attacks decided both losses"
+  },
+  {
+   "area": "abilities",
+   "decision": "retain; F8/F9 Lurker morph and burrow added",
+   "reason": "new unit"
+  },
+  {
+   "area": "phases",
+   "decision": "retain definitions; posture overlays mid/late/end game",
+   "reason": "transitions behaved as intended"
+  }
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Under the strong posture the army attacks into the larger CheatInsane army (decayed estimate at 7:20 in 07, 180 s fallback at 11:00 in 15) and the AI's next wave breaks the depleted army and every base.",
+   "evidence": [
+    "07 replay fight 2 7:39-8:00 lost 1575 vs 875, then fight 4 lost 6675 vs 2225",
+    "15 replay fight 2 11:07-11:30 lost 4900 vs 3300, then fights 3-5 lost all bases",
+    "15 fight 1 at home held 5225 vs 2225"
+   ],
+   "expected_win_impact": "high: the two attacks precede both remaining losses",
+   "confidence": "medium: home fights were won only once and the AI re-maxes fast",
+   "reason": "Removing them is the most direct, evidence-backed change; it only affects the two losing seeds."
+  },
+  {
+   "id": "P2",
+   "problem": "The home defense has too little static defense, tech and anti-ground efficiency to survive repeated re-maxed waves for 30 minutes.",
+   "evidence": [
+    "15: 3 Spines, Lair 8:36, 1 upgrade at 10:00",
+    "AI 10425 army value 60 s after losing 5225 (15 timeline 9:30-10:30)"
+   ],
+   "expected_win_impact": "high: a time limit needs every later wave held",
+   "confidence": "low: Lurker/Spine fortress effectiveness against Vipers/Ultralisks/Brood Lords is untested",
+   "reason": "Spine walls, Lurkers, Queens and earlier upgrades raise the trade ratio where the fights happen."
+  },
+  {
+   "id": "P3",
+   "problem": "Changes outside the two losses risk the 22 wins (gen7 lost 06/14 by gating on the broader strong_enemy flag).",
+   "evidence": [
+    "gen7 evaluation: regressed seeds 701100007 and 701100015",
+    "signature scan separates 07/15 by >= 5.6 POWER"
+   ],
+   "expected_win_impact": "high: one regression cancels an improvement",
+   "confidence": "high: offline replay shows identical intents in all 22 games",
+   "reason": "Gate on a signature present only in the losses."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "Both remaining losses follow an attack into the larger AI army; the fortress posture (P1+P2) is gated on a signature present only in those two games (P3), so it cannot change the 22 wins while it removes the losing attacks and strengthens the home fights that already traded well.",
+ "measurable_predictions": [
+  "The 22 games without the signature replay the parent's decisions exactly (offline: 0 mismatched ticks on all 22 traces) and keep their wins and durations.",
+  "07 and 15: overmatch flag at 365 s / 341 s; no army mode 'attack' starts after it while supply_used < 185 (parent: 07 at 440 s, 15 at 451 s and 655 s).",
+  "15: Lair order within 30 s of the flag (offline 358 s; parent 8:36); >= 3 completed upgrades by 10:00 (parent 1). 07: Lair no later than the parent (6:51; at the 365 s flag the bank is below 150/100).",
+  "Both: >= 6 forward Spines by 9:00 and Queens >= 9 by 10:00 if the economy holds; Lurker Den started by ~9:30 and >= 4 Lurkers by 11:30 if alive.",
+  "The AI's first max wave (07 ~9:20, 15 ~8:56) is fought behind a Spine wall with lost/killed value <= 0.6; later waves continue to be fought at walled bases.",
+  "Outcome target: 07 and 15 each become a 40:00 time limit or a win (at least one expected; both needed for selection).",
+  "rejected_intents near the parent's (0-14), policy_tick_ms_p95 < 3 ms, final_policy_state_bytes < 12 KB (offline: mean 0.4-1.0 ms, worst 4.8 ms, state <= 8.4 KB)."
+ ],
+ "regression_risks": [
+  "Live nondeterminism (not seen so far) could alter the 22 untriggered games independently of the code.",
+  "Staying home can still lose to the AI's Hive tech (Brood Lords outrange Spines, Vipers abduct/blind, Ultralisks); the posture then loses later instead of earlier.",
+  "Spines consume drones (up to 7 + 4 per forward base) and minerals; with the 1.2x army floor the economy may stall at 45-50 drones.",
+  "Lurker morph/burrow casts are untested live; a rejected ability leaves Hydralisks (no crash, adapter drops nothing), but the planned Lurker layer would be missing.",
+  "Holding behind the nearest walled base can abandon an unwalled 4th/5th base to the AI army.",
+  "A time limit scores 0.5; if only one of 07/15 improves, the round does not meet min_net_improved_pairs 2."
+ ],
+ "boundaries": [
+  "No change to any decision while the overmatch flag is absent; parent opening, push, macro, composition and attack cycle are retained.",
+  "Only API.md intents and observation fields; ability ids from ids.json; no hidden information (the AI's difficulty and economy are inferred from visible army POWER).",
+  "No capacity caps; state collections added (om_peak, lurk) are bounded by a time window and live tags.",
+  "Falsified if 07/15 still lose before 15:00 after holding the first wave at a walled base with on-time Lair/upgrades, or if any of the 22 untriggered games changes."
+ ],
+ "success_criteria": [
+  {
+   "metric": "completed_upgrades_at_600",
+   "direction": "increase",
+   "min_delta": 0.05
+  },
+  {
+   "metric": "ready_queens_at_600",
+   "direction": "increase",
+   "min_delta": 0.1
+  }
+ ]
+}

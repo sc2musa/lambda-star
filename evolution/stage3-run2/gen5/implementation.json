@@ -1,0 +1,132 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "evidence": [
+  "FACT evidence/DIGEST.md: parent stage3-run2-gen3 won 15 of 16 CheatInsane games, match 09 reached the time limit. stage3-run2-gen4 won all 16 on the same seeds, match 09 at 35:48.",
+  "FACT previous_attempts.json: gen4 was not selected because one improved pair is below the required net two. On these seeds no candidate can gain more than one pair over the parent.",
+  "FACT 16 gen4 replays: from the last time the enemy army was worth 1500 or more to the end took 189-646 s (median about 345 s), with 32-117 enemy structures still to destroy. Match 00: 646 s, match 10: 594 s.",
+  "FACT policy replay of match 00, 1595-1800 s: an army of 99-117 strength was called home again and again by threats of 0.3-8.4 strength (one Zergling, one Roach) while the last known Hatchery (29,53) stood; it fell at about 1835 s. After the break such small recalls cost 189 s in match 00 and 153 s in match 10, plus the marches. Before the break none of this size occurred in 16 games.",
+  "FACT replay tech times: 16 of 29 level-3 weapon/armor upgrades started 123-671 s after Hive and level 2 were ready (assuming 157 s research time). Mean supply between 11:00 and two minutes after the break was 154-189 in 15 games. The code reserved only gas for level 2, nothing for level 3, and bought Ravager and Lurker morphs first.",
+  "FACT own traces 660 s to break + 120 s: matches 01, 02, 09 and 15 spent 147, 270, 406 and 211 s with at least 350 minerals and at most 90 gas, on 8 extractors and 4 bases at 12:30.",
+  "FACT gen2 applied upgrade saving from 6:00/9:00 and Roaches instead of Hydralisks in all games and won 11 of 15. INFERENCE: the early start and the Roach substitution are the risky parts; they are not repeated here.",
+  "INFERENCE: four of the seven non-wins of gen1 and gen2 were long gas-starved games, so strength after 11:00 and a fast finish matter most on new seeds."
+ ],
+ "primary_hypothesis": "The opening and the defence up to 11:00 work and stay untouched. New seeds are most at risk in long, gas-limited games that reach the 40-minute limit or are worn down. Earlier level-2/3 upgrades, more gas when minerals pile up and the already tested gen4 stall rules should break the enemy army sooner, and a guard squad plus a second clearing group should end a won game minutes earlier.",
+ "predicted_observable_change": [
+  "On the same seeds intents equal gen4's until 660 s.",
+  "Level-3 upgrades start within 90 s of Hive and level 2 in at least two of three cases where the army is above 60% of its floor and home is quiet.",
+  "Time from the last enemy army of 1500 value to victory falls from a median of about 345 s to below 270 s; no game needs more than 450 s.",
+  "After the latch the army is never in defend mode for threats below 15 strength.",
+  "The latch is set only while the real enemy army is worth less than 2000.",
+  "Seconds with at least 350 minerals and at most 90 gas between 11:00 and the break fall below 120 in seeds 02, 09 and 15."
+ ],
+ "possible_regressions": [
+  "Every recorded game changes after 660 s, so wins are no longer repetitions and single games can be lost by chance.",
+  "Saving 200-600 resources for an upgrade delays 4-6 units for 10-30 s; a wave in that window meets a smaller army.",
+  "An extra base for gas can be lost or draw attacks.",
+  "If more than about 30 Roaches appear beside the main army before the second group is back, the split costs units (simulation: 93 instead of 51 own units lost against 35 Roaches).",
+  "A guard squad is too small if most of a raid stays out of sight for more than 15 s."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance loads policy.py and root.json; name stage3-run2-gen5.",
+  "Recorded gen4 observations of all 16 matches: no exception, every intent validated, actors and unit targets present in the observation, at most one intent per unit and tick.",
+  "Recorded gen4 observations of all 16 matches: intents identical to the recorded ones until 660.4 s at the earliest (15 matches differ first between 660 and 797 s, one at 879.6 s).",
+  "Recorded gen4 observations of all 16 matches: finish latch set once per game, at 840-1939 s, with a real enemy army of 0-900 value; highest later value 1700.",
+  "Closed-loop economy fixture (5 late states, 34 minerals/s, 16 gas/s, 90 s): T1 starts a level-3 upgrade after 10-28 s in matches 09, 00, 02, 01 where gen4 starts none; with a collapsed army (match 10, 800 s) both buy units.",
+  "Probe match 09, 830 s: at 150/150 upgrade 61 is reserved and no army unit is trained; at 900/900 it is researched; starved target 10 extractors with 8 live, 8 before the 10 s delay.",
+  "Movement simulator, 6 late states x 3 raid patterns: all 18 runs finish in 57-103 s. gen4 fails to finish in 600 s in two of them (single Roaches near the front, matches 00 and 10) by switching between attack and defend.",
+  "Movement simulator with 15/25/35 Roaches appearing beside the army in matches 00, 02, 10: the groups reunite; own units lost 6/21/93, 18/36/53, 6/12/23 (gen4: 10/7/51, 21/38/93, 4/14/26).",
+  "28 Roaches at a far base: defend mode, latch released, no guard or second-group roles left.",
+  "state_growth.py on match 09 of gen3 (6721 ticks): state 7-42 KB following unit count, mean tick 3.2 ms, worst 13.0 ms."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "T0",
+   "functions": [
+    "site_conquered",
+    "update_site_info",
+    "stall_expansion_due",
+    "on_claimed_site",
+    "strike_actions",
+    "stall_launch_ready",
+    "border_cost"
+   ],
+   "checks": [
+    "Recorded gen4 observations of all 16 matches: no exception, every intent validated, actors and unit targets present in the observation, at most one intent per unit and tick.",
+    "Recorded gen4 observations of all 16 matches: intents identical to the recorded ones until 660.4 s at the earliest (15 matches differ first between 660 and 797 s, one at 879.6 s)."
+   ]
+  },
+  {
+   "change_id": "T1",
+   "functions": [
+    "late_upgrade_saving",
+    "upgrade_saving_due",
+    "research_before_morphs",
+    "manage_research",
+    "macro_actions"
+   ],
+   "checks": [
+    "Closed-loop economy fixture (5 late states, 34 minerals/s, 16 gas/s, 90 s): T1 starts a level-3 upgrade after 10-28 s in matches 09, 00, 02, 01 where gen4 starts none; with a collapsed army (match 10, 800 s) both buy units.",
+    "Probe match 09, 830 s: at 150/150 upgrade 61 is reserved and no army unit is trained; at 900/900 it is researched; starved target 10 extractors with 8 live, 8 before the 10 s delay."
+   ]
+  },
+  {
+   "change_id": "T2",
+   "functions": [
+    "update_gas_starvation",
+    "gas_starved",
+    "gas_target",
+    "late_expansion_due"
+   ],
+   "checks": [
+    "Probe match 09, 830 s: at 150/150 upgrade 61 is reserved and no army unit is trained; at 900/900 it is researched; starved target 10 extractors with 8 live, 8 before the 10 s delay."
+   ]
+  },
+  {
+   "change_id": "T3",
+   "functions": [
+    "update_finish",
+    "finishing",
+    "guard_sufficient",
+    "guard_actions",
+    "update_army_mode",
+    "release_squad"
+   ],
+   "checks": [
+    "Recorded gen4 observations of all 16 matches: finish latch set once per game, at 840-1939 s, with a real enemy army of 0-900 value; highest later value 1700.",
+    "Movement simulator, 6 late states x 3 raid patterns: all 18 runs finish in 57-103 s. gen4 fails to finish in 600 s in two of them (single Roaches near the front, matches 00 and 10) by switching between attack and defend.",
+    "28 Roaches at a far base: defend mode, latch released, no guard or second-group roles left."
+   ]
+  },
+  {
+   "change_id": "T4",
+   "functions": [
+    "start_wing",
+    "choose_wing_target",
+    "next_wing_target",
+    "wing_actions",
+    "rejoin_main_army",
+    "enemy_force_seen",
+    "advance_group",
+    "choose_target",
+    "overseer_actions",
+    "prune_state"
+   ],
+   "checks": [
+    "Movement simulator, 6 late states x 3 raid patterns: all 18 runs finish in 57-103 s. gen4 fails to finish in 600 s in two of them (single Roaches near the front, matches 00 and 10) by switching between attack and defend.",
+    "Movement simulator with 15/25/35 Roaches appearing beside the army in matches 00, 02, 10: the groups reunite; own units lost 6/21/93, 18/36/53, 6/12/23 (gen4: 10/7/51, 21/38/93, 4/14/26).",
+    "state_growth.py on match 09 of gen3 (6721 ticks): state 7-42 KB following unit count, mean tick 3.2 ms, worst 13.0 ms."
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No SC2 game of this candidate was run. Movement checks use a straight-line simulator without terrain, larvae or enemy production.",
+  "On the same 16 seeds at most one pair can improve, below the rule's two. The purpose is strength on new seeds.",
+  "Supplied metrics end at 600 s or describe the whole game; none measures upgrades after 10:00 or the length of the finish. The replay timeline is the real check.",
+  "All T-thresholds are calibration values."
+ ]
+}

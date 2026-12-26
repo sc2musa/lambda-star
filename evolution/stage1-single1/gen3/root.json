@@ -1,0 +1,65 @@
+{
+ "schema_version": 1,
+ "name": "stage1-single1-gen3",
+ "root": {
+  "id": "root",
+  "type": "parallel",
+  "children": [
+   {
+    "id": "observe",
+    "type": "action",
+    "function": "observe"
+   },
+   {
+    "id": "assess",
+    "type": "action",
+    "function": "assess"
+   },
+   {
+    "id": "produce_supply",
+    "type": "action",
+    "function": "produce_supply"
+   },
+   {
+    "id": "train_queens",
+    "type": "action",
+    "function": "train_queens"
+   },
+   {
+    "id": "build_structures",
+    "type": "action",
+    "function": "build_structures"
+   },
+   {
+    "id": "research_upgrades",
+    "type": "action",
+    "function": "research_upgrades"
+   },
+   {
+    "id": "produce_from_larva",
+    "type": "action",
+    "function": "produce_from_larva"
+   },
+   {
+    "id": "manage_workers",
+    "type": "action",
+    "function": "manage_workers"
+   },
+   {
+    "id": "queen_actions",
+    "type": "action",
+    "function": "queen_actions"
+   },
+   {
+    "id": "overlord_actions",
+    "type": "action",
+    "function": "overlord_actions"
+   },
+   {
+    "id": "army_actions",
+    "type": "action",
+    "function": "army_actions"
+   }
+  ]
+ }
+}

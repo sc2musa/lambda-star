@@ -1,0 +1,73 @@
+{
+ "start_policy": "../policies/initial",
+ "difficulty": "Harder",
+ "seeds": [
+  700400001,
+  700400002,
+  700400003,
+  700400004,
+  700400005,
+  700400006,
+  700400007,
+  700400008
+ ],
+ "game_version": "5.0.16",
+ "generations": 5,
+ "selection": {
+  "single_agent": "time_limit_tie (0.5), min 4 computer pairs, >=2 improved, 0 regressed (as studies 3-4)",
+  "single_agent_league": "dual_track with time_limit_tie: computer 0 regressed pairs; promote if self-play vs parent scores > half of >= 8 games, or computer >= 2 improved with self-play >= half; league score rate vs pool opponents >= 0.5; pool admission separate from promotion"
+ },
+ "round": {
+  "model": "claude-opus-5-5",
+  "reasoning": "high",
+  "timeout": 21600,
+  "max_repairs": 3,
+  "max_call_retries": 2,
+  "backend": "claude"
+ },
+ "protocol": {
+  "review_gate": "high_only",
+  "lenient_empty_lists": true,
+  "game_time_limit_seconds": 2400,
+  "retain_parent": true
+ },
+ "arms": {
+  "single_agent": {},
+  "single_agent_league": {
+   "ablation": "single_agent",
+   "prefix": "single-agent-league",
+   "selection": "dual_track"
+  }
+ },
+ "league": {
+  "seed_members": [
+   "runtime/policies/adaptive-zerg-2",
+   "runtime/policies/larva-production",
+   "runtime/policies/zergling-rush"
+  ],
+  "ledger_from": [],
+  "selfplay_seeds": [
+   700500001,
+   700500002,
+   700500003,
+   700500004
+  ],
+  "league_seeds": [
+   700600001,
+   700600002
+  ],
+  "max_league_opponents": 2,
+  "min_selfplay_games": 8
+ },
+ "map_path": "<StarCraft II folder>/Maps/Ladder2019Season3/AcropolisLE.SC2Map",
+ "sc2path": "<StarCraft II folder>",
+ "name_prefix": "stage1_b-",
+ "heldout": {
+  "difficulty": "Harder",
+  "seed_starts": [
+   900100000,
+   900100010
+  ],
+  "eval_dir": "runs/stage1_b/eval"
+ }
+}

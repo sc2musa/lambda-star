@@ -1,0 +1,39 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "rewrite4-gen1",
+  "editing_parent_id": "stage2-run1-gen5",
+  "evidence": [
+    "Parent vs CheatInsane Zerg: 8 W / 7 L / 1 time limit; replayed traces show the safe opening branch (6 games: 1 W, 1 T, 4 L) holding 14-27 drones at 7:00 with 9-14 idle larvae, minerals < 125 and 440-750 banked gas.",
+    "Root cause found in replay: manage_larva serves the army unit first on a time-floor or remembered-threat need and breaks when it cannot afford it; the parent's floor-only alternation counter resets every tick, so a mineral trickle never buys a Drone (test: parent trains a Roach, no Drone, at 80 minerals on the seed-08 8:00 state).",
+    "update_safe_gas_staffing kept three workers per extractor until 600 gas (test: parent gas_per 2 at 700 gas / 40 minerals)."
+  ],
+  "primary_hypothesis": "A minimum drone curve calibrated to the weakest parent greedy win (23/33/43/48 drones at 5/7/9/10 min), applied only when no enemy threat is near our structures, plus banked-gas worker release in every branch, lifts the starved safe-branch economy to a winning size without changing the parent's defence, attack and composition rules that win the greedy games.",
+  "predicted_observable_change": "Safe-branch games: Drone eggs between the first (~4:00) and second (~7:15) enemy waves, drones >= 28 at 7:00 and >= 40 at 10:00 (parent 15-27 / 16-32), gas bank under 400 at 5:00-7:00, Lair before 6:30. Greedy games: full-tree intents identical to the parent above the curve (seed 01 verified identical through 10:00); seed 10 (drones 0-5 below the curve) differs slightly at 5:00-8:00 ('alternate' on 5-80 ticks per minute) and mainly after its 10:00 defence (Drone/army rebuild). Attack, retreat and defence code is unchanged, so the army still leaves home at the parent's thresholds.",
+  "possible_regressions": [
+    "Fewer Roaches between enemy waves in safe games could lose the ~7:15 second wave if it arrives earlier than in the evidence; production reverts to parent/emergency rules as soon as the threat is near our structures.",
+    "Thinner gas in the safe branch could slow Roach/Ravager production; the band refills extractors below 125/75 gas or above 900 minerals.",
+    "Late-game defeats (seed 06) and the 40:00 time limit (seed 07) are not addressed."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads policy.py + root.json; name rewrite4-gen1; UNIT_TYPES identical to the parent (42 IDs); every emitted intent passed code_policy.validate_intent.",
+    "test_behavior (25/25 PASS) on real trace states: curve values 23@300, 25.5@330, 48@600, 0 from 720; seed-08 8:00 state with 400 minerals -> mode drone_first, drone_target 46, 4 Drone trains and no Roach; 80-mineral trickle -> parent trains a Roach (defect reproduced), candidate trains a Drone; 12 injected enemy Roaches at our townhall -> mode None, home_unfavorable, 5 Roach trains and 0 Drones; remembered far threat with an 80-mineral trickle over 4 ticks -> 'alternate' Drone, Roach, Drone, Roach (econ_turn 0/1/0/1); seed-01 (greedy win) full-tree intents identical to the parent at 10:00; gas 700/minerals 40 in the safe branch -> gas_per 0, then gas 50 -> gas_per 3; parent kept gas_per 2.",
+    "Paired replay of parent vs candidate on identical observations, 0-12 min (seeds 01, 02, 08, 10, 12, 13): seed 01 identical; seed 10 close to the parent at 5:00-8:00 ('alternate' on 5-80 ticks per minute) with Drone/army alternation after its 10:00 defence; seeds 02/08/12/13 add Drone trains between waves (modes alternate/drone_first) while waves are in progress keep the parent's Roach production. Replayed counts are counterfactual proposals, not game results.",
+    "Full-tree replay of all 16 complete traces (2052-6721 ticks each): no exception; candidate policy p95 1.7-7.1 ms, max 15.8 ms; state 6-35 KB with no growth over game time; one new scalar (econ_turn), no new collections.",
+    "state_growth.py --match seed-700900007 --policy output: 6721 ticks, mean 2.7 ms, worst 15.0 ms; total state 1-40 KB following own_units; no key rising while units level off.",
+    "Not run: live SC2 games (forbidden in this call); win-rate effect is untested."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "E1", "functions": ["drone_curve_value", "drone_curve_mode", "home_fight_lost", "drone_target", "manage_larva", "initial_state"],
+     "checks": ["test_behavior: curve values and cutoff", "test_behavior: seed-08 8:00 drone_first trains Drones, no Roach", "test_behavior: 80-mineral trickle parent Roach vs candidate Drone", "test_behavior: home fight -> mode None, Roaches only", "test_behavior: remembered threat alternates Drone/Roach across 4 ticks", "test_behavior: seed-01 full-tree intents identical to parent", "paired replay seeds 01/02/08/10/12/13", "full-tree replay 16 traces + state_growth seed 07"]},
+    {"change_id": "E2", "functions": ["update_gas_staffing", "gas_bank_band"],
+     "checks": ["test_behavior: safe branch 700 gas/40 minerals -> gas_per 0; 50 gas -> gas_per 3; parent gas_per 2", "replay seed 08: gas_per 1 from 3:00 and 0 above 600 gas"]},
+    {"change_id": "E3", "functions": ["root.json", "initial_state"],
+     "checks": ["loader: root name equals request candidate_id", "test_behavior: UNIT_TYPES identical to parent"]}
+  ],
+  "unresolved_limitations": [
+    "Calibration values (curve points, 0.85 severity) come from 16 parent games and offline replay only; live effect is unmeasured.",
+    "Deferred: counterattack/first-attack gating (P3, mixed evidence) and late-game trades (seeds 06/07)."
+  ]
+}

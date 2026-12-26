@@ -1,0 +1,36 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run1-gen10",
+  "editing_parent_id": "scratch2-run1-gen6",
+  "evidence": [
+    "plan.json evidence: the first max push decides 7 of 10 parent losses. In default games (00/01/06/15) the army fights in front of the spine line, or regroups to the main and leaves lurkers, spines and drones (01: 56 drones lost, 06: 31, 00: 24).",
+    "Parent replay calibration: the gate (visible ground push >= 16 power and >= 1.25 x army + half queens, 360-660 s, no crisis, no active timing doctrine, < 185 supply) fires only in 00, 01, 04, 06, 13, 15 and 21.",
+    "The candidate replays all 24 parent traces. Intents are identical to the recorded parent intents in 17 games. The other 7 diverge first at 00 572.5 s, 01 530.4 s, 04 532.5 s, 06 531.4 s, 13 552.5 s, 15 538.2 s and 21 531.4 s."
+  ],
+  "primary_hypothesis": "Fighting a superior first push only at the threatened hall's spine/lurker line (the gen4 hold stance), keeping the parent regroup only at unfortified halls, and evacuating drones from overrun halls should make the decisive first-push trade better in the default games. That should convert some of the 4 default first-push losses and leave every game without such a push unchanged.",
+  "predicted_observable_change": "Seeds 02, 03, 05, 07-12, 14, 16-20, 22 and 23 replay the parent's games exactly. In 00/01/04/13/15/21 the plan enters stance 'hold' at the first push tick and army orders stay within the hold zone (move to the hold point, attacks on enemies within 10 of it). In 06 the hopeless push at the unfortified 4th base keeps the parent regroup (push_regroup). Overrun halls are evacuated while the hold is active. Expected outcome: summed first-push trade above 1.0 in the 7 diverging games (parent 0.76), and at least 2 of 00/01/06/15 turn into wins or 40:00 time limits.",
+  "possible_regressions": [
+    "Close wins 04, 13 and 21 change from 530-552 s. A passive hold may let ravager biles and infestors hit the spine line from outside the leash.",
+    "Units beyond leash 8 walk back with move orders under fire at hold start (01: 10 units at 530 s).",
+    "Mining dips while evacuated drones travel.",
+    "A hold at a fortified hall that turns hopeless runs up to 14 s before crisis takes over."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance loads output/policy.py + root.json: name scratch2-run1-gen10, UNIT_TYPES identical to the parent (21 IDs). New functions: update_push_hold, push_ground_power, push_hold_blocked, end_push_hold, anchor_fortified. Changed: initial_state, update_unsafe_halls, update_crisis, timing_stance, army_strategy, worker_management.",
+    "Intent-identity replay of the 24 parent traces (candidate tick vs recorded parent intents): first_diff None in 02, 03, 05, 07, 08, 09, 10, 11, 12, 14, 16, 17, 18, 19, 20, 22, 23. First divergence at 00 572.5, 01 530.4, 04 532.5, 06 531.4, 13 552.5, 15 538.2, 21 531.4 s.",
+    "Adapter-style validity over all 48 traces (24 gen6 + 24 gen9 observations): 0 leaf exceptions, 0 intents with a non-own actor, a non-visible unit target or an off-map point. hold_ticks > 0 only in 00/01/04/06/13/15/21. Mean tick 0.4-2.1 ms, worst 26.4 ms, max state 26 KB.",
+    "Unit tests of update_push_hold on constructed contexts (13 assertions passed): start at 540 s with 20 vs 15; none at 20 vs 17 (< 1.25 x); none at 14 power; air-only threat ignored; no start at 300 s or 700 s; blocked by crisis, by an active timing doctrine and at 186 supply; sticky past 660 s while threatened; ends exactly 10 s after calm (681 s); crisis ends an active hold; a 4-power remnant counts as calm; the record keeps a fixed key set.",
+    "Fixture T10, game 01 trace: the hold is active at 530.4 s (first push tick). Over 249 army_control intents during the hold, 0 moves go anywhere but the hold point and 0 attacks target an enemy farther than leash+2 = 10 from it.",
+    "Fixture T11, game 06 trace: in all 70 ticks with push_regroup (hopeless, unfortified 4th base) the plan has no stance and the army_control intents equal the parent's. Halls marked unsafe on 121 ticks, and worker_management sends gather orders to minerals > 12 from every unsafe hall (1480 orders; re-issued each tick because offline replay does not apply our orders).",
+    "Fixture T12, game 13 trace: lurker move orders during the hold stay within 7 of the hold point (arc).",
+    "state_growth.py --match 21-scratch2-run1-gen6 --policy output (longest game, 5874 ticks): total state 3-23 KB, no key grows with elapsed time. Mean tick 1.5 ms, worst 15.2 ms."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "H1", "functions": ["update_push_hold", "push_ground_power", "push_hold_blocked", "end_push_hold", "update_crisis", "timing_stance", "army_strategy", "hold_army_control", "hold_fight", "lurker_control", "initial_state"], "checks": ["update_push_hold unit tests T1-T9b", "fixture T10 (game 01 hold geometry)", "fixture T12 (game 13 lurker arc)", "24-trace intent-identity replay"]},
+    {"change_id": "H2", "functions": ["anchor_fortified", "army_strategy", "army_control", "lurker_goal"], "checks": ["fixture T11 (game 06: 70/70 regroup ticks identical to the parent's army_control)"]},
+    {"change_id": "H3", "functions": ["update_unsafe_halls", "worker_management", "evacuate_drones", "evacuation_target", "queen_control", "prune_state"], "checks": ["fixture T11b (game 06 unsafe halls and evacuation gathers)", "state_growth.py on game 21 (evac pruned)"]},
+    {"change_id": "H4", "functions": ["initial_state", "update_push_hold"], "checks": ["PolicyInstance load + UNIT_TYPES equality", "48-trace validity and timing check", "state_growth.py on game 21", "24-trace intent-identity replay"]}
+  ]
+}

@@ -1,0 +1,130 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage1-league2-gen5",
+ "editing_parent_id": "stage1-league2-gen4",
+ "evidence": [
+  "Parent 8/8 against the Harder AI, 7-0-1 in self-play, 1-3 against gen2 in league (DIGEST.md).",
+  "League losses show 5-13 fewer workers than gen2 before the deciding fights, idle larvae with near-zero minerals, a flood flag raised by lings at the enemy base, and repeated parity attacks (lg00-p1, lg00-p2, lg01-p2 traces).",
+  "sp03-p2 time-limit draw and the 04-zerg-4 6-minute stall come from the hunting/waypoint code the parent shares."
+ ],
+ "primary_hypothesis": "Scoping the flood flag to our half and relaxing the army floor under safe conditions add drones. Parity-aware triggers with failure memory stop attacks at false advantage. The two hunting fixes close won games before 40:00. Opening, threat floors and fallbacks are unchanged, so computer wins are kept.",
+ "predicted_observable_change": "flood_at stays -999 unless a 10+ ling force reaches our half; queen target 2 lower at 5:00-7:00 in those games; ready_drones_at_600 +2 or more. Fewer attack/trigger launches into parity armies before 15:00. army.last_attack recorded per attack, army.failed within 180 s of a failure. In end games, target_key is a remembered non-townhall tag, and direct_key latches within 6-8 s of a stall.",
+ "possible_regressions": [
+  "Thinner mid-game army against an AI attack at 10-13 min (Z02). Off whenever enemy ground is on our half or defense < estimate.",
+  "Later attacks against the AI give it time to tech (Z03): 100-160 s later in 2/8 open-loop traces.",
+  "Failure detection is noisy because inferred kills undercount (Z04).",
+  "Later flood response when the lings are first seen at the enemy base (Z01).",
+  "Direct moves can string out the army on long paths (Z06)."
+ ],
+ "offline_checks": [
+  "Loader: code_policy.PolicyInstance.from_directory(output) loads stage1-league2-gen5. UNIT_TYPES and ACTIONS leaves are identical to the parent's. Every emitted intent passed validate_intent during replays.",
+  "Behaviour fixtures built from real observations (00-zerg-4 at 330/560/900 s and lg00-p1): 19/19 assertions pass on both fixture sets. Z01: 16 lings on the enemy half leave flood_at=-999; 11 lings on our half raise it. Z02: safe at 9:20 (54/76 drones, defense 66.2 >= estimate 50.7); floor 32.69 vs 43.59 unsafe (0.75x); 3 enemy Roaches on our half cancel it; inactive before 7:00. Z03: force 78.61 = 67.77 x 1.16 with +1/+1. Z04: launch resets counters; 6 dead Roach/Hydra tags count 14.4 lost; retreat records a failure; margin needs 1.31x, not 1.29x; pruned after 180 s. Z05: a lone Extractor is the whole-army target; two distant structures split a 97.5-supply army; nothing remembered falls back to the site sweep. Z06: a stationary attacking army latches direct pathing at 6.12 s; 20/25 attack intents go to the targets themselves; a new target key clears the latch. Z07: army_seen holds only live tags. The parent fails the Z01 fixture and lacks safe_drone, so the fixtures distinguish the two policies.",
+  "Open-loop whole-tree replays: 8 computer traces, 4 gen2 league traces, 16 self-play slots and 8 initial league slots. No exception. Worst tick 11.6 ms; final state at most 24 KB.",
+  "Open-loop mode comparison against the parent. Computer: first attack 0-15 s later in 6/8 traces, and 100-160 s later at the maxed fallback in 01 and 06. Lost gen2 traces (lg00-p1, lg00-p2, lg01-p2): 3 trigger launches instead of the parent's 8.",
+  "Hunting replays. 04-zerg-4 1100-1300 s: direct_key latches and attack intents target (102,34) instead of (118,40) waypoints. sp03-p2 slot 1 1500-2400 s: the army targets the remembered Extractor (78,146), where the parent sent split groups to (34,138)/(32,114).",
+  "state_growth.py on 06-zerg-4 (4482 ticks; mean 1.8 ms, worst 6.9 ms) and sp03-p2 slot 1 (40:00, 6720 ticks; mean 2.2 ms, worst 9.1 ms): total state 15-28 KB, flat while own units grow; army_seen <=1 KB.",
+  "Not run: live SC2 games (not allowed in this call). Open-loop replays do not execute our commands, so economy and fight outcomes are predictions, not measurements."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "Z01",
+   "functions": [
+    "update_flags",
+    "on_our_half",
+    "enemy_lings_on_our_half",
+    "update_ling_flood"
+   ],
+   "checks": [
+    "Z01 fixtures (16 lings on enemy half: no flag; 11 on our half: flag)",
+    "flag scan of 16 traces",
+    "06-zerg-4 AI timing 11 lings on our half at 285 s"
+   ]
+  },
+  {
+   "change_id": "Z02",
+   "functions": [
+    "safe_droning",
+    "army_floor",
+    "plan_strategy"
+   ],
+   "checks": [
+    "Z02 fixtures (safe at 9:20, 0.75x floor, cancelled by Roaches on our half, inactive before 7:00)",
+    "open-loop 00/06 computer replays: safe_drone and army_floor per minute"
+   ]
+  },
+  {
+   "change_id": "Z03",
+   "functions": [
+    "enemy_upgrade_factor",
+    "prospective_force",
+    "select_army_mode"
+   ],
+   "checks": [
+    "Z03 fixture (force x 1.16 with +1/+1)",
+    "open-loop mode comparison on 8 computer and 4 gen2 traces"
+   ]
+  },
+  {
+   "change_id": "Z04",
+   "functions": [
+    "track_own_army_losses",
+    "record_inferred_kill",
+    "set_mode",
+    "record_attack_outcome",
+    "failed_attack_count",
+    "attack_trigger"
+   ],
+   "checks": [
+    "Z04 fixtures (loss counting, failure record, 1.30 margin, 180 s pruning)",
+    "open-loop last_attack lost/kills logs"
+   ]
+  },
+  {
+   "change_id": "Z05",
+   "functions": [
+    "hunting_groups",
+    "attack_target",
+    "split_structure_targets",
+    "structure_hunting_groups"
+   ],
+   "checks": [
+    "Z05 fixtures (lone Extractor, split of two structures, fallback)",
+    "sp03-p2 slot 1 replay 1500-2400 s"
+   ]
+  },
+  {
+   "change_id": "Z06",
+   "functions": [
+    "update_direct_path",
+    "army_actions",
+    "control_group"
+   ],
+   "checks": [
+    "Z06 fixtures (latch at 6.12 s, 20/25 direct intents, clear on new key)",
+    "04-zerg-4 replay 1100-1300 s"
+   ]
+  },
+  {
+   "change_id": "Z07",
+   "functions": [
+    "track_own_army_losses",
+    "prune_state",
+    "initial_state",
+    "record_attack_outcome"
+   ],
+   "checks": [
+    "Z07 fixtures (army_seen live tags only, failed pruned)",
+    "state_growth.py on 06-zerg-4 and sp03-p2 slot 1"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No closed-loop validation: all results are open-loop replays and synthetic fixtures.",
+  "Home-defense engage/hold oscillation (lg00-p2 883-952 s) deferred."
+ ]
+}

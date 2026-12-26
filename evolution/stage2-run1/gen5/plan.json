@@ -1,0 +1,583 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "stage2-run1-gen5",
+  "editing_parent_id": "stage1-league1-gen5",
+  "evidence": [
+    "Next match (strategy_context.json): AcropolisLE, built-in Zerg CheatInsane, game-default build, 2400 s limit (time limit scores 0.5). All 16 evidence games are against this opponent; the AI's build differs by seed and is not prescribed by history.",
+    "Parent record 1-7 (evidence/DIGEST.md). In 6 of 7 losses one AI push between 8:07 and 10:16 hit our in-line third base (117.5,60.5)/(58.5,111.5) and the game ended 1-3 minutes later (replay fights: seed1 L48 8:07 lost 6600 vs 2025; seed3 L54 8:21 lost 9275 vs 1600; seed4 L55 9:24 lost 4975 vs 925; seed5 L61 10:16 lost 5700 vs 4700; seed6 L58 9:31 lost 8700 vs 2800; seed7 L54 8:44 lost 8100 vs 2900).",
+    "The home fight is lost quickly while clumped at the staging point and then fed: trace 02-stage1 (seed 3) 504-521 s: 10 Roach, 2 Ravager, 7 Hydralisk, 12 Zergling, 5 Queens at staging (62,106) vs 12 Roach, 11 Hydralisk, 6 Infestors, 2 Ravagers; 13 s later 3 Hydralisks and 1 Roach were left. The replay lists 24 Roach and 19 Hydralisk lost in that fight, so about 14 Roaches and 12 Hydralisks were fed in one by one afterwards (defend mode sends every new unit straight to the threat).",
+    "Same pattern with Lurkers: trace 00-stage1 (seed 1) 483-508 s: 13 Roach, 15 Zergling, 4 Queens, 2 spines vs 13 Roach, 7 Zergling, 2 Ravagers, 3 burrowed Lurkers, Hydralisks; all 13 Roaches died within 12 s; replay L48 counts 25 Roach lost over the fight.",
+    "Army size at the push is not hopeless: seed 3 at 8:24 our army was ~56 supply against ~66; seed 1 had 13 Roach vs 13 Roach plus 3 Lurkers. Splash (Fungal Growth, Lurker spines) against a clumped army and piecemeal reinforcement produced the 3-6:1 losses, not raw supply alone.",
+    "Fights at the AI's bases trade evenly or well even when we are smaller: 01-stage2 L95 10:23 at P2 base lost 3725 vs 3425 with army value 5575 vs 8750; L103 13:38-18:56 lost 11550 vs 34200; seed 8 parent L69 11:05-14:23 lost 3400 vs 14050. In those games the AI never attacked our bases again (structures lost by P1: 0 and 100). The AI's own reinforcements trickle into an army standing at its base.",
+    "The parent's only win (seed 8) came from holding two AI ling/bane attacks with Roaches (L66 lost 500 vs 875, L67 lost 525 vs 1925) and counterattacking at 7:20 (counterattack_after_defense) until victory at 15:22. That path must be retained unchanged.",
+    "Small threshold attacks before the AI's first push threw away armies: seed 4 L54 8:49 lost 20 Roach for 1175; seed 5 L59 8:41 lost 12 Roach for 1000; seed 6 L57 8:17 lost 12 Roach for 600. They were launched by the 48-supply threshold with own >= 1.2 x 60-s enemy memory while the AI's army was out of vision.",
+    "Opening and economy are not the failure point: hatchery 1:10-1:11, pool 2:01-2:04, Warren 2:55-2:57, Lair 5:04-6:31, 46-58 drones and 100-120 supply at 8:00 in the losses; supply_blocked_seconds_at_600 7.5 and larva_starved 0 (feedback seed 1). Previous attempt gen1 (faster timing opening) and gen2 (faster drones) each regressed seed 8 (previous_attempts.json).",
+    "Previous attempts gen3 (defence micro layer without composition change) and gen4 (post-collapse dispersal) produced 0 and 1 improved pairs; neither changed what the army is made of when the AI's splash-heavy push arrives.",
+    "Lurker support is in the interface: unit_data reports LURKERMP 502 creation_ability 2332 (MORPH_LURKER, 50/100, +1 supply, from Hydralisk); ids.json has LURKERDENMP 504 (BUILD_LURKERDEN 1163), BURROWDOWN_LURKER 2108, BURROWUP_LURKER 2110, DIGGINGCLAWS 293 (RESEARCH_ADAPTIVETALONS 3709), LURKERRANGE 127 (3710). The adapter maps train -> Unit.train(creation ability) and cast -> Unit(AbilityId).",
+    "Engineering health of the parent is good (policy_tick_ms_p95 1.7-5.6 ms, state 9-25 KB, <=1 rejected intent); its pruning is retained."
+  ],
+  "hypothesis": "Against CheatInsane Zerg our games are decided by the AI's first big push at 8:00-10:30. We lose it 3-6:1 because a clumped Roach/Hydra army at the staging point eats Fungals and Lurker spines and then every new unit is fed into the fight alone. Three changes together should make that fight even or favourable: (1) a Lurker core of 4-8 Lurkers by about 8:30, pre-burrowed in front of a spread formation at the staging point; (2) reinforcements that batch at a rally point instead of trickling, plus a fallback to the natural when a third-base fight is hopeless; (3) no small pre-push threshold attacks before 9:00 unless the army beats the remembered AI army estimate. The AI attacks into our position, so Lurkers make it pay for every wave. Then the retained counterattack after a won defence takes the army to the AI's bases. There the AI trickles its own reinforcements, and the evidence shows we trade evenly or better. A forced attack after a stale gather (from 10:30) and the maxed attack keep the army from sitting at home in games where the AI does not attack.",
+  "strategy": {
+    "win_condition": "Survive and win the AI's first major push (8:00-10:30) on our creep with a spread Roach/Ravager/Hydralisk army anchored by burrowed Lurkers, batched reinforcements, Queens and spores, trading at least evenly. Then counterattack at once with the whole army and stay at the AI's bases, where its reinforcements trickle in. Kill its expansions one at a time and keep reinforcing in batches. When the AI does not attack, a maxed or stale-gather forced attack carries the same army to its bases. End-game hunting and replacement bases finish a stalled game.",
+    "parent_retention": [
+      {
+        "area": "build_order",
+        "decision": "retain",
+        "evidence": "Opening timings hatch 1:10, pool ~2:02, Warren ~2:56, Lair 5:04 were not the losing factor; gen1/gen2 opening changes regressed seed 8. Only the post-Lair tech order changes (technology)."
+      },
+      {
+        "area": "economy_and_expansion",
+        "decision": "retain",
+        "evidence": "46-58 drones, 100-120 supply at 8:00, larva_starved 0; workers, gas staffing hysteresis, evacuation, late expansions and drone recovery retained. Gas schedule gains one extractor for Lurker gas (change L1)."
+      },
+      {
+        "area": "construction",
+        "decision": "retain_and_extend",
+        "evidence": "request_structure/reconcile_builds produced <=5 failed builds and <=1 rejected intent per game; the Lurker Den uses the same tech placement and retry path."
+      },
+      {
+        "area": "technology",
+        "decision": "change",
+        "evidence": "AI Lurkers/Infestors decided the 8:00-10:00 fights (seed 1 L48, seed 3 L54); our Infestation Pit (7:53-8:28) did not fight. Hydralisk Den earlier, Lurker Den right after it, Pit after the Lurker Den."
+      },
+      {
+        "area": "army_composition",
+        "decision": "change",
+        "evidence": "Roach/Hydra blobs lost 3-6:1 to splash (seed 1, seed 3 traces). Lurkers 25-40% of army supply from the mid game, Hydralisks retained for anti-air and as Lurker source."
+      },
+      {
+        "area": "phases",
+        "decision": "retain",
+        "evidence": "select_phase and the safe/greedy/mirror opening branches retained; the seed-8 safe branch path is unchanged before the Lurker Den exists."
+      },
+      {
+        "area": "scouting",
+        "decision": "retain",
+        "evidence": "Overlord posts and ling scout supplied enemy natural/aggression flags in every game; CheatInsane has full map vision so anti-scouting is pointless and stays confined to the never-triggered mirror branch."
+      },
+      {
+        "area": "micro",
+        "decision": "change",
+        "evidence": "Clumped staging and piecemeal defend reinforcement (seed 3 trace 504-521 s, replay L54 24 Roach lost vs ~10 present). New spread formation, defend batching, Lurker burrow control; existing focus fire, bile, transfuse retained."
+      },
+      {
+        "area": "abilities",
+        "decision": "extend",
+        "evidence": "Lurker burrow/unburrow added; inject, transfuse, creep, bile, overseer morph retained."
+      },
+      {
+        "area": "adaptation",
+        "decision": "retain_and_extend",
+        "evidence": "Composition keys (air/swarm/ultra) retained; Lurker share depends on the key; enemy overseers become priority targets for anti-air while we field Lurkers."
+      }
+    ],
+    "build_order": [
+      {
+        "id": "BO1",
+        "trigger": "game start, 12 supply",
+        "action": "Drones from every larva up to 13 supply; Overlord at 13 when supply_left + pending*8 < 4 (parent supply_margin).",
+        "prerequisites": [],
+        "completion": "Overlord egg or Overlord observed; drone count 13-14.",
+        "recovery": "If minerals are short, the overlord reservation blocks drones until 100 minerals; retried every tick."
+      },
+      {
+        "id": "BO2",
+        "trigger": "14 drones counted (~1:00-1:10)",
+        "action": "Natural Hatchery at the expansion nearest our start (144.5,58.5 or mirror), worker sent early with 'moving' reservation.",
+        "prerequisites": [
+          "BO1"
+        ],
+        "completion": "A new Hatchery under construction within 7 of the site (reconcile_builds pops the record).",
+        "recovery": "Failed build -> backoff 2 s (30 s after 3 fails), site blocked 60 s after 3 failures; enemy units within 15 make the site unsafe and the next free site is chosen."
+      },
+      {
+        "id": "BO3",
+        "trigger": "two townhalls placed or 17 drones (~1:15)",
+        "action": "First Extractor on the main geyser.",
+        "prerequisites": [
+          "BO2"
+        ],
+        "completion": "Extractor exists; 3 drones assigned by gas staffing.",
+        "recovery": "Geyser marked failed after 4 attempts; the next geyser is used."
+      },
+      {
+        "id": "BO4",
+        "trigger": "two townhalls and 16 drones, or 1:45, or enemy Zerglings seen near our start",
+        "action": "Spawning Pool behind the main mineral line (tech_placement).",
+        "prerequisites": [
+          "BO2"
+        ],
+        "completion": "Pool under construction (~2:02), ready ~2:48.",
+        "recovery": "Placement retries with lateral offsets; enemy Zerglings make the pool immediate and protected."
+      },
+      {
+        "id": "BO5",
+        "trigger": "Pool ready",
+        "action": "Queens from each idle ready townhall up to towns + 2 (175 minerals each), two Zerglings for the scout, six Zerglings if enemy Zerglings are near before the Warren.",
+        "prerequisites": [
+          "BO4"
+        ],
+        "completion": "Queens injecting; ling scout running its route.",
+        "recovery": "A dead scout is replaced after 45 s; Queens are retrained while below target."
+      },
+      {
+        "id": "BO6",
+        "trigger": "Pool ready and (20 drones or aggression flag or 2:50)",
+        "action": "Roach Warren.",
+        "prerequisites": [
+          "BO4"
+        ],
+        "completion": "Warren under construction (~2:55); Roaches from ~3:40.",
+        "recovery": "Retry with backoff; a destroyed Warren is rebuilt by the same rule (count_of drops to 0)."
+      },
+      {
+        "id": "BO7",
+        "trigger": "two townhalls, 24 drones, >=2:45, Pool ready, no aggression hold",
+        "action": "Third Hatchery at the best free site (choose_expansion score).",
+        "prerequisites": [
+          "BO2",
+          "BO4"
+        ],
+        "completion": "Third townhall placed (~4:15-4:20).",
+        "recovery": "Same expansion retry rules; a threat blocks the site for that tick."
+      },
+      {
+        "id": "BO8",
+        "trigger": "Warren ready, 26 drones, >=3:30 (safe branch: 4 Roaches counted)",
+        "action": "Lair from the main Hatchery.",
+        "prerequisites": [
+          "BO6"
+        ],
+        "completion": "Lair morph order observed (~5:04); ready ~5:58.",
+        "recovery": "Reserved as 'morph_100' when unaffordable; a lost Lair is re-morphed when count_of(100)=0."
+      },
+      {
+        "id": "BO9",
+        "trigger": "Lair counted and 28 drones (30 in safe branch)",
+        "action": "Evolution Chamber, then +1 missile attacks.",
+        "prerequisites": [
+          "BO8"
+        ],
+        "completion": "Evo under construction (~4:45-5:50); research queued when ready.",
+        "recovery": "Retry/backoff; research retried when the producer is idle and affordable."
+      },
+      {
+        "id": "BO10",
+        "trigger": "Lair ready and (32 drones or air seen or >=6:00)",
+        "action": "Hydralisk Den (changed from 36 drones).",
+        "prerequisites": [
+          "BO8"
+        ],
+        "completion": "Den under construction ~5:40-6:10, ready 40 s later.",
+        "recovery": "Retry/backoff; rebuilt if destroyed."
+      },
+      {
+        "id": "BO11",
+        "trigger": "Hydralisk Den ready and 30 drones and no aggression hold",
+        "action": "Lurker Den (new), placed with tech_placement; then Hydralisks feed Lurker morphs.",
+        "prerequisites": [
+          "BO10"
+        ],
+        "completion": "Lurker Den under construction ~6:20-7:20, ready 57 s later; first Lurker morph ordered within 10 s of completion when a Hydralisk is available.",
+        "recovery": "Retry/backoff like other tech; if destroyed, count_of(504)=0 re-requests it; Lurker morphs pause (composition falls back to Roach/Hydra) until it is rebuilt."
+      },
+      {
+        "id": "BO12",
+        "trigger": "Lurker Den ready, 40 drones, one research slot free",
+        "action": "Adaptive Talons (DIGGINGCLAWS 293) at the Lurker Den.",
+        "prerequisites": [
+          "BO11"
+        ],
+        "completion": "Research order on the Den; upgrade id 293 appears in obs.upgrades.",
+        "recovery": "Re-queued if the order disappears without the upgrade."
+      },
+      {
+        "id": "BO13",
+        "trigger": ">=44 drones on 3 resource bases, no home threat",
+        "action": "Fourth base, second Evolution Chamber (+1 carapace), more extractors (6 at 44 drones/3 bases, 8 at 58).",
+        "prerequisites": [
+          "BO7"
+        ],
+        "completion": "Fourth townhall placed; carapace research queued.",
+        "recovery": "Parent late-expansion and depletion rules."
+      },
+      {
+        "id": "BO14",
+        "trigger": "Lurker Den counted, Lair ready, 55 drones, 3 mining bases",
+        "action": "Infestation Pit then Hive; at Hive: Seismic Spines (LURKERRANGE 127), +2/+3 upgrades.",
+        "prerequisites": [
+          "BO11"
+        ],
+        "completion": "Hive morph observed; upgrades in obs.upgrades.",
+        "recovery": "Parent retry rules; Pit no longer competes with Lurker gas before the Den."
+      }
+    ],
+    "economy_and_expansion": [
+      "Retain parent drone targets: 20 in the opening, 32/44 early (2/3 townhalls), 50/60 mid (by mining bases), 70-75 late, capped by mining slots + 8 + 10 per building base; aggression_hold and unfavourable home threat cap at max(22, current).",
+      "Larva allocation retained: army first when the threat-based army need is positive; a floor-only need alternates army and drones; drones resume at once below target; gas-blocked surplus larvae may become drones; Zergling sink only when gas-starved with >700 minerals after 6:00.",
+      "Gas: parent schedules (1 extractor at natural/17 drones; 2 at Warren + Lair/30 drones/aggression; 4 at 34 drones + Lair; 6 at 44 drones on 3 bases; 8 at 58; 10 at 64 on 5 bases) plus at least 5 live extractors once the Lurker Den is counted and 40 drones exist (Lurkers cost 150 gas each). Gas staffing hysteresis [400,200] after Lair retained.",
+      "Expansion sites: natural first, then min(distance to own towns + 0.3*dist(start) - 0.3*dist(enemy start)); sites with enemy ground units seen in the last 10 s within 15 are skipped; blocked 60 s after 3 failures. A macro Hatchery (larvae only, not resources) only after 20 s of >800 minerals with no larvae.",
+      "Worker safety: drones leave a base whose threat exceeds max(3, 1.2 x defence) and mine at the nearest safe base (parent evacuation); worker pull only against <=8 Zerglings before 6:00.",
+      "Depleted bases: a ready resource base with ideal <= 8 triggers a replacement expansion in late game (parent C6); depleted extractors are not counted (live_extractors).",
+      "Queens: one per townhall plus 2 after 3:20 (max 8, +1 with enemy air); they inject, transfuse, spread creep toward the staging point and fight within 15 of home."
+    ],
+    "construction": [
+      "Tech structures use tech_placement behind the main mineral line with lateral retries; the Lurker Den reuses it with key 'lurkerden'.",
+      "Every build is a state['builds'] record: issued -> ordered -> confirmed when a new structure of that type appears without the worker's build order; failures back off 2 s (30 s after 3) and are pruned 240 s after the backoff.",
+      "Morphs (Lair, Hive, Ravager, Lurker, Overseer) are counted through the morphing unit's order or cocoon type (687, 501, 113) and the 1.2-s recent ledger, so a morph is never mistaken for a lost structure or a completed tech.",
+      "Static defence retained: spines at the natural against early aggression, a spine at a threatened base before 10:00, spores at each mining base once enemy air or Lurkers are seen; under-construction structures are cancelled when dying and outnumbered.",
+      "Rebuild: a destroyed Pool, Warren, Lair, Hydralisk Den or Lurker Den is requested again by the same count_of check because counts come from live units."
+    ],
+    "technology": [
+      "Order: Pool -> Warren -> Lair (26 drones) -> Evolution Chamber (+1 missile) -> Glial Reconstitution (4 Roaches) -> Hydralisk Den (32 drones or air or 6:00) -> Lurker Den -> Adaptive Talons -> +1 carapace -> Hydra range/speed -> Infestation Pit (after the Lurker Den, 55 drones, 3 mining bases) -> Hive -> Seismic Spines, +2/+3.",
+      "Gas demand: Lair 100, Den 100, Lurker Den 150, each Lurker 150 total (Hydra 50 + morph 100), +1 100, Talons 150. 5 extractors from the Lurker Den on supply ~300 gas/min per 2 extractors.",
+      "Research pauses only for an unfavourable home fight (and the parent's threat-need gate before 9:00); production continues during research because research reserves only its gas.",
+      "Opportunity cost: the Lurker Den and morphs cost about 1000 gas by 8:30, equal to 13 Roaches' gas; Roach count at 7:00 may fall by 3-5. Information that changes the path: heavy enemy air (Mutalisks >= 6, Brood Lords) cuts the Lurker share to 10% and adds Hydralisks/spores/Spire; Ultralisks reduce it to 20%; mass Zerglings raise it to 40%."
+    ],
+    "army_composition": [
+      {
+        "stage": "early (before Lair/Hydra Den)",
+        "rule": "Roach core with Ravagers (12% of supply, max 4 before mid game), 2 scout Zerglings, 6 Zerglings only against early enemy Zerglings before the Warren. Purpose: hold ling/bane and early Roach pressure (seed 8 win path)."
+      },
+      {
+        "stage": "mid (Lair to Hive)",
+        "rule": "Roach+Ravager 45% of army supply (Ravagers 15%), Hydralisk bucket 55%, of which Lurkers are 30% of total army supply (minimum 4 Lurkers once the Den is ready). Lurkers: frontline splash vs Roach/Hydra/Ling; Roaches: frontline HP; Hydralisks: anti-air and DPS; Ravagers: Bile vs spines, spores, burrowed Lurkers, Infestors."
+      },
+      {
+        "stage": "late (Hive)",
+        "rule": "Roach+Ravager 35%, Hydralisk bucket 65%, Lurkers 30% of supply, Overseers 2 (one with the army, one at home)."
+      },
+      {
+        "stage": "adaptation",
+        "rule": "air key (Mutalisks >= 6 or Brood Lords): Lurkers 10%, Hydralisks 75%, Corruptors only against Brood Lords/8+ Mutalisks (parent rule). swarm key (lings >= 16 and >= 3x Roaches): Lurkers 40%. ultra key: Lurkers 20%."
+      },
+      {
+        "stage": "support",
+        "rule": "Queens 1 per base + 2 (max 8) for injects, transfuse and anti-air at home; 1-2 Overseers for detection of enemy Lurkers; spores per base once enemy air or Lurkers are seen. Deliberate omissions: Mutalisks/Brood Lords (CheatInsane builds spores, Hydras, Corruptors), Infestors/Swarm Hosts (control complexity without observation of energy usage beyond the raw field), Banelings (the AI's Roach/Hydra armies counter them)."
+      },
+      {
+        "stage": "replenishment",
+        "rule": "Choose the unit type with the largest supply gap to its share every larva; Lurker morph from a healthy Hydralisk not near enemies whenever Lurkers (incl. cocoons) are below the desired count; strength is compared by weights (Lurker 4.5, Roach 2.0, Hydra 2.3, Ravager 3.0), not raw counts."
+      }
+    ],
+    "phases": [
+      {
+        "phase": "opening",
+        "entry": "game start",
+        "objective": "Hatch-gas-pool into Queens and Warren without losing the natural.",
+        "priorities": [
+          "drones to 20",
+          "natural hatchery at 14",
+          "pool at 16 drones or 1:45 or enemy lings",
+          "scouting overlord to enemy natural"
+        ],
+        "transition": "Pool ready -> early_game.",
+        "fallback": "Enemy Zerglings near our start make the pool immediate; drones defend against <= 8 Zerglings."
+      },
+      {
+        "phase": "early_game",
+        "entry": "Spawning Pool ready",
+        "objective": "Two-three base Roach economy, identify early aggression by 3:00 (safe vs greedy branch).",
+        "priorities": [
+          "Queens and injects",
+          "Warren",
+          "third base at 24 drones",
+          "Roaches to the time floor (2 at 2:30, 8 at 3:45, 12 at 4:30, 22 at 5:30)",
+          "Lair at 26 drones"
+        ],
+        "transition": "Lair counted or 6:00 -> mid_game.",
+        "fallback": "Early aggression: safe branch (army-first, spines at the natural, drone hold to 5:30); a won defence counterattacks (seed 8 path)."
+      },
+      {
+        "phase": "mid_game",
+        "entry": "Lair or 6:00",
+        "objective": "Hold the AI's first major push with a Lurker-anchored spread army on our creep, then counterattack.",
+        "priorities": [
+          "Hydralisk Den and Lurker Den",
+          "4+ Lurkers by ~8:30",
+          "army floor 50 supply at 8:00, 70 at 10:00",
+          "+1 missile, Adaptive Talons",
+          "spread formation at staging with pre-burrowed Lurkers",
+          "no threshold attack before 9:00 unless the army beats max(memory, 0.6 x decaying estimate)",
+          "a wave broken at the staging formation counts as a won defence (counterattack)"
+        ],
+        "transition": "A won defence -> counterattack (attack mode); Hive, 60 drones on 3 bases or 12:00 -> late_game.",
+        "fallback": "A hopeless third-base fight (own < 0.5 x threat) braces at the natural front instead of feeding; drones evacuate; the natural/main are always defended all-in."
+      },
+      {
+        "phase": "late_game",
+        "entry": "Hive, 60 drones on 3 mining bases, or 12:00",
+        "objective": "Stay at the AI's bases with batched reinforcements and take its expansions one by one while expanding to replace depleted bases.",
+        "priorities": [
+          "maxed attack at 180 supply",
+          "forced attack after 150 s of gathering with >=110 supply from 10:30",
+          "raid group of 6 Roaches against a distant base at 70+ army supply",
+          "drone recovery to 75% of target between fights",
+          "+2/+3, Seismic Spines"
+        ],
+        "transition": "No remembered enemy structures and sites searched after 12:00, no mining base after 15:00, or 25:00 -> end_game.",
+        "fallback": "After 2 retreats the estimate gate applies; a retreat regroups at staging and re-launches after 15 s."
+      },
+      {
+        "phase": "end_game",
+        "entry": "25:00, or all known enemy structures gone with search started, or no mining base after 15:00",
+        "objective": "Find and destroy remaining structures; keep mining replacement bases; avoid losing the army to a maxed AI.",
+        "priorities": [
+          "split a hunt group to sweep unsearched expansion sites",
+          "late expansions on any free site when banked",
+          "Zergling mineral sink when gas is gone"
+        ],
+        "transition": "A newly seen enemy structure returns to late_game targeting.",
+        "fallback": "If the army is gone, rebuild drones and army at remaining bases; the time-limit result (0.5) is better than a lost base trade."
+      }
+    ],
+    "scouting": [
+      "Overlord 1 to 9 short of the enemy natural until 3:30 (dates its hatchery: late natural = aggression), then 24 toward the map centre from it (enemy_watch); Overlord 2 at our natural front; further Overlords on expansion sites nearest us; damaged Overlords flee and block that post 120 s.",
+      "Two-Zergling scout from the pool: enemy natural -> 12 from enemy start -> 20 toward centre -> map centre; flees from threats; replaced 45 s after death and 30 s after finishing, until 15:00.",
+      "Information sought: enemy natural timing, early Warren/Zergling counts (aggression by 3:00), Lurkers/air/Ultralisks (composition key), remembered structures (attack targets) with last-seen time and HP; remembered units expire after 60 s or when our units see the spot empty.",
+      "Enemy army estimate: one decaying peak (180 s) of remembered army value; distinguishes confirmed (visible this tick) from inferred (memory/estimate). It gates threshold attacks but never counterattacks, maxed or stale forced attacks.",
+      "Recovery: if all scouts die, the army's attack targets fall back to unsearched expansion sites ordered by distance to the enemy start, so attacks never wait for scouting."
+    ],
+    "micro": [
+      "Gather formation: each army unit holds a stable slot around the staging point (8 toward the enemy from the front base). Lurkers form a front arc 3 ahead with 3 lateral spacing; Roach/Ravager/Hydra fill rows of 7 behind with 2.2 spacing. A unit is re-commanded only when > 2.5 from its slot and not idle within 5, so Fungal/Lurker splash hits fewer units.",
+      "Lurker control: an unburrowed Lurker burrows when a visible enemy ground combat unit is within 8.5 (or an enemy structure within 7 in attack mode) unless retreating, or when it reaches its gather slot. A burrowed Lurker stays while enemies are within 9 (in defence: while any enemy is within 14 or the defence goal is within 10). It unburrows after 2.5 s with no enemy within 10 if its goal is > 6 away, and at once on retreat. Re-casting the same burrow ability is suppressed for 2 s.",
+      "Defence batching: in defend mode units farther than 12 from the threat with no enemy within 12 hold on their own approach line 18 from the threat and are released when >= 8 supply is staged 12-26 from the threat, when the units already at the threat out-weigh it 1.1:1, or after 12 s. Units with enemies within 12 always fight.",
+      "Hopeless third-base fight: if all defenders plus static/Queens near the threat weigh < 0.5 x threat strength and the threatened base is not the main or natural, the army braces at 6 in front of the natural (exit at >= 0.75 or when the threat is within 22 of the natural/main), fighting only enemies within 12; drones evacuate.",
+      "Target selection retained: rank Banelings > Lurkers/Infestors/Vipers > Ravagers/Hydras/Mutas/Brood Lords > Queens/Roaches > Zerglings > spines > workers > structures, lowest HP first, with an overkill budget of 1.3 x target HP. While we field Lurkers, enemy Overseers in range are rank 2 for anti-air units, since they reveal our Lurkers.",
+      "Attack movement retained: the main group attack-moves to the nearest remembered townhall (else structures, else unsearched sites); units > 14 from the army centre or far ahead regroup on the centre; reinforcements gather at staging and join in batches of >= 8 supply (>= 4 after 20 s).",
+      "Retreat retained: local force ratio < 0.7 for 1.5 s (not in the first 10 s) or < 0.45 or a collapse to < 45% of launch supply -> retreat to staging, 60 s caution (1.4x requirement), re-launch not within 15 s.",
+      "Splash: Zerglings, Hydralisks and Queens step away from Banelings within 3.5; Ravagers bile spines/spores, burrowed Lurkers/Swarm Hosts, stationary units and clusters of 3+.",
+      "Harassment separated: a 6-Roach raid group (army >= 70 supply) attacks the enemy townhall farthest from its army and returns after 120 s or when outnumbered.",
+      "Staging threat: enemy combat units within 14 of the staging point count as a home threat while the army gathers or defends, so a wave broken on the formation before it reaches a townhall is a won defence and triggers the counterattack."
+    ],
+    "abilities": [
+      {
+        "unit": "Queen",
+        "ability": "Inject Larva (251) on its home townhall when energy >= 25 and the hatchery lacks the inject buff; Transfuse (1664) on a unit < 45% HP missing >= 75 with an enemy within 12, energy >= 50, 3-s lock per target; Creep tumor (1694) toward staging when energy >= 50 (25 for extra queens), 6 per base.",
+        "priority": "transfuse > flee when < 30% HP > fight at home > inject > creep."
+      },
+      {
+        "unit": "Creep tumor",
+        "ability": "Spread (1733) 8 toward staging (5 on retries), 3 tries, skipping expansion footprints.",
+        "priority": "independent."
+      },
+      {
+        "unit": "Ravager",
+        "ability": "Corrosive Bile (2338) every 7.5 s on a target within 9: spines/spores > burrowed Lurkers/Swarm Hosts > stationary units > structures > clusters of 3.",
+        "priority": "before attacking; confirmation by cooldown timer."
+      },
+      {
+        "unit": "Lurker",
+        "ability": "BURROWDOWN_LURKER (2108) / BURROWUP_LURKER (2110) as in micro; confirmation by the unit type changing 502 <-> 503; the same cast is not repeated within 2 s.",
+        "priority": "Lurker control claims every Lurker before generic army control, so no move/attack is sent to a burrowed Lurker."
+      },
+      {
+        "unit": "Overlord/Overseer",
+        "ability": "Morph Overseer (train 129): 1 at 16 army supply, 2 with enemy Lurkers or 80 army supply or late game; Overseer follows the army (detection for enemy Lurkers), the second guards the main mineral line during attacks.",
+        "priority": "Overseers flee air threats within 8."
+      },
+      {
+        "unit": "Hydralisk -> Lurker",
+        "ability": "Morph (train 502, ability 2332, 50/100, +1 supply) on a healthy (>= 70% HP) Hydralisk with no enemy ground unit within 12, not a scout/raid unit.",
+        "priority": "after Ravager morphs in the same tick; one per tick."
+      }
+    ],
+    "adaptation": [
+      "Early aggression (late enemy natural, Warren before 3:00, 4+ Roaches or 10+ Zerglings before 4:30, or remembered army > 1.3x ours): safe branch, spines at the natural, drone hold, Lair after 4 Roaches; counterattack after a won defence (seed 8).",
+      "Hatch-first opponent (never seen against CheatInsane): mirror branch retained unchanged.",
+      "Enemy Lurkers seen: spores at mining bases, 2 Overseers, Ravager Bile on burrowed Lurkers, our Lurkers are still built (they outrange nothing but out-trade Roach/Hydra).",
+      "Enemy air: air key (Lurker share 10%, Hydras 75%), Spire/Corruptors against Brood Lords or 8+ Mutalisks, spores; no attack without anti-air >= 0.8 x enemy air.",
+      "Enemy mass Zerglings: swarm key raises Lurkers to 40%.",
+      "Enemy Ultralisks: ultra key (Lurkers 20%, Hydras/Roaches/Ravagers).",
+      "AI army not seen: attacks still happen through counterattack, maxed and stale forced rules; targets fall back to unsearched expansion sites."
+    ],
+    "capability_gaps": [
+      {
+        "gap": "No detection state: the observation does not say whether our burrowed Lurkers are detected.",
+        "fallback": "Treat visible enemy Overseers/spores near the fight as detection: anti-air units focus Overseers in range, Ravagers bile spores; Lurkers still fight because they out-trade Roach/Hydra when detected."
+      },
+      {
+        "gap": "No pathing/placement query for formation slots (only build placement=near).",
+        "fallback": "Slots are attack-move goals with arrival tolerance (2.5, or idle within 5) so unreachable slots do not cause command churn."
+      },
+      {
+        "gap": "No ability availability/cooldown for burrow, bile or transfuse.",
+        "fallback": "Timers in state (burrow 2 s, bile 7.5 s, transfuse lock 3 s) and observation of unit type/energy changes."
+      },
+      {
+        "gap": "Undetected enemy burrowed units are not in enemy_units.",
+        "fallback": "Overseer escort with the army (parent) and spores at bases once Lurkers are seen."
+      }
+    ]
+  },
+  "changes": [
+    {
+      "id": "L1",
+      "title": "Lurker tech path and gas",
+      "requirements": [
+        "Add UNIT_TYPES 501 (Lurker cocoon) and 504 (Lurker Den); constants LURKER 502, LURKER_BURROWED 503, LURKER_EGG 501, LURKER_DEN 504.",
+        "structure_plan: Hydralisk Den when Lair ready and (drones >= 32 or air or now >= 360); Lurker Den ('lurkerden', 504) when the Hydralisk Den is ready, drones >= 30, no aggression hold; Infestation Pit additionally requires the Lurker Den counted.",
+        "prerequisites_met: 504 requires 91; count_of counts 504 like other structures.",
+        "gas_target: at least 5 live extractors once the Lurker Den is counted and drones >= 40 (still capped by the bank rule).",
+        "UPGRADES rows: [293,[504],3709,150,150,0,100,40] Adaptive Talons and [127,[504],3710,150,150,0,101,50] Seismic Spines."
+      ]
+    },
+    {
+      "id": "L2",
+      "title": "Composition and Lurker morph production",
+      "requirements": [
+        "MOBILE/ARMY_SUPPLY include 502/503 (3 supply); MORPH_COST 502 [50,100,1].",
+        "COMPOSITIONS: early {110:1}, mid {110:0.45,107:0.55}, late {110:0.35,107:0.65}, air {110:0.25,107:0.75}, swarm {110:0.5,107:0.5}, ultra {110:0.35,107:0.65}; LURKER_SHARE early 0, mid 0.30, late 0.30, air 0.10, swarm 0.40, ultra 0.20.",
+        "choose_army_unit counts Lurkers (incl. cocoons, 3 supply) in the Hydralisk bucket.",
+        "manage_morphs: desired Lurkers = max(4 once the Den is ready in mid/late game, int(share x max(army supply, 10) / 3)); keep >= 2 Hydralisks when enemy air was seen; one morph per tick from the healthiest-near-staging Hydralisk (>= 70% HP, no enemy ground unit within 12, role not scout/raid/hunt)."
+      ]
+    },
+    {
+      "id": "L3",
+      "title": "Lurker burrow control",
+      "requirements": [
+        "lurker_actions runs after role assignment and before raid/hunt/army control and claims every Lurker (502/503), so other branches never move a burrowed Lurker.",
+        "Rules exactly as strategy.micro Lurker control; per-Lurker record state['lurk'][tag] = {cmd, at, quiet} pruned against live Lurker tags every tick.",
+        "Goals: gather -> formation slot; defend -> defence goal (threat, rally or brace point); attack main group -> army centre; reinforcement -> staging; retreat -> staging; hunt -> hunt site.",
+        "Defence calibration: LURKER_DEFEND_QUIET_RANGE 14 and LURKER_DEFEND_SLACK 10 keep pre-burrowed Lurkers in place for an approaching wave."
+      ]
+    },
+    {
+      "id": "L4",
+      "title": "Spread gather formation",
+      "requirements": [
+        "formation_point(obs, state, ctx, unit, staging): stable slot index per tag in state['slot_of'] (class 'L' for Lurkers, 'A' otherwise; lowest free index; reassigned when the class changes; pruned for dead tags).",
+        "Geometry as in strategy.micro; used by control_army gather branch for every non-Lurker unit and by lurker_actions for Lurkers.",
+        "A unit with an enemy within 10 fights instead (parent rule)."
+      ]
+    },
+    {
+      "id": "L5",
+      "title": "Defence doctrine: batching and brace",
+      "requirements": [
+        "plan_defense(obs, state, ctx, army) computes ctx['notes']['defense'] = {threat, rally, brace, brace_point, release} each tick in defend mode; scalars state['defend_rally_since'] and state['brace'] reset when leaving defend mode.",
+        "control_army defend branch uses it as in strategy.micro (fight if enemies within 12; else brace point, rally or threat).",
+        "Brace never applies when the threatened point is within 22 of the main or natural townhall.",
+        "home_threat counts enemy combat units within STAGING_THREAT_RADIUS (14) of the previous tick's staging point (state['staging_last']) while the army is gathering or defending.",
+        "Calibrated: DEFEND_JOIN_RADIUS 12, DEFEND_RALLY_BACK 18 (staged ring 12-26), DEFEND_BATCH_SUPPLY 8, DEFEND_BATCH_WAIT 12 s."
+      ]
+    },
+    {
+      "id": "L6",
+      "title": "Attack doctrine against CheatInsane",
+      "requirements": [
+        "late_attack_gate active from 420 s (was 720 s) or after 2 retreats, so threshold attacks before the first push need own >= factor x max(memory, 0.6 x decaying estimate).",
+        "Forced stale-gather attack: from 630 s, in gather for >= 150 s with army supply >= 110 and no home threat -> attack ('stale_gather_force'), bypassing memory gates; counterattack_after_defense and maxed/banked attacks retained.",
+        "focus_target: enemy Overseers (129, 1912) in range are rank 2 for anti-air units while we own Lurkers; combat target lists include them."
+      ]
+    },
+    {
+      "id": "L7",
+      "title": "State lifecycle and verification",
+      "requirements": [
+        "New state keys slot_of, lurk (tag-keyed, pruned in prune_state), defend_rally_since, brace (scalars reset on leaving defend), staging_last (one point).",
+        "Offline checks: load with code_policy; synthetic multi-tick fixtures for Lurker Den request, morph, burrow/unburrow, formation, defence batching/brace, stale forced attack; replay of recorded traces through the candidate (no exceptions, bounded state, tick time) and state_growth.py on the longest match."
+      ]
+    }
+  ],
+  "feedback_response": [],
+  "priorities": [
+    {
+      "id": "PR1",
+      "problem": "The AI's first major push (8:00-10:30) wins 3-6:1 against a clumped Roach/Hydra army that is then fed piecemeal.",
+      "evidence": [
+        "seed 3 trace 504-521 s and replay L54",
+        "seed 1 trace 483-508 s and replay L48",
+        "seeds 4-7 replay fights L55, L61, L58, L54"
+      ],
+      "expected_win_impact": "high: decides 6 of 7 parent losses",
+      "confidence": "medium: Lurkers and batching address the observed mechanism but are untested against CheatInsane",
+      "reason": "Every other improvement is moot if the army dies at 8-10 minutes."
+    },
+    {
+      "id": "PR2",
+      "problem": "Small threshold attacks before the AI's push throw away 12-20 Roaches.",
+      "evidence": [
+        "seed 4 L54",
+        "seed 5 L59",
+        "seed 6 L57"
+      ],
+      "expected_win_impact": "medium: preserves 1200-2400 army value for the defence in 3 games",
+      "confidence": "medium: gate uses the decaying estimate which can be low when the AI army was never seen",
+      "reason": "Cheap change that keeps the army whole for PR1."
+    },
+    {
+      "id": "PR3",
+      "problem": "Armies stay home when the AI does not attack and no gate passes.",
+      "evidence": [
+        "parent counts.attacks=0 in seeds 1 and 3 (previous_attempts evidence)",
+        "AGENTS.md primary concern"
+      ],
+      "expected_win_impact": "low: the AI usually attacks first",
+      "confidence": "high: a timer-based forced attack is deterministic",
+      "reason": "Guarantees an offensive transition without intel."
+    }
+  ],
+  "selected_priority": "PR1",
+  "selection_reason": "The first push ends 6 of 7 lost games; changing the army that receives it (Lurkers, spread, batching) is the only change not tried by gen1..4 that targets the observed splash and trickle losses.",
+  "measurable_predictions": [
+    {
+      "id": "MP1",
+      "prediction": "Lurker Den started in >= 6/8 games, median start <= 7:15 game time; >= 4 Lurkers or Lurker cocoons exist by 8:30 in >= 5/8 games (replay builds/army).",
+      "falsified_by": "Lurker Den in < 4 games or no Lurkers before 9:00 in most games (implementation or gas failure)."
+    },
+    {
+      "id": "MP2",
+      "prediction": "In the first AI push at our bases (first fight >= 2000 value at a P1 base between 7:30 and 10:30), the median P1-lost/P2-lost value ratio is <= 1.8 (parent median ~3.1 over seeds 1,3,4,5,6,7).",
+      "falsified_by": "Median ratio >= 2.5 while Lurkers were present: Lurkers did not change the fight."
+    },
+    {
+      "id": "MP3",
+      "prediction": "Roaches+Hydralisks lost in that fight <= 1.5x those alive at its start (parent ~2-2.7x), showing batching instead of trickling.",
+      "falsified_by": "Ratio >= 2.2 with defend batching active."
+    },
+    {
+      "id": "MP4",
+      "prediction": "At least 2 of the 7 parent-loss seeds end in Victory or reach the 2400 s limit; seed 8 remains a Victory.",
+      "falsified_by": "0 improved seeds or a seed-8 regression."
+    },
+    {
+      "id": "MP5",
+      "prediction": "After a won home defence the army enters attack mode within 10 s and >= 12 tracked units reach the enemy half (first_twelve_army_in_enemy_half_seconds present) in games that survive past 11:00.",
+      "falsified_by": "Survival past 11:00 with first_twelve_army_in_enemy_half missing."
+    }
+  ],
+  "success_criteria": [
+    {
+      "metric": "ready_townhalls_at_600",
+      "direction": "increase",
+      "min_delta": 0.5
+    },
+    {
+      "metric": "ready_drones_at_600",
+      "direction": "increase",
+      "min_delta": 5
+    },
+    {
+      "metric": "peak_army_in_enemy_half",
+      "direction": "increase",
+      "min_delta": 3
+    }
+  ],
+  "regression_risks": [
+    "Lurker gas (≈1000 by 8:30) lowers Roach count at 6:00-8:00; an AI Roach push before 8:00 may meet fewer units (watch army value at 7:00 and fights before 8:00).",
+    "Seed 8 (ling/bane AI, safe branch, counterattack at 7:20) must stay a win: the safe branch Lair waits for 4 Roaches, so Lurkers come later; check that the counterattack still launches.",
+    "Pre-burrowed Lurkers need ~2 s to unburrow when the army switches to attack; they may lag the army (watch Lurkers left behind at staging).",
+    "Bracing gives up a third base and its mining (watch drones evacuated vs lost) and could oscillate if the threat estimate flickers; hysteresis 0.5/0.75.",
+    "Formation slots in unpathable terrain could cause repeated commands (watch intents per tick and rejected intents).",
+    "The forced stale attack could throw a 110-supply army into a maxed AI; it only applies after 10:30 and 150 s of gathering, and the retreat rule still applies.",
+    "The AI's Overseers and Ravager Biles may negate Lurkers; MP2 tests this directly."
+  ],
+  "boundaries": [
+    "Opening, drone targets, larva allocation, supply, Queens, creep, scouting and construction code paths are retained from the parent.",
+    "The safe/greedy/mirror opening branches and their thresholds are unchanged; only post-Lair tech, composition, army control and attack gates change.",
+    "No new interface capabilities are assumed; Lurker morph uses train(502) through its reported creation ability 2332, burrow uses cast 2108/2110.",
+    "Candidate name is frozen as stage2-run1-gen5 (request.json)."
+  ]
+}

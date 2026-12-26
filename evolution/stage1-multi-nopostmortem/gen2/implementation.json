@@ -1,0 +1,211 @@
+{
+  "agent_name": "coding_agent",
+  "decision": "candidate",
+  "candidate_id": "stage1-multi-nopostmortem-gen2",
+  "editing_parent_id": "stage1-multi-nopostmortem-gen1",
+  "evidence": [
+    "Parent games 04/05/06 (vs Zerg Harder roach timing): group_ratio near 0 at waves of 30-40 supply triggered hopeless move-to-main while full force at the natural was 1.1-1.4x (replayed: game05 314-334 full 1.1-1.3 vs group 0.0-0.16).",
+    "Game 05 safety latch exited during the 5:14 wave and built extractors under pressure; game 06 lost the natural at ~317 s and stayed army_only while quiet.",
+    "Game 06 upgrade phase: a gas reservation above the gas bank blocked zero-gas drone/ling spending in emit(); fixed (reservation only blocks the resource it reserves).",
+    "Parent production_actor was O(larvae^2): game 03 replay mean 28.8 ms, worst 220 ms; per-tick idle producer cache brings it to 10.0 ms mean, 58 ms worst.",
+    "Drone scout re-emitted its last waypoint every tick (CR-06); early army radius was 22 (now 30)."
+  ],
+  "primary_hypothesis": "Against the Zerg Harder roach timing, defending with the whole force at an anchor on the threatened base (hold_fight unless full-force ratio <0.5 / <0.35 with 2 spines, 5 s hysteresis), keeping the latch until home is quiet, a roach-scheduled latch economy, and recovery drones after economic loss keep the natural alive and the economy growing; a binding third-base reservation and an earned-counter rule then convert the held position into a stronger, later attack.",
+  "predicted_observable_change": "In roach-timing games: defense_decision milestones show hold_fight at the natural during 4:30-5:30 waves (no move-to-main flip-flop); latch_exit_blocked_by_wave milestones instead of exits under pressure; roach count follows 4@3:50/8@4:30/11@5:00; recovery_entered after a town loss with drones trained while quiet. In standard games: identical opening to 2:45, third reservation from 4:45, first counter launches later (open-loop 0-160 s later) but with >=16 army supply; drone_scout_point milestones fire once each.",
+  "possible_regressions": [
+    "C6 counter threshold delays the first launch in standard games (open-loop: 03 310->469 s, 00 387->486 s); fewer early trades and later offensive pressure.",
+    "C7 binding expansion reservation can delay army floors/supply when minerals are low (supply/queen exceptions only); risk vs an early enemy push.",
+    "Latch floors honour supply/queen/safety-spine reservations, so lings/roaches can wait a few seconds for an overlord or queen (seen game05 120-170 s open loop).",
+    "hold_fight may hold against an overwhelming force when remembered threats undercount; threat definition is visible-within-25 plus remembered-within-30, so ratio can jump; decision dwell 3 s mitigates.",
+    "Recovery mode trains drones at 2/3 larvae while quiet; a second wave shortly after could find a thinner army."
+  ],
+  "offline_checks": [
+    "K1_loader_identity: code_policy.PolicyInstance.from_directory loads policy.py+root.json; root name == candidate_id stage1-multi-nopostmortem-gen2; all 43 parent UNIT_TYPES retained; root.json identical to parent except name - PASS",
+    "K2_full_replays_runtime_and_intent_legality: open-loop replay of all 8 parent games plus 00-initial; no exceptions, no illegal intents; mean 2.3-9.9 ms/tick, worst <=48 ms; final state 38-133 KB - PASS",
+    "K3_shadow_identical_opening_intents_before_2_45: intents identical to parent before 165 s on standard games 00,01,02,03,07 - PASS",
+    "K4a_game05_314_334: 37/37 defend ticks hold_fight (full_ratio 1.1-1.3 while group_ratio 0.0-0.16), 0 moves to main, 0 move/attack flips - PASS",
+    "K4b_game05: safety latch not exited during the wave (exit_blocked_by_wave at 314.6, exit only at 7:30 deadline); 0 extractor builds 314-400 s while pressured - PASS",
+    "K5a_game06_285_320: 60 defend ticks, all hold_fight, every defend target within 15 of natural (anchor ~114-119,58-60) - PASS",
+    "K5b_game04_245: hold_fight (full 1.39 vs group 0.08) and no spine placed into contested lings - PASS",
+    "K6_latch_economy_fixtures F1-F5: pre-warren drones to 20 with 4-ling cap; behind schedule 4 roaches before any drone; on schedule exact drone,roach,roach 1:2 cadence; drone cap 24; spine goal 2/3/4 by roaches_remembered/estimate; 3 queens; schedule 4@230/8@270/11@300/12 - PASS",
+    "K7a_game06: recovery entered at 317 s (resource_town_lost); quiet samples 340-600 army_only only 242/603; 9/10 recovery windows with spare minerals+larvae propose drones - PASS",
+    "K7b_game06: no counter launch below 16 army supply (first at 473.9 with 32) - PASS",
+    "K7c_counter_window: killed/lost (50,0),(150,50),(300,100),(300,250) -> false,false,true,false - PASS",
+    "K8_game03_third_reservation: due/trip at 285 s, reservation held 681/724 binding ticks, 0 spending violations, hatch at 620.4 when minerals ~300 (open loop) - PASS",
+    "K9_drone_scout: games 05/06 emit drone_scout_point_0..3 exactly once each (no waypoint spam), latch at 120 s, EARLY_ARMY_RADIUS 30 - PASS",
+    "K10_kinematic_defend: S1 hold 15/15 mobile units within 15 of natural, 88 attack-unit cmds, 0 moves toward main, 0 flips with congestion+stuck unit; S2 one fall_back decision, 16/16 reach ramp point; S3 oscillating ratio min decision gap 3.21 s - PASS",
+    "K11_new_state_collections_bounded: recent_damage age <=3 s, town_losses <=60 s, log recent <=20; 1500-tick synthetic run with deaths keeps state 9->151 KB tracking units - PASS",
+    "K13: defensive queens attack-move to anchor (4 ok/0 far); safety/recovery spines placed toward recorded approach; recovery spine cap respected - PASS",
+    "evacuate_abandoned_base probe: 4 drones at natural under fall_back get move to safe point (evacuating_now role), end 15-31 from natural - PASS",
+    "input/state_growth.py --match 03-stage1-multi-nopostmortem-gen1 --policy output: 4684 ticks mean 10.0 ms worst 58.3 ms; total state 25->133 KB while own_units 23->367; no key rises without units (milestones 0->12 KB = per-structure/launch labels inherited from parent + log_event entries capped at 20) - PASS",
+    "K12 open-loop comparison vs parent first launch: 00 387->486, 01 453->458, 02 398->398, 03 310->469, 07 358->454, 04 440->434 (informational; C6 delays early counters)"
+  ],
+  "changed_files": [
+    "policy.py",
+    "root.json"
+  ],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": [
+        "full_force_assessment",
+        "remembered_home_threats",
+        "home_assessment",
+        "update_defense_decision",
+        "select_army_mode",
+        "hold_fight_orders",
+        "fall_back_orders",
+        "defend_orders"
+      ],
+      "checks": [
+        "K4a_game05_314_334: 37/37 defend ticks hold_fight (full_ratio 1.1-1.3 while group_ratio 0.0-0.16), 0 moves to main, 0 move/attack flips - PASS",
+        "K5a_game06_285_320: 60 defend ticks, all hold_fight, every defend target within 15 of natural (anchor ~114-119,58-60) - PASS",
+        "K5b_game04_245: hold_fight (full 1.39 vs group 0.08) and no spine placed into contested lings - PASS",
+        "K10_kinematic_defend: S1 hold 15/15 mobile units within 15 of natural, 88 attack-unit cmds, 0 moves toward main, 0 flips with congestion+stuck unit; S2 one fall_back decision, 16/16 reach ramp point; S3 oscillating ratio min decision gap 3.21 s - PASS"
+      ]
+    },
+    {
+      "change_id": "C2",
+      "functions": [
+        "defense_anchor",
+        "inner_anchor",
+        "update_preposition",
+        "preposition_active",
+        "defense_perimeter_anchors",
+        "perimeter_engageable",
+        "defense_leash",
+        "defensive_queen_position",
+        "evacuate_abandoned_base",
+        "update_approach",
+        "spine_direction",
+        "spine_point_contested",
+        "place_spines"
+      ],
+      "checks": [
+        "K5a_game06_285_320: 60 defend ticks, all hold_fight, every defend target within 15 of natural (anchor ~114-119,58-60) - PASS",
+        "K5b_game04_245: hold_fight (full 1.39 vs group 0.08) and no spine placed into contested lings - PASS",
+        "K10_kinematic_defend: S1 hold 15/15 mobile units within 15 of natural, 88 attack-unit cmds, 0 moves toward main, 0 flips with congestion+stuck unit; S2 one fall_back decision, 16/16 reach ramp point; S3 oscillating ratio min decision gap 3.21 s - PASS",
+        "K13: defensive queens attack-move to anchor (4 ok/0 far); safety/recovery spines placed toward recorded approach; recovery spine cap respected - PASS",
+        "evacuate_abandoned_base probe: 4 drones at natural under fall_back get move to safe point (evacuating_now role), end 15-31 from natural - PASS"
+      ]
+    },
+    {
+      "change_id": "C3",
+      "functions": [
+        "latch_roach_floor",
+        "latch_roach_deficit",
+        "roach_floor",
+        "pre_warren_ling_cap",
+        "warren_lost_in_latch",
+        "latch_drone_choice",
+        "army_production",
+        "worker_stage_goal",
+        "queen_target",
+        "latch_spine_goal",
+        "safety_structures",
+        "floor_honours_reservation"
+      ],
+      "checks": [
+        "K6_latch_economy_fixtures F1-F5: pre-warren drones to 20 with 4-ling cap; behind schedule 4 roaches before any drone; on schedule exact drone,roach,roach 1:2 cadence; drone cap 24; spine goal 2/3/4 by roaches_remembered/estimate; 3 queens; schedule 4@230/8@270/11@300/12 - PASS",
+        "K9_drone_scout: games 05/06 emit drone_scout_point_0..3 exactly once each (no waypoint spam), latch at 120 s, EARLY_ARMY_RADIUS 30 - PASS"
+      ]
+    },
+    {
+      "change_id": "C4",
+      "functions": [
+        "latch_exit_gate",
+        "update_safety_latch",
+        "gas_demand"
+      ],
+      "checks": [
+        "K4b_game05: safety latch not exited during the wave (exit_blocked_by_wave at 314.6, exit only at 7:30 deadline); 0 extractor builds 314-400 s while pressured - PASS",
+        "K12 open-loop comparison vs parent first launch: 00 387->486, 01 453->458, 02 398->398, 03 310->469, 07 358->454, 04 440->434 (informational; C6 delays early counters)"
+      ]
+    },
+    {
+      "change_id": "C5",
+      "functions": [
+        "update_recovery",
+        "record_town_losses",
+        "record_drone_deaths",
+        "recovery_stage_target",
+        "recovery_drone_priority",
+        "recovery_drone_cap",
+        "recovery_spines",
+        "update_production_mode",
+        "army_production"
+      ],
+      "checks": [
+        "K7a_game06: recovery entered at 317 s (resource_town_lost); quiet samples 340-600 army_only only 242/603; 9/10 recovery windows with spare minerals+larvae propose drones - PASS",
+        "K11_new_state_collections_bounded: recent_damage age <=3 s, town_losses <=60 s, log recent <=20; 1500-tick synthetic run with deaths keeps state 9->151 KB tracking units - PASS",
+        "K13: defensive queens attack-move to anchor (4 ok/0 far); safety/recovery spines placed toward recorded approach; recovery spine cap respected - PASS"
+      ]
+    },
+    {
+      "change_id": "C6",
+      "functions": [
+        "counter_window_earned",
+        "select_army_mode",
+        "launch_check"
+      ],
+      "checks": [
+        "K7b_game06: no counter launch below 16 army supply (first at 473.9 with 32) - PASS",
+        "K7c_counter_window: killed/lost (50,0),(150,50),(300,100),(300,250) -> false,false,true,false - PASS",
+        "K12 open-loop comparison vs parent first launch: 00 387->486, 01 453->458, 02 398->398, 03 310->469, 07 358->454, 04 440->434 (informational; C6 delays early counters)"
+      ]
+    },
+    {
+      "change_id": "C7",
+      "functions": [
+        "expansion_reservation_binding",
+        "reserve_expansion_if_due",
+        "expansion_plan",
+        "manage_expansion",
+        "fund_production",
+        "emit"
+      ],
+      "checks": [
+        "K8_game03_third_reservation: due/trip at 285 s, reservation held 681/724 binding ticks, 0 spending violations, hatch at 620.4 when minerals ~300 (open loop) - PASS"
+      ]
+    },
+    {
+      "change_id": "C8",
+      "functions": [
+        "drone_scout",
+        "remember_enemies"
+      ],
+      "checks": [
+        "K9_drone_scout: games 05/06 emit drone_scout_point_0..3 exactly once each (no waypoint spam), latch at 120 s, EARLY_ARMY_RADIUS 30 - PASS"
+      ]
+    },
+    {
+      "change_id": "C9",
+      "functions": [
+        "log_event",
+        "initial_state",
+        "update_safety_latch",
+        "update_defense_decision"
+      ],
+      "checks": [
+        "K1_loader_identity: code_policy.PolicyInstance.from_directory loads policy.py+root.json; root name == candidate_id stage1-multi-nopostmortem-gen2; all 43 parent UNIT_TYPES retained; root.json identical to parent except name - PASS",
+        "K11_new_state_collections_bounded: recent_damage age <=3 s, town_losses <=60 s, log recent <=20; 1500-tick synthetic run with deaths keeps state 9->151 KB tracking units - PASS",
+        "input/state_growth.py --match 03-stage1-multi-nopostmortem-gen1 --policy output: 4684 ticks mean 10.0 ms worst 58.3 ms; total state 25->133 KB while own_units 23->367; no key rises without units (milestones 0->12 KB = per-structure/launch labels inherited from parent + log_event entries capped at 20) - PASS"
+      ]
+    }
+  ],
+  "interpretations": [
+    "Latch roach schedule applied as aiming steps (floor jumps to 4/8/11 at 230/270/300 s, 12 after).",
+    "Third latch spine when roaches_remembered_max>=6 or estimate>=900 at any time; fourth at estimate>=1300.",
+    "Injured army roles counted as defenders in full_ratio; ratio-jump bypass requires 3 s dwell.",
+    "Recovery: 60 s re-entry gap, exit at recovery_stage_target or 180 s; drone_deaths counts confirmed deaths only (parent drone_losses kept for existing logic)."
+  ],
+  "unresolved_limitations": [
+    "No live SC2 execution in this call; all checks are open-loop trace replays, synthetic fixtures or a kinematic simulation. Closed-loop economy, third timing and fight outcomes are unverified.",
+    "Open-loop replays cannot show policy commands changing the world (e.g., K8 hatch timing reflects parent minerals)."
+  ],
+  "review_resolution": {
+    "CR-05": "addressed by C5 (army_only tightening + recovery mode)",
+    "CR-06": "addressed by C8 (drone scout stage return, radius 30)",
+    "CR-03/CR-04": "planner-owned, deferred per plan"
+  }
+}

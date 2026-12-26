@@ -1,0 +1,505 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "evidence": [
+  "FACT: parent stage3-run2-gen3 won 15 of 16 games; match 09 (seed 700900010) reached the time limit at 40:00 with 54 Drones, army value 50 and one base against nine.",
+  "FACT match 09, own trace: working extractors 10 (1320 s), 8 (1440), 5 (1800), 2 (1930), 0 (2140); mineral slots 80, 68, 48, 30, 12; 54-70 Drones remained alive while 12-48 slots existed. Larvae rose from 79 to 150.",
+  "FACT match 09, replay: at 29:30 the enemy army was worth 600 and its supply 138; ours was worth 6625. From 30:00 to 32:00 the enemy rebuilt to 5825 while our army gathered at home with 47-74 strength against 57-125 remembered.",
+  "FACT match 09, site table: no Hatchery was completed at a new site after 20:32. Sites whose townhall we had destroyed ((29,53), (32,85), (58,111)) stayed closed because any remembered enemy structure closes a site; (128,143) was free with 10800 minerals until about 22:20.",
+  "FACT match 09, 1476-1486 s: two Hatchery orders at (29.5,53.5) vanished with the builder on the spot and an own burrowed Lurker 2.3 from the centre; with the third failure the site was blocked for 60 s. At 1533 s an enemy Hatchery stood there.",
+  "FACT match 09, 13 engagements of run-by Zerglings: 407 Zerglings lost, 47 Drones killed. (107,129) held 4 Spine Crawlers and 2 Spore Crawlers. At 1415 s 30 Zerglings stood beside the new Hatchery (128,143) without any defence, 19 of them without orders, and left; later it had 4 Spine Crawlers.",
+  "FACT match 09: seven 6-Roach raids during the stall lost at least 15 of 42 Roaches and freed no base. At 1445 s the army launched with strength 54 against 145 remembered because 180 supply (75 Drones, 8 Queens) counts as maxed.",
+  "FACT: replayed on the 16 recorded parent games, the candidate returns identical intents to the end in 11; in matches 00, 02, 10 and 15 only 1-12 ticks after 1280 s differ (S3 after a failed placement); match 09 differs from the latch at 1354 s.",
+  "FACT: the W4 falsifier of the previous plan (squads lose more than they kill, or never reach Drones) was met, so W4's run-bys are withdrawn; its latch, paid upgrades and extra extractors are kept.",
+  "INFERENCE: with replacement bases our army would have met the broken enemy of 29:30 with normal production. This cannot be shown without a game."
+ ],
+ "hypothesis": "The parent loses a divided-map game through its economy, not through its fights (it traded 116975 for 96550 army value): four old bases run dry within minutes and nothing replaces them. Keeping five bases with minerals, reopening conquered sites, denying undefended enemy townhalls with gas-free Zerglings and launching grouped should keep production alive when the enemy army breaks, without touching the 15 games the parent wins.",
+ "changes": [
+  {
+   "id": "S1",
+   "title": "Conquered sites can be taken, mined-out sites cannot",
+   "area": "expansion, scouting memory",
+   "status": "new",
+   "evidence": [
+    "match 09 site table 1200-2280 s",
+    "expansion orders to mined-out sites from 2190 s"
+   ],
+   "requirements": [
+    "After the first stall latch a site is open when no enemy townhall and no Spine Crawler within 12 is remembered, even with other enemy structures there.",
+    "Remember minerals per public expansion site (own townhall, or own units within 6; zero needs three units); skip sites at zero in every phase.",
+    "While stalled skip sites within 40 of the enemy start."
+   ]
+  },
+  {
+   "id": "S2",
+   "title": "Replace bases before they are empty",
+   "area": "economy, Queens",
+   "status": "new",
+   "evidence": [
+    "match 09 extractor and slot counts"
+   ],
+   "requirements": [
+    "After the first stall latch: expansion is due while fewer than 5 own bases have more than 2500 minerals and fewer than 2 are in construction.",
+    "Not while the home fight is unfavorable; the existing one-trip-at-a-time rule stays.",
+    "Queen cap 11 instead of 8."
+   ]
+  },
+  {
+   "id": "S3",
+   "title": "Own Lurkers leave the footprint of a Hatchery",
+   "area": "construction, micro",
+   "status": "new",
+   "evidence": [
+    "match 09, 1476-1486 s"
+   ],
+   "requirements": [
+    "For an exact Hatchery task, after a stall or when that site already failed once: Lurkers within 5 unburrow, do not dig and walk 8 away, unless an enemy is within 9."
+   ]
+  },
+  {
+   "id": "S4",
+   "title": "Strikes on weakly defended townhalls replace the run-bys",
+   "area": "harassment, map control",
+   "status": "replaces W4 run-bys",
+   "evidence": [
+    "match 09, 407 Zerglings for 47 Drones",
+    "match 09, 1415 s idle Zerglings"
+   ],
+   "requirements": [
+    "One squad of 16-32 healthy Zerglings, formed after a stall from gathered Zerglings without a home threat.",
+    "Target: townhall seen within 90 s, not the enemy main, 6 x defence points <= squad size (spine 3, Queen 2.2, units by weight), nearest to our bases.",
+    "Orders name units: defenders, townhall, one third on Drones. Hold the site up to 70 s or until our Hatchery stands.",
+    "Abort rules, 100 s limit, 15 s pause; records cleared when the squad is gone.",
+    "Zergling cap 32 from 250 free minerals, the normal 700-mineral rule above it."
+   ]
+  },
+  {
+   "id": "S5",
+   "title": "Stalled army launches grouped and at border townhalls",
+   "area": "army",
+   "status": "new",
+   "evidence": [
+    "match 09, launches at 1445, 1495, 1555 and 1680 s",
+    "match 09, seven raids"
+   ],
+   "requirements": [
+    "Only while stalled: launch at 70% grouped or 25 s, strength 0.75x memory or 60 s, always 90 s after the last attack ended.",
+    "Target cost: distance to own bases + 0.6 x distance to army + 2 per spine - 15 when more than 4000 minerals are remembered.",
+    "No Roach raids while stalled."
+   ]
+  }
+ ],
+ "measurable_predictions": [
+  "Same seeds: intents equal the parent's until 1280 s in every game; matches 01, 03-08 and 11-14 repeat completely. Only match 09 can change its result.",
+  "Stalled games: at least one Hatchery placed at a new site within 120 s of the latch whenever a site without enemy townhall and Spine Crawler exists; working extractors stay at 6 or more for ten minutes after the latch (match 09: 5 at 1800 s, 2 at 1930 s).",
+  "Stalled games: strikes hit only townhalls with at most 5 defence points and destroy at least one in two.",
+  "No Hatchery order vanishes twice at a site with an own burrowed Lurker within 3.5.",
+  "State stays below 0.1 MB and the 95th percentile tick below 12 ms."
+ ],
+ "regression_risks": [
+  "Replacement Hatcheries cost a Drone and 300 minerals each and may be lost to enemy waves near the border.",
+  "Border targets can lead the army across the map while an enemy wave hits the front base; recall rules are unchanged.",
+  "Waiting up to 25-60 s to group gives a damaged enemy more time.",
+  "Three more Queens use 6 supply.",
+  "Outside stalls S3 changes late moves in matches 00, 02, 10 and 15 after a failed placement; the enemy army was already broken there.",
+  "A strike that frees a site too early attracts the enemy army to a Hatchery without defenders."
+ ],
+ "boundaries": [
+  "One stalled game of this parent was recorded; S1-S5 rest on it and their thresholds are calibration values.",
+  "No SC2 game of this candidate was run. The closed-loop checks have movement, placement and building damage, but no real combat.",
+  "On the same 16 seeds at most one pair can improve, below the two net improvements the selection rule asks for; the purpose is strength in new stalled games.",
+  "It is not known which openings new seeds bring; early rules are unchanged because no recorded parent game shows them failing.",
+  "The supplied metrics end at 600 s or describe the whole game; none measures late bases or gas. peak_army_in_enemy_half is a weak proxy for grouped launches; the replay timeline of stalled games is the real check."
+ ],
+ "strategy": {
+  "win_condition": "Survive the cheated early waves at home with Queens, a spine and Roaches, out-drone between waves to 3-4 bases and 60-70 Drones, beat the first large wave (8:38-10:45) at home, then attack with Roach/Ravager/Hydralisk/Lurker again and again until the enemy army breaks and destroy townhalls one after another. If that has not happened by 22:10, win the division of the map: keep five bases with minerals, take conquered sites, destroy new enemy townhalls on our side while they are undefended, and let the opponent run dry first. Tradeoff: Hatcheries, Queens and Zerglings (no gas) are bought before more gas units; the army may be slightly smaller for two minutes, but it is still being replaced at 35:00. RETAINED from the parent (15-0-1) up to a stall; CHANGED only there.",
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "Game start, minerals for a Drone",
+    "action": "Drones from all larvae (RETAINED)",
+    "prerequisites": [],
+    "completion": "13 Drones",
+    "recovery": "Keep droning as minerals arrive"
+   },
+   {
+    "id": "B2",
+    "trigger": "Fewer than 4 free supply, ~18 s",
+    "action": "Overlord, then Drones; first Overlords to the enemy natural and our natural front (RETAINED)",
+    "prerequisites": [],
+    "completion": "Overlord observed",
+    "recovery": "Retrain if the egg disappears"
+   },
+   {
+    "id": "B3",
+    "trigger": "14 Drones, fewer than 2 townhalls (~60-75 s)",
+    "action": "Nearest mining Drone builds the natural, 300 minerals reserved (RETAINED)",
+    "prerequisites": [
+     "safe natural site"
+    ],
+    "completion": "Second townhall observed",
+    "recovery": "Retry, then next site; lost builder replaced"
+   },
+   {
+    "id": "B4",
+    "trigger": "2 townhalls placed and 15 Drones, or 100 s, or Zerglings near home",
+    "action": "Spawning Pool, 200 minerals reserved (RETAINED)",
+    "prerequisites": [
+     "creep in main"
+    ],
+    "completion": "Pool observed ~90-102 s",
+    "recovery": "Next placement candidate; rebuilt if destroyed"
+   },
+   {
+    "id": "B5",
+    "trigger": "Pool counted or 120 s",
+    "action": "First Extractor with 3 Drones (RETAINED)",
+    "prerequisites": [
+     "Pool placed"
+    ],
+    "completion": "Extractor ready",
+    "recovery": "Another geyser; staffing resumes after losses"
+   },
+   {
+    "id": "B6",
+    "trigger": "Pool ready",
+    "action": "Two Queens, and Overlords for free supply (RETAINED)",
+    "prerequisites": [
+     "Spawning Pool"
+    ],
+    "completion": "2 Queens ~180 s",
+    "recovery": "Replace a lost Queen first"
+   },
+   {
+    "id": "B7",
+    "trigger": "~145 s natural dated; until 200 s 8+ Zerglings seen; 180 s default",
+    "action": "Choose the branch: rush (natural dated 99.8-140 s, or aggression, or 8+ Zerglings seen), mirror (natural by 85 s), else greedy; an unconfirmed suspicion lasts until 285 s (RETAINED; unit counts RETAINED W1)",
+    "prerequisites": [
+     "Overlord at enemy natural"
+    ],
+    "completion": "opening_branch set",
+    "recovery": "No observer: the dated natural decides (parent rule); default greedy at 180 s"
+   },
+   {
+    "id": "B8r",
+    "trigger": "Rush branch, 2 Queens counted or 160 s",
+    "action": "Roach Warren, spine at the natural, hold 20 Drones, save for 4-6 Roaches (RETAINED)",
+    "prerequisites": [
+     "Spawning Pool"
+    ],
+    "completion": "Warren ready ~200-215 s, Roaches in eggs",
+    "recovery": "Attacked earlier: Zerglings, Queens and a limited Drone pull"
+   },
+   {
+    "id": "B8z",
+    "trigger": "Rush branch and 8+ Zerglings seen before 170 s",
+    "action": "Four Zergling pairs from the first 200 minerals, then the Warren (at 190 s at the latest), Overlord while the Warren is half done, Roaches with the Warren, spine from 240 s, 24 army supply at 300 s and 32 at 345 s before third base and Lair (RETAINED W3)",
+    "prerequisites": [
+     "Spawning Pool"
+    ],
+    "completion": "8 Zerglings by ~195 s, Warren ready ~225-230 s, 32 supply by 345 s",
+    "recovery": "Zerglings lost: the emergency rule keeps training pairs; a lost Queen is replaced before the next Drone round"
+   },
+   {
+    "id": "B9r",
+    "trigger": "First wave over (240-300 s)",
+    "action": "Drones to 28-34, second Extractor at 26, Roaches to 32 supply by 375 s (RETAINED)",
+    "prerequisites": [
+     "natural alive"
+    ],
+    "completion": "Army floor met before the 6:10 wave",
+    "recovery": "Natural lost: Roaches first, then a new natural"
+   },
+   {
+    "id": "B10r",
+    "trigger": "30 Drones and army at 90% of the floor",
+    "action": "Third base, then Lair at 26 Drones and 6 Roaches (RETAINED)",
+    "prerequisites": [
+     "Roach Warren"
+    ],
+    "completion": "3 townhalls, Lair",
+    "recovery": "Wait while home is threatened"
+   },
+   {
+    "id": "B11w",
+    "trigger": "wave opening (4+ Roaches seen by 235 s, or 8+ Zerglings before 170 s); from 440 s",
+    "action": "Roaches to 60 supply at 480 s and 72 at 520 s before fourth base, second Evolution Chamber, Lurker Den and late research (RETAINED W2)",
+    "prerequisites": [
+     "Roach Warren"
+    ],
+    "completion": "Army at 92% of the floor, or 600 s",
+    "recovery": "Floor missed: spines, Queens and Roaches continue; the economy waits until 600 s at the latest"
+   },
+   {
+    "id": "B8m",
+    "trigger": "Greedy branch; 20 Drones or 170 s",
+    "action": "Roach Warren; otherwise Drones, one Zergling scout pair, third Queen (RETAINED)",
+    "prerequisites": [
+     "Spawning Pool"
+    ],
+    "completion": "Warren ready",
+    "recovery": "Aggression seen by 240 s switches to rush"
+   },
+   {
+    "id": "B9m",
+    "trigger": "28 Drones, 2 townhalls, 165 s",
+    "action": "Third base (RETAINED)",
+    "prerequisites": [
+     "Spawning Pool"
+    ],
+    "completion": "3 townhalls ~300 s",
+    "recovery": "Delayed while threatened"
+   },
+   {
+    "id": "B10m",
+    "trigger": "Warren ready, 26 Drones, 210 s",
+    "action": "Lair, second Extractor, Evolution Chamber at 28 Drones, first missile upgrade (RETAINED)",
+    "prerequisites": [
+     "Roach Warren"
+    ],
+    "completion": "Lair ~330 s",
+    "recovery": "Restart after loss"
+   },
+   {
+    "id": "B11",
+    "trigger": "Lair ready; 32 Drones or 6:00",
+    "action": "Hydralisk Den, Lurker Den, 4 then 6 Extractors, Glial Reconstitution, fourth base at 46 Drones (RETAINED; delayed by B11w in wave openings)",
+    "prerequisites": [
+     "Lair"
+    ],
+    "completion": "Dens ready, macro army 58 supply at 480 s",
+    "recovery": "Roach/Ravager production until the Den exists"
+   }
+  ],
+  "economy_and_expansion": [
+   "RETAINED: worker target by stage and slots: 20 opening and rush hold, 32/44 on 2/3 bases, 50/60 mid, 70-75 late; larvae go to the side that lags.",
+   "RETAINED (W2): in wave openings Drones beyond 39 wait while the wave army is short (440-600 s).",
+   "RETAINED gas: rush 1 Extractor below 26 Drones, 2, 3 from 34, 4 from 36 with Lair; others 1, 2 at 30, 4 at 34, 6 at 44 on 3 bases, 8 at 58, 10 at 64 on 5 bases. RETAINED (W2/W4): up to 12 while minerals bank and gas is empty, only in wave openings and stalemates.",
+   "CHANGED (S4): in a stalemate minerals from 250 that no reservation holds become Zerglings up to 32, beyond that only from 700 banked minerals; they fight with the army between strikes.",
+   "RETAINED expansions before a stall: third at 28 (rush 30) Drones, fourth at 46, later for depleted bases, fewer than 4 mining bases, gas shortage or >1200 minerals. CHANGED (S2) after a stall: at least 5 own bases with more than 2500 minerals left, at most 2 under construction, regardless of open slots; not while a home fight is unfavorable.",
+   "RETAINED: site choice by distance, builder sent early, safety check. CHANGED (S1): after a stall a site with leftover enemy extractors, spores or tech is free when no townhall and no Spine Crawler is remembered within 12; during it no site within 40 of the enemy main; in every phase a site known to be mined out is not taken again.",
+   "RETAINED: transfers, saturation balance, evacuation from close threats only, replacement of Drones used for buildings, Drone recovery below 75% of target after 12:00.",
+   "RETAINED Queens: 2 in the rush hold, then bases+1, later bases+2, max 8; CHANGED (S2): max 11 after a stall, because they cost no gas and guard replacement bases. RETAINED supply margin 4-16 by supply band."
+  ],
+  "construction": [
+   "RETAINED order: Hatchery, Pool, Extractor, Warren, (rush) 1-2 spines, third base, Lair, Evolution Chamber at 28 Drones and second at 40, Hydralisk Den, Lurker Den, Infestation Pit at 55 Drones on 3 mining bases, Hive; Spire only against Brood Lords or 8+ Mutalisks.",
+   "RETAINED (W2): second Evolution Chamber, fourth base and Lurker Den wait for the wave army in wave openings.",
+   "RETAINED (W3): eight Zerglings before the Warren, spine from 240 s, only against Zerglings seen before 170 s.",
+   "RETAINED placement on main creep away from mineral lines, spines on the enemy side, spores in mineral lines.",
+   "RETAINED: a request is complete when the structure is observed; failures advance the placement and free the reservation; Lair/Hive morphs remain townhalls; lost key structures are requested again; dying unfinished ones are cancelled.",
+   "CHANGED (S3): after a stall, or once a Hatchery placement at that site failed, Lurkers within 5 of the site unburrow and walk 8 away unless an enemy is within 9."
+  ],
+  "technology": [
+   "RETAINED path: Roach Warren, Lair, Hydralisk Den, Lurker Den, Infestation Pit, Hive.",
+   "RETAINED weapon/armor order 59,56,60,57,61,58. RETAINED (W2/W4): one upgrade at a time reserves minerals and gas, only in wave openings and stalemates; faster upgrades did not bring earlier decisions in the other gen2 games.",
+   "RETAINED: Glial Reconstitution with 4 Roaches, Hydralisk upgrades with 4 Hydralisks, Overlord speed, Lurker upgrades with the Den and Hive, Zergling speed not before 10:00.",
+   "Opportunity cost: a level costs as much as 2-6 gas units and works in every later fight; during a home threat or the W2 hold units come first.",
+   "RETAINED: completion is the observed upgrade ID; a lost producer leads to a new order. Not planned: Banelings, Mutalisks, Infestors, Vipers, Ultralisks; no game shows the army type as the limit."
+  ],
+  "army_composition": [
+   "Rush to 5:30: 2-3 Queens, 1-2 spines, 4-12 Roaches (RETAINED); Zergling-first: 8 Zerglings, then Roaches to 32 supply (W3).",
+   "Wave openings at 8:40: 25-30 Roaches, 2-3 Ravagers, Queens; floor 60@480 s, 72@520 s (W2).",
+   "RETAINED macro: Roaches from 250 s, floor 30@420 s, 58@480, 72@530.",
+   "RETAINED mid/late shares: 35-45% Roach+Ravager, 55-65% Hydralisk+Lurker with ~30% Lurkers (groups of 4+), 13-15% Ravagers, 1-2 Overseers. Roaches are front line, Hydralisks damage and anti-air, Lurkers zone control, Ravagers against static defence.",
+   "Roaches replace Hydralisks beyond a 16-supply core only in gas-starved wave openings (W2); elsewhere Roach-heavy armies traded worse.",
+   "RETAINED reactions: air 75% Hydralisks, swarm 40% Lurkers, ultra more Ravagers, Corruptors only against Brood Lords/Mutalisks.",
+   "CHANGED (S4): Zerglings stay out of the army until 22:10; after a stall up to 32 (more only from banked minerals) fight in front of it or form one strike squad of 16-32."
+  ],
+  "scouting": [
+   "RETAINED: first Overlord to the enemy natural, withdrawn after 210 s to a watch post; second before our natural; others on expansion sites; Zergling scout replaced 30 s after loss.",
+   "RETAINED (W1): the Overlord's unit counts add to the dated natural: 8+ Zerglings by 200 s, 4+ Roaches by 235 s. RETAINED: a suspicious natural alone limits the economy until 285 s.",
+   "RETAINED memory: units keep last position, time and decaying weight; structures stay until their site is seen empty. Structure memory selects attack targets; only units near home count as an immediate threat.",
+   "RETAINED without information: the time-based army floor prepares home, and launches do not wait for scouting (see micro).",
+   "RETAINED: Overseers with the army; end-game search visits every expansion site.",
+   "CHANGED (S4): strike targets need a townhall sighting younger than 90 s; the remembered Spine Crawlers, Queens and units around it decide whether a strike is sent. CHANGED (S2): the last seen minerals per expansion site are remembered (one record per public site)."
+  ],
+  "micro": [
+   "RETAINED: focus fire with damage budget, ranged spacing, Baneling splash avoidance, wounded units step back, formation slots by class, Lurker burrow control, defence groups per threatened base, 6-Roach raids above 70 supply.",
+   "RETAINED launch rules, so the army does leave home: from 10:00 at 64 army supply with own strength >=1.2x remembered enemy; forced launch after 150 s of gathering with 110 supply from 10:30; maxed or banked army always. No launch waits for a scout report or a confirmed route.",
+   "RETAINED: before 10:00 first launch at 90 supply and counterattacks only with 1.6x advantage; retreat below 0.7 force ratio (0.55 maxed), regroup at 60% assembled, reinforcements as groups.",
+   "RETAINED (W2, wave openings only): spare Queens and the front base's Queen fight at the staging point 7:10-15:00 if the army there can carry the fight; they never follow attacks.",
+   "RETAINED: rush staging beside the natural's spine until 330 s; Drone pull against at most 8 Zerglings.",
+   "CHANGED (S4) strike: move around the enemy army, then every order names a unit: Spine Crawlers and Queens, then the townhall; one third of the squad hunts Drones (3 per Drone) once the townhall is finished. Afterwards hold 7 beside the site up to 70 s or until our Hatchery stands. Leave when visible defenders exceed 1.6x the squad, when the defence grew beyond 1.5x the limit, or after 100 s.",
+   "CHANGED (S5): no Roach raids during a stalemate; outside of it the parent rule (70 army supply).",
+   "CHANGED (S5), only while stalled: a launch that passed the gates waits until 70% of the army supply stands at the staging point (at most 25 s) and own strength is 0.75x the remembered enemy (at most 60 s); 90 s after the previous attack ended it goes in any case. Target: the townhall with the lowest distance to our bases + 0.6x distance to the army + 2 per Spine Crawler - 15 for a rich site."
+  ],
+  "abilities": [
+   "RETAINED Inject (251): >=25 energy at the assigned Hatchery, confirmed by its buff, retried after 3 s.",
+   "Creep Tumor (1694, spread 1733): RETAINED rules; RETAINED (W2) guarding Queens place tumors only from 75 energy until 640 s.",
+   "RETAINED Transfuse (1664): 50 energy, range 7, unit below 45% health missing >=75, enemy within 12, one Queen per target; first in priority.",
+   "RETAINED Corrosive Bile (2338): range 9, static defence, Lurkers, stationary units, clusters.",
+   "RETAINED Lurker burrow/unburrow (2108/2110) with recast delay. Morphs (Ravager, Lurker, Overseer, Lair, Hive) unchanged except that research goes first in stalemates and from 10:00 in wave openings. Roach burrow and casters are not researched."
+  ],
+  "adaptation": [
+   "Zergling-first (W1/W3 then W2), Roach-first (W1/W2), usual rush, hatch-first mirror and macro (parent rules).",
+   "Macro opponent whose first Roaches stay at home: no reaction; an army within 45 of our natural starts the aggression hold.",
+   "8:40-10:45 wave: hold at home with Queens and Lurkers, then counterattack through the retained gates.",
+   "Tech switches: air, swarm, ultra and Lurker flags from observed types change composition, spores and Overseers.",
+   "Worker or base loss: Drone pace rebuilds once home is quiet; the two-townhall rule replaces the natural; lost tech is requested again; Overlords first when supply blocked.",
+   "Stalemate (latch W4 retained, response S1-S5 new): from 22:10 bases are replaced ahead of depletion, conquered sites are reopened, strikes deny undefended townhalls, upgrades and gas are paid first, the army launches grouped at the nearest border townhall.",
+   "Anti-oscillation: branches move forward, W2 ends at 600 s, the stall latch has hysteresis (50/36), base replacement and strikes stay on after the first stall, 15 s pause between strikes, 10 s attack commitment, 15 s pause after a retreat, hard 90 s limit on stalled gathering."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "Game start",
+    "objective": "Natural, Pool and scouting Overlord in place",
+    "priorities": [
+     "Drones",
+     "Hatchery",
+     "Pool at 15 Drones",
+     "Extractor",
+     "2 Queens"
+    ],
+    "transition": "Pool ready",
+    "fallback": "Zerglings near home: Pool at once, Queens and Drones defend"
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready (~140-150 s)",
+    "objective": "Read the opening correctly and survive the first wave with the economy intact",
+    "priorities": [
+     "Queens",
+     "Branch from natural and unit counts (W1)",
+     "Zergling-first: 8 Zerglings, Warren, Roaches (W3); rush: Warren, spine, Roaches; macro: Drones, third base",
+     "Supply",
+     "Lair"
+    ],
+    "transition": "Lair ready or 360 s",
+    "fallback": "Natural lost: hold the main with Roaches and Queens, then re-expand"
+   },
+   {
+    "phase": "mid_game",
+    "entry": "Lair ready or 6:00",
+    "objective": "Beat the 5:30-7:55 and 8:38-10:45 waves at home while reaching 46-60 Drones",
+    "priorities": [
+     "Army floor of the scouted opening (W2/W3)",
+     "Queens at the front in wave openings (W2)",
+     "Drones",
+     "Hydralisk and Lurker Den",
+     "Upgrades",
+     "Fourth base"
+    ],
+    "transition": "Hive, 60 Drones on 3 bases, or 12:00",
+    "fallback": "Below the floor: expansion and late tech wait, Roaches and spines first"
+   },
+   {
+    "phase": "late_game",
+    "entry": "Hive, 60 Drones on 3 mining bases, or 12:00",
+    "objective": "Kill enemy bases with an upgraded army",
+    "priorities": [
+     "Attack when a gate holds",
+     "From 22:10 without a decision: five bases with minerals (S1/S2), strikes (S4), upgrades and gas, grouped launches (S5)",
+     "Replacement bases and gas",
+     "Raids only outside a stalemate",
+     "Spores/Overseers as needed"
+    ],
+    "transition": "No known enemy structure after search, no mining base, or 25:00",
+    "fallback": "Retreat to staging, rebuild Drones below 75% of target, relaunch; stale armies are forced out"
+   },
+   {
+    "phase": "end_game",
+    "entry": "25:00, searched map without known enemy structures, or no mining base after 15:00",
+    "objective": "Finish or outlast the opponent on remaining resources",
+    "priorities": [
+     "Live replacement bases, never mined-out sites (S1/S2)",
+     "Gas for replacements",
+     "Strikes on undefended townhalls (S4)",
+     "Fight near spines when behind",
+     "Split search of unexplored sites"
+    ],
+    "transition": "Victory or the 2400 s limit",
+    "fallback": "Below strength: hold mining bases; attack through the gate or when maxed"
+   }
+  ]
+ },
+ "capability_gaps": [
+  "No engine feedback on rejected placements; fallback: the task fails after the order disappears, retries, and Lurkers clear the footprint (S3).",
+  "Enemy creep tumors and burrowed units on a site are invisible without detection; fallback: after three failures the site is blocked for 60 s.",
+  "Minerals of sites out of vision are missing from the observation; fallback: last seen sum, unseen sites count as full.",
+  "Enemy bank, larvae and supply are not observable; fallback: decaying army estimate for the stall latch.",
+  "No pathfinding query for strikes; fallback: one waypoint beside the last seen enemy army and a 100 s limit.",
+  "The adapter raised KeyError 4135 in one gen2 game (unknown order ability). It lies outside policy.py and can still end a game as invalid."
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "After 22 minutes mined-out bases are not replaced, so gas and production end",
+   "evidence": [
+    "match 09 extractors 10 to 0",
+    "no new site after 20:32"
+   ],
+   "expected_win_impact": "medium: the only game the parent did not win",
+   "confidence": "medium: the cause is visible in the trace, the cure is untested live",
+   "reason": "Everything else in the stall depends on gas"
+  },
+  {
+   "id": "P2",
+   "problem": "Zerglings are wasted on fortified bases while undefended new townhalls survive",
+   "evidence": [
+    "407 Zerglings for 47 Drones",
+    "1415 s"
+   ],
+   "expected_win_impact": "medium: decides who gets the last sites",
+   "confidence": "medium: strikes reuse tested movement, target choice is new",
+   "reason": "Costs no gas and opens sites for P1"
+  },
+  {
+   "id": "P3",
+   "problem": "Scattered, outnumbered launches in the stall",
+   "evidence": [
+    "1445 s: 54 against 145",
+    "1555 s: 34 of 65 at the staging point"
+   ],
+   "expected_win_impact": "low: trades were still positive",
+   "confidence": "medium: short bounded waits",
+   "reason": "Cheap and limited to stalls"
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "It is the only recorded failure of the parent, and its cause can be traced step by step.",
+ "success_criteria": [
+  {
+   "metric": "peak_army_in_enemy_half",
+   "direction": "increase",
+   "min_delta": 0.1
+  }
+ ],
+ "forecast_milestones": {
+  "opening_to_22_min": "as the parent",
+  "stall": "latch 1330-1380 s, first strike within 60 s when a weak townhall is known, first replacement Hatchery within 120 s when a site is open",
+  "after": "5 bases with more than 2500 minerals, 6+ working extractors at 1900 s"
+ },
+ "falsifiers": [
+  "Open sites exist in a stall but no Hatchery is placed within 120 s.",
+  "Replacement Hatcheries are destroyed before they have mined for two minutes in more than half of the cases.",
+  "Extractors stay at 6 or more for ten minutes and the enemy army estimate still never falls below 36.",
+  "Strikes destroy fewer than one townhall per 50 Zerglings lost."
+ ],
+ "calibration_values": {
+  "STALL_HEALTHY_BASES": 5,
+  "SITE_LOW_MINERALS": 2500,
+  "STALL_QUEEN_CAP": 11,
+  "STRIKE": "16-32 Zerglings, 6 per defence point, 90 s sighting, 70 s hold",
+  "STALL launch": "70% or 25 s, 0.75 or 60 s, 90 s latest"
+ },
+ "area_status": {
+  "build_order": "retained",
+  "resources_expansion": "retained; changed after a stall (S1, S2)",
+  "buildings": "retained; S3",
+  "technology": "retained",
+  "army_composition": "retained; Zerglings and Queens after a stall",
+  "phases": "retained transitions",
+  "scouting": "retained; mineral memory, strike sightings",
+  "micro": "retained; S3, S4, S5",
+  "abilities": "retained",
+  "robustness": "retained; failed placement handling S3",
+  "deferred_or_rejected": [
+   "Expanding ahead of depletion before 22:10: would change matches 02, 10 and 11, which the parent wins.",
+   "Wider early or mid-game changes: gen2 lost three parent wins with them and no parent game of this round fails there.",
+   "Larger army floors in other openings: no recorded loss of this parent supports them.",
+   "Run-bys against Drones (W4): withdrawn, see evidence."
+  ]
+ }
+}

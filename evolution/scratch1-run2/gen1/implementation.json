@@ -1,0 +1,236 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run2-gen1",
+  "editing_parent_id": "rush-script",
+  "evidence": [
+    "Parent rush-script is 1-23: 16 drones, 1 hatchery, no queens/gas, 2,300+ minerals banked at 300 s, lings trickled to death (plan E1-E3).",
+    "Enemy built-in Zerg techs roach/hydra/lurker/bane/muta with 2-11 upgrades by 10:00 (plan E4).",
+    "Adapter: train/build/research use can_afford_check; supply is the policy's job; build 'near' uses find_placement; cast has no availability check (plan E7)."
+  ],
+  "primary_hypothesis": "A pool-first two-base roach/ravager/hydra macro policy with queens, injects, gas timing and assessed, regrouping attack waves (forced to leave home by 6:30) wins far more games than the one-base trickling zergling rush.",
+  "predicted_observable_change": "ready_drones_at_300 about 28-30 (parent 16), ready_townhalls_at_300 2-3 (parent 1), ready_queens_at_300 2-3 (parent 0), minerals_at_300 below 600, supply-blocked below 20 s. Roach Warren by about 3:00 and Lair by about 3:30. First wave leaves home between 5:00 and 6:30 and kills structures against Medium-Hard. Waves retreat when the local power ratio is below 0.6 and re-attack after regrouping instead of trickling.",
+  "possible_regressions": [
+    "Early ling/bane all-ins at VeryHard/CheatInsane can punish the two-base opening.",
+    "The parent's lone VeryHard win came from an early ling hit and may be lost.",
+    "Live placement (creep, blocked sites) and pathing are untested; retries and rotations may still stall tech.",
+    "Attack/retreat thresholds are calibrated only synthetically and may oscillate or be too passive/aggressive live.",
+    "Late-game bank at 200/200 in the simulator suggests a possible mineral float when maxed."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output') loads; name scratch1-run2-gen1, 19 UNIT_TYPES",
+    "unit_checks.py (temporary, synthetic): 22/22 PASS on final code: opening order, first overlord, inject cast/confirm/retry, bile target/cooldown, retreat hysteresis x4, forced first wave at 390.7 s, wave units leave home, roach avoids air, hydra engages air, defend entered, expansion site blocked, placement rotation, prune dead tags, enemy structure memory cleared, supply blocked 14.3 s by 480 s",
+    "sim macro 600 s: pool 58, natural 92.5, extractor 101, queen 157, warren 179, Lair 207, third 295, 30 drones 291, wave1 381, structure kill 434, 72 drones at 600; mean 0.45 ms",
+    "sim rush 600 s: defend 198, spine 229, wave 502, kill 542, 47 drones at 600",
+    "sim strong 600 s: wave1 391, retreat 417, 68 drones, wave2 kills 557",
+    "sim air 600 s: den 425, spore 426, defend 445, kill 555",
+    "sim attrition 1500 s (final code): waves 1-4, 8 structure kills incl. hunted expansions, 0 rejected intents, mean 0.95 ms, worst 4.07 ms, max state 10,269 bytes",
+    "state_growth.py --match seed-701100015/701100008/701100014 --policy output: mean 0.4-0.5 ms, worst <= 3.8 ms, state <= 12 KB, bounded; seed-701100024 and seed-701100021 traces too short for the tool",
+    "Not run: live SC2 games (forbidden in this call). Simulator is a crude synthetic model (no pathing, simplified combat, larva not capped at 19)."
+  ],
+  "changed_files": [
+    "plan.json",
+    "policy.py",
+    "root.json"
+  ],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": [
+        "opening_build_order",
+        "opening_step_status",
+        "opening_act",
+        "opening_filler",
+        "opening_active",
+        "opening_complete"
+      ],
+      "checks": [
+        "unit_checks opening_order_pool_hatch_extractor_queen: build order [89, 86, 88, 126]",
+        "unit_checks opening_first_overlord_before_supply_block",
+        "sim macro: pool 58 s, natural 92.5 s, extractor 101 s, queen 157 s"
+      ]
+    },
+    {
+      "change_id": "C2",
+      "functions": [
+        "worker_management",
+        "assign_idle_drone",
+        "mineral_for_base",
+        "base_economy",
+        "manage_gas",
+        "gas_wanted",
+        "transfer_workers",
+        "worker_defense",
+        "drone_target"
+      ],
+      "checks": [
+        "sim macro: 30 drones at 291 s, 50 at 408 s, 72 at 600 s",
+        "sim attrition: gas pull-off keeps bank moving until supply cap; 0 rejected intents",
+        "sim rush: worker defense and drones 47 at 600 s"
+      ]
+    },
+    {
+      "change_id": "C3",
+      "functions": [
+        "choose_expansion_site",
+        "site_occupied",
+        "active_bases",
+        "desired_bases",
+        "base_minerals_left",
+        "expansion_intents",
+        "hold_premove",
+        "expansion_construction"
+      ],
+      "checks": [
+        "unit_checks expansion_site_blocked_after_failures",
+        "sim macro: third base at 295 s",
+        "sim attrition: active-base cap 5 and replacement of depleted bases (halls 4->9 over 1500 s)"
+      ]
+    },
+    {
+      "change_id": "C4",
+      "functions": [
+        "build_context",
+        "can_pay",
+        "spend",
+        "reserve",
+        "supply_production",
+        "queen_production",
+        "queen_target",
+        "larva_production",
+        "choose_army_unit",
+        "army_floor",
+        "train_from_larva"
+      ],
+      "checks": [
+        "unit_checks supply_blocked_seconds_to_480_below_25 (14.3 s)",
+        "sim scenarios assert no duplicate command per unit per tick and 0 adapter-style rejections"
+      ]
+    },
+    {
+      "change_id": "C5",
+      "functions": [
+        "structure_plan",
+        "tech_construction",
+        "build_tech_structure",
+        "tech_position",
+        "issue_build",
+        "build_extractor",
+        "free_geysers",
+        "extractor_target",
+        "morph_townhall",
+        "spore_intents",
+        "emergency_defense",
+        "research_allowed",
+        "research_upgrades"
+      ],
+      "checks": [
+        "unit_checks placement_try_rotates_on_retry",
+        "sim macro: warren 179 s, Lair 207 s, evo 310 s, glial 339 s, den 405 s",
+        "sim rush: spine at 229 s; sim air: spore 426 s, den 425 s"
+      ]
+    },
+    {
+      "change_id": "C6",
+      "functions": [
+        "composition_targets",
+        "choose_army_unit",
+        "ravager_target",
+        "unit_morphs",
+        "unit_power",
+        "group_power",
+        "matchup_power",
+        "enemy_estimate"
+      ],
+      "checks": [
+        "sim macro: roach 262 s, overseer 282 s, ravager 321 s",
+        "sim attrition: roach/ravager/hydra mix 21/7/28 at 660 s"
+      ]
+    },
+    {
+      "change_id": "C7",
+      "functions": [
+        "update_enemy_memory",
+        "update_intel",
+        "enemy_air",
+        "enemy_lurker",
+        "detect_home_threat",
+        "update_pressure",
+        "scouting",
+        "scout_route",
+        "overlord_control",
+        "overlord_spots",
+        "overseer_control",
+        "select_phase"
+      ],
+      "checks": [
+        "unit_checks enemy_structure_memory_cleared_on_sight",
+        "sim rush: pressure detected, defend at 198 s",
+        "state_growth on real traces: enemy_army/enemy_structures memory bounded"
+      ]
+    },
+    {
+      "change_id": "C8",
+      "functions": [
+        "army_strategy",
+        "set_mode",
+        "wave_ready",
+        "choose_attack_target",
+        "assign_new_army_roles",
+        "launch_wave",
+        "return_to_rally",
+        "assess_engagement",
+        "update_raid",
+        "assign_home_defense",
+        "rally_point"
+      ],
+      "checks": [
+        "unit_checks forced_first_wave_at_390_without_power_edge (390.7 s) and wave_units_leave_home",
+        "unit_checks retreat hysteresis: no_retreat_when_ratio_ok, no_retreat_ratio_0p5_before_6s, retreat_ratio_0p5_after_6s, retreat_ratio_below_0p4_immediately",
+        "sim macro: wave1 381 s, 12 units in enemy half 454 s, structure kill 434 s; sim strong: retreat 417 s, second wave kills 557 s"
+      ]
+    },
+    {
+      "change_id": "C9",
+      "functions": [
+        "army_control",
+        "fight",
+        "pick_target",
+        "attack_unit",
+        "can_attack",
+        "check_stuck",
+        "queen_control",
+        "assign_queens",
+        "confirm_injects",
+        "transfusion_target",
+        "queen_fight",
+        "creep_spread",
+        "creep_candidates",
+        "ravager_abilities",
+        "bile_target",
+        "command"
+      ],
+      "checks": [
+        "unit_checks inject_cast_issued / inject_unconfirmed_kept_within_window / inject_retried_after_unconfirmed_6s / inject_confirmed_by_energy_drop",
+        "unit_checks bile_targets_spine and bile_cooldown_respected",
+        "unit_checks roach_avoids_air_threat, hydra_engages_air_threat, defend_mode_entered"
+      ]
+    },
+    {
+      "change_id": "C10",
+      "functions": [
+        "prune_state",
+        "update_world",
+        "map_info",
+        "cooldown_ready",
+        "mark_cooldown",
+        "claim"
+      ],
+      "checks": [
+        "unit_checks prune_dead_tags: all tag-keyed collections empty after deaths",
+        "state_growth.py --match seed-701100015/701100008/701100014 --policy output: mean 0.4-0.5 ms, worst <= 3.8 ms, state <= 12 KB, bounded",
+        "sim attrition 1500 s: max state 10.3 KB with 622 units, mean 0.95 ms, worst 4.1 ms"
+      ]
+    }
+  ]
+}

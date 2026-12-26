@@ -1,0 +1,45 @@
+{
+ "schema_version": 1,
+ "name": "stage3-run1-gen4",
+ "root": {
+  "id": "root",
+  "type": "parallel",
+  "children": [
+   {
+    "id": "observe_world",
+    "type": "action",
+    "function": "observe_world"
+   },
+   {
+    "id": "plan_strategy",
+    "type": "action",
+    "function": "plan_strategy"
+   },
+   {
+    "id": "macro_actions",
+    "type": "action",
+    "function": "macro_actions"
+   },
+   {
+    "id": "worker_actions",
+    "type": "action",
+    "function": "worker_actions"
+   },
+   {
+    "id": "queen_actions",
+    "type": "action",
+    "function": "queen_actions"
+   },
+   {
+    "id": "scout_actions",
+    "type": "action",
+    "function": "scout_actions"
+   },
+   {
+    "id": "army_actions",
+    "type": "action",
+    "function": "army_actions"
+   }
+  ]
+ }
+}

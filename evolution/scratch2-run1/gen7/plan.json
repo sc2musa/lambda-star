@@ -1,0 +1,404 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "scratch2-run1-gen7",
+ "editing_parent_id": "scratch2-run1-gen6",
+ "evidence": [
+  "Parent gen6 vs CheatInsane Zerg on AcropolisLE: 14 wins (03,04,09,10,11,13,14,16,17,18,19,20,21,23), 10 losses (00,01,02,05,06,07,08,12,15,22).",
+  "Crisis mode fired in every loss (00@590,01@550,02@585,05@750,06@560,07@720,08@625,12@575,15@555,22@575) and in one win (16@735, fortress).",
+  "Bane/ling-flood signatures (08,12,22) occur only in losses and were lost by gen4 (fortress), gen5 and gen6 (econ-first) alike (previous_attempts.json); the enemy showed 15-21 workers at 4-5 min in those games.",
+  "Probe over recorded parent traces: hopeless with an unsafe resource hall (radius 14) occurred in losses at 530-614 s (01@541,02@561,06@530,08@614,12@559,15@550) but in wins only at >= 676 s (10@676,18@1297,21@1515).",
+  "Army after the crisis (replay_report army, losses 00/05/06/07): our roach/hydra/queen army with 1-5 lurkers faces 15-20 roaches + 10 hydras + mutas; static defense is the only larva-free supply at the anchor.",
+  "Policy determinism: identical intents reproduce a recorded game; changes gated on loss-only states keep wins intact."
+ ],
+ "hypothesis": "Gating every change on states recorded only in parent losses keeps the 14 wins identical, while (K1) punishing the economically behind bane/ling-flood enemy and (K2/K3) entering a reinforced crisis anchor as soon as the first push breaks the defense can convert at least 2 of the 10 losses (net +2 pairs).",
+ "strategy": {
+  "win_condition": "Survive CheatInsane's income advantage with a hatch-first 3-4 base roach/ravager/hydra/lurker economy, hold its first max push (8:10-10:30) on our creep with spines, queens and burrowed lurkers without losing the drones, then max out on 4-5 bases and attack with assessed waves (>= 1.3x remembered enemy power or >= 185 supply), hunting every remembered structure and unvisited expansion until no enemy building remains. The scouted enemy build selects the defense: no signature -> parent macro (11 of its 12 wins); pure roach timing -> gen4 fortress doctrine (won game 16); roach timing with an early ling group, early banelings or a ling flood -> gen5 econ-first doctrine (won games 14 and 19). gen7 keeps that plan intact for every signature-free and roach-timing game (the 14 parent wins replay intent-identically offline) and changes only the two recorded ways the parent loses: (1) against early banelings or a ling flood the enemy is economically behind at 4-5 min (15-21 workers seen), so instead of holding a passive econ stage we punish it with a drone-capped (32) roach/ravager force that attacks from 5:30 (forced 6:40) and returns to the gen5 army stage at 8:30 or after two failed waves; (2) when the first enemy push breaks our hall defense early (hopeless and a hall unsafe at 8:00-11:00) we enter the crisis anchor at once and reinforce it with more spines, two spores, a lurker share and an overseer, instead of waiting for 14 s of hopelessness or a lost hall.",
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "game start, larva available",
+    "action": "Drones to 13 supply from larvae",
+    "prerequisites": [],
+    "completion": "supply_used >= 13",
+    "recovery": "If supply is blocked, an Overlord is made first; minerals are spent on drones as they arrive."
+   },
+   {
+    "id": "B2",
+    "trigger": "13 supply",
+    "action": "Second Overlord",
+    "prerequisites": [
+     "100 minerals"
+    ],
+    "completion": "overlord count (incl. eggs) >= 2",
+    "recovery": "Minerals are reserved until it is affordable."
+   },
+   {
+    "id": "B3",
+    "trigger": "Overlord started",
+    "action": "Drones to 16 supply",
+    "prerequisites": [],
+    "completion": "supply_used >= 16",
+    "recovery": "Overlord first when projected free supply < 3."
+   },
+   {
+    "id": "B4",
+    "trigger": "16 supply (~0:50-1:00)",
+    "action": "Hatchery at the natural expansion; a drone premoves at >= 180 minerals and builds at 300",
+    "prerequisites": [
+     "300 minerals",
+     "natural site not blocked"
+    ],
+    "completion": "2 townhalls or a hatchery build order exists",
+    "recovery": "Three failed placements block the site for 120 s; the next expansion site is chosen."
+   },
+   {
+    "id": "B5",
+    "trigger": "Hatchery placed",
+    "action": "Drones to 17",
+    "prerequisites": [],
+    "completion": "supply_used >= 17",
+    "recovery": "Filler: drones/Overlord while a later step waits."
+   },
+   {
+    "id": "B6",
+    "trigger": "17 supply",
+    "action": "Spawning Pool beside the main (TECH_SPOT rotation)",
+    "prerequisites": [
+     "200 minerals"
+    ],
+    "completion": "Pool exists or a drone holds its build order",
+    "recovery": "After 4 s without a structure the placement rotates (place_try)."
+   },
+   {
+    "id": "B7",
+    "trigger": "Pool placed",
+    "action": "Drones to 17, then Extractor on the nearest free geyser",
+    "prerequisites": [
+     "25 minerals",
+     "free geyser near a ready hall"
+    ],
+    "completion": "Extractor exists or is ordered",
+    "recovery": "Retry every 4 s; a waiting step falls back to drones."
+   },
+   {
+    "id": "B8",
+    "trigger": "Extractor ordered",
+    "action": "Drones to 19, third Overlord",
+    "prerequisites": [],
+    "completion": "supply_used >= 19 and 3 overlords",
+    "recovery": "Overlord cost is reserved when due."
+   },
+   {
+    "id": "B9",
+    "trigger": "Pool ready (~2:30)",
+    "action": "Queen at the main, 4 Zerglings (2 scouts), Queen at the natural once it is ready",
+    "prerequisites": [
+     "Pool ready",
+     "idle ready hall",
+     "150 minerals per queen"
+    ],
+    "completion": "2 queens and >= 4 lings",
+    "recovery": "The opening ends at 3:00 or on real pressure (enemies at our bases); macro leaves then own every step."
+   },
+   {
+    "id": "B10",
+    "trigger": "Signature: first Roach at 3:30-4:10 after a seen Warren together with an early ling group (>= 6 lings before 3:30)",
+    "action": "Econ-first doctrine (roach timing with lings only; banes/ling flood see B10P) (variant 'econ'): drones before every reservation up to the default schedule (32 @4:00, 41 @5:00, 48 @6:00) minus 2 once home is held and the hard floor stands; safety army 8 (roach timing) / 12 (banes, lings) supply; vs banes/lings a due Overlord first, then 8 emergency Roaches and 2-3 natural spines; vs a ling flood drones fight raiding lings at 3 per ling (<= 18 drones, <= 12 raiders)",
+    "prerequisites": [
+     "signature confirmed by a visible unit/structure",
+     "Pool ready"
+    ],
+    "completion": "army stage at 6:30 with >= 40 drones, 7:30 at the latest, or 58 drones",
+    "recovery": "Rescue drones pause while an enemy at our bases outmatches army + queens or the hard floor is unmet; a missing first two queens or a due Overlord comes first; if minerals are short the Overlord's 100 minerals are reserved before roaches/spines."
+   },
+   {
+    "id": "B10P",
+    "trigger": "Signature: enemy Baneling before 4:00 or >= 6 enemy lings together before 2:30 (variant 'punish'; recorded only in parent losses 08/12/22)",
+    "action": "Until 5:00 the gen6 econ-first defense (emergency roaches, natural spines, due Overlord, worker defense). From 5:00 with the Roach Warren ready and 5 s without enemies at our bases (forced at 6:00) the punish stage: larvae go army while our army supply < 1.3 x the supply of enemies at our bases + 4, then drones to 24, roaches/ravagers to 36 army supply, drones to the punish cap 32, then army; structures only Pool, Warren and 3 Extractors (on 2 ready bases); no Lair/Evo/dens/research, no forward spines, max 3 queens without enemy air, at most 2 bases while minerals < 600. First wave at 24 army supply from 5:30, forced at 6:40 with 16; never when our power < 0.8 x the remembered enemy army; after a retreat 25 s cooldown and 1.1 x the previous wave supply.",
+    "prerequisites": [
+     "Spawning Pool",
+     "Roach Warren ready (or 6:00)",
+     "signature confirmed by own units"
+    ],
+    "completion": "timing stage 'army' at 8:30, or after 2 punish-wave retreats; drone floor for the army stage max(drones, 40)",
+    "recovery": "A held enemy push keeps larvae on army via the threat rule; repeated failed waves end the stage early and hand over to the gen5 army stage (Lair, dens, +1/+1, spines); a broken defense enters crisis (K3) with the reinforced anchor (K2)."
+   },
+   {
+    "id": "B10F",
+    "trigger": "Signature: first Roach at 3:30-4:10 after a seen Roach Warren and no early ling group",
+    "action": "Fortress doctrine (variant 'fortress', gen4 T2-T7 unchanged): drone schedule FORT_ECON (40 @5:00, 46 @6:00, 55 @8:00) capped at 58, army floor FORT_FLOOR (8 @5:00 -> 58 @10:00, <= 0.9 x drones), +2 queens from 6:00, two Evolution Chambers from 30/40 drones, Hydra and Lurker Dens as soon as Lair/Den finish, +1/+1/Glial not deferred, 4+2 spine line from 6:30, rally on creep, hold stance, drone evacuation, no feeding waves",
+    "prerequisites": [
+     "Roach Warren sighting at or before the first Roach",
+     "Pool ready"
+    ],
+    "completion": "Released for good when a >= 40-supply push at our bases is held 20 s, at 12:00 without a threat, or at 185 supply",
+    "recovery": "Crisis anchor (gen3) if a hall is lost or the defense stays hopeless 14 s; afterwards parent macro and waves."
+   },
+   {
+    "id": "B11",
+    "trigger": "Econ-first doctrine econ stage, 32 drones or 5:30",
+    "action": "Lair; third base at 26 drones (default); Evolution Chamber, Hydralisk Den, Lurker Den and research only from 38 drones",
+    "prerequisites": [
+     "Roach Warren",
+     "2 queens",
+     "150/100"
+    ],
+    "completion": "Lair morph order observed",
+    "recovery": "Tech entries re-evaluate every tick; failed placements rotate."
+   },
+   {
+    "id": "B12",
+    "trigger": "Econ-first doctrine army stage starts (6:30 with >= 40 drones, 7:30 latest, or 58 drones)",
+    "action": "Army-first larvae (hard floor 20 at 6:30, 36 at 7:30, 52 at 8:30, 68 at 9:30, 84 at 10:30, max 1.6 x drones), 2 Evolution Chambers, Hydralisk Den then Lurker Den, +1 missile/+1 carapace/Glial not deferred by build mode, +2 queens from 6:00, 4 spines at the forward hall and 2 at the second from 6:30",
+    "prerequisites": [
+     "Lair for dens and Glial"
+    ],
+    "completion": "doctrine released at 185 supply or at 15:00 with no enemy at our bases",
+    "recovery": "Drones only replace losses down to the switch count (>= 40); crisis mode takes over if a hall is lost or a defense stays hopeless 14 s."
+   },
+   {
+    "id": "B13",
+    "trigger": "No signature by the end of the opening",
+    "action": "Parent default macro (retained): drone schedule to 66 by 9:00, Warren 3:00, Lair ~4:15-5:00, Evo 5:15, Hydra Den 6:00, Lurker Den 6:45, forced first wave at 6:00 with >= 20 supply",
+    "prerequisites": [],
+    "completion": "late_game phase at 9:00 or 55 drones on 3 bases",
+    "recovery": "Parent posture, crisis anchor, evacuation and gas-deadlock release."
+   }
+  ],
+  "economy_and_expansion": [
+   "Retained default (parent, no signature): drone schedule ECON_MIN (22@3:00, 32@4:00, 41@5:00, 48@6:00, 55@7:00, 61@8:00, 66@9:00), drone target 16 per resource base + 3 per live extractor (max 75), hard/soft army floors, build-mode deferral while drones trail the schedule, worker transfers every 8 s, gas hysteresis (off at >= 300 gas with gas >= minerals + 200, on below 150) and the 100 s gas-deadlock release.",
+   "Fortress variant (pure roach timing, retained gen4 T2): FORT_ECON schedule and a 58-drone cap until release; these games (02/07/16) replay intent-identical to the parent.",
+   "Econ-first variant (gen5 D3/D4/D6, retained from the compared candidate): default schedule; econ_rescue trains drones up to min(schedule - 2, drone target) (>= 20) before queens, bases, tech and research reserve, once home is held and army supply >= hard floor; the first two queens and a due Overlord come first. Army stage: drones only replace losses to the switch count (>= 40), drone target 48-66, no base beyond max(3, active) reserved while the army trails its floor unless 600 minerals are banked.",
+   "Changed (C2): in the econ stage against banelings or a ling flood a due Overlord (projected free supply below the shared lookahead: 3/6/10/14/18/20 by supply band) is trained or its 100 minerals reserved before emergency roaches and spines; supply_production does not reserve it twice. Evidence: gen5 game 22 sat at 40/40 from 4:54 to 5:42 while 11 emergency roaches and 3 spines were bought (supply_blocked_seconds_at_600 73.2 vs parent 36.1).",
+   "Changed (C4): in a crisis outside the fortress doctrine, evacuated drones go to the safe base nearest our main instead of the base with free slots (game 00: drones moved from the third to the fourth base and 21 died there in 8 s at 11:31); transfer_workers rebalances after the 15 s evacuation window.",
+   "Gas: retained extractor targets (1 opening, 2 at 30 drones/Warren, 3@36, 4@42, 5@50 on 3 bases, 6@56, 2 per base to 10 at 64 drones), live-extractor accounting and mined-out replacement on free geysers of newer bases.",
+   "Expansion site: nearest free expansion weighted away from the enemy; sites with remembered enemy structures within 12 or enemy army seen within 20 s / 15 are skipped; premoved drone at 180 minerals; macro hatchery only with >= 900 minerals and <= 1 larva. A hatchery for larvae is not a resource base (resource_townhalls require an expansion site within 6). No new base during a crisis.",
+   "Depleted bases: a ready base with < 3000 minerals no longer counts as active, so desired_bases replaces it; drones on bases without fields are transferred.",
+   "Queens: inject queen per ready hall (max 3) + creep queen at 30 drones; +1 vs scouted aggression; +2 from 6:00 in the fortress doctrine and the econ-first army stage (max 8); up to ready + 4 in crisis; injects every 29 s confirmed by an energy drop.",
+   "gen7 punish stage (banes/ling flood only): drones 24 first, capped at 32 until 8:30; 3 Extractors on 2 bases for roach/ravager gas; no third base while minerals < 600; army-stage drone floor 40 afterwards (gen5 schedule retained)."
+  ],
+  "construction": [
+   "Retained: Spawning Pool, Extractors on geysers (visible geyser unit target), Roach Warren, Lair, Evolution Chambers, Hydralisk Den, Lurker Den, Infestation Pit, Hive at TECH_SPOT offsets away from the main mineral line with rotation after failed placements (4 s cooldown).",
+   "Fortress variant: gen4 T3 structure entries (two Evos at 30/40 drones or 4:15/5:30, Hydra Den at Lair, Lurker Den at Den) apply from activation. Econ-first variant: Evos, Hydra/Lurker Dens and the Infestation Pit wait for 38 drones and the Lair for 32 drones or 5:30 in the econ stage; the T3 entries apply in the army stage.",
+   "Static defense: emergency natural spines (1 default, 2 vs early roaches/lings, 3 vs scouted banelings) before 5:30; fortress / econ army stage 4 spines at the forward hall and 2 at the second-forward hall from 6:30; crisis 4-8 spines + spore at the anchor; spores per base vs known air; one spine per base when maxed with 1500 minerals.",
+   "Confirmation and rebuild: structure counts include drones holding the build order; a lost Pool/Warren/Den is re-added by the plan; a Lair/Hive morph keeps the hall tag and is never treated as a lost base (hall_seen keyed by live tags).",
+   "gen7: punish stage builds only Pool, Warren and Extractors; a crisis anchor outside the fortress doctrine or begun before 11:40 wants 6 + surplus/2 spines (max 12) and 2 spores vs known air; the second spore goes at a rotated 3.5 offset from the anchor."
+  ],
+  "technology": [
+   "Default path retained: Metabolic Boost, Warren (28 drones/3:00), Lair, Glial, +1 missile/+1 carapace, Hydra range/speed at 4 hydras, +2 after Lair, Infestation Pit, Hive, +3, Burrow (late, rich gas), Lurker range/adaptive talons at Hive.",
+   "Fortress variant (gen4 T3): +1 missile, +1 carapace and Glial are never deferred by build mode; Hydra and Lurker Dens as early as prerequisites allow; 40% lurker share without enemy air.",
+   "Econ-first variant (gen5 D3/D6): only Metabolic Boost may be researched below 38 drones in the econ stage; in the army stage the T3 tech applies and, while army supply trails the floor, +2 and hydra upgrades neither reserve nor block larvae.",
+   "Opportunity cost: the econ-first doctrine delays +1/+1 to ~8:30 and lurkers to ~9:00 to reach 43-49 drones at 6:00 (games 14/19); the fortress doctrine gets +1/+1 by ~8:00 with ~37 drones at 6:00 (game 16). The ling-group signature decides which trade is taken. Enemy air (spire/mutas) shifts to 55-65% hydras and spores; lurker intel adds overseers.",
+   "gen7: punish stage defers Lair, Evolution Chambers, dens and all research (gas into roaches/ravagers); the army stage after 8:30 resumes the gen5 tech path. Enemy air lifts the 3-queen cap; a failed punish (2 retreats) hands tech back early."
+  ],
+  "army_composition": [
+   "Retained roles: Roach frontline (roach line 35-60% of army supply), Ravager 1 per 6 roaches (1 per 4 vs lurkers/static defense/>= 6 enemy roaches/400 gas) for bile, Hydralisk anti-air/DPS (40-65% hydra line), Lurker 30% of the hydra line (40% in a doctrine, 10% vs air, max 16) as burrowed area denial, Queens as larva-free anti-air/transfuse defenders, Zerglings only before the Warren, when gas-starved, or as scouts; Overseers 1-2 for detection.",
+   "Doctrine floors: fortress FORT_FLOOR (8 @5:00, 24 @7:00, 46 @9:00, 66 @11:00; <= 0.9 x drones); econ-first econ stage safety army 8/12 supply with 8 emergency Roaches against banelings/lings (Roaches are not one-shot by Banelings), army stage ARMY_FLOOR_V2 20 -> 100 supply (6:30 -> 12:00) capped at 1.6 x drones.",
+   "Not raw counts: engagements use POWER x health x upgrade bonus with ground/air split (matchup_power); lurker power 4.5 burrowed vs 2.0 moving.",
+   "Deliberate omissions: Mutalisk/Corruptor/Brood Lord/Infestor/Viper/Ultralisk are not built (no Spire/Cavern path; CheatInsane's air is answered by hydras, queens and spores). Adding them is unsupported by evidence and would change the 11 signature-free wins.",
+   "gen7 punish: roach line (roach/ravager from the parent's choose_army_unit) to 36 supply before more drones; reinforced crisis: roach 35% / hydra line 65% with a 40% lurker share once lurkers are available, plus 1 overseer."
+  ],
+  "scouting": [
+   "Retained: two ling scouts at ~2:40 (enemy natural, main, watch point; then third/fourth bases), a ling rescout every 75 s, a requested scout ling after 6:00 if none exist; overlords at the enemy watch point, our natural front and four nearby bases (retreat home when damaged or when air is known); overseer with the army and, late, along unvisited expansions; end-game overlord net over every site without our hall.",
+   "Information sought: enemy natural timing (one_base), 3 halls before 4:30 (greedy), Roach Warren and first Roach time, Baneling Nest/Banelings, early ling group (>= 6 together before 3:30), Lair/Hydra/Spire/Lurker/air units, army supply remembered 90 s with health and last position; structures remembered until seen gone.",
+   "Confirmed vs inferred: signatures fire only on visible units/structures (intel first-seen times). The doctrine variant is chosen once at activation from confirmed intel; that an early ling group means a weaker roach push that rewards droning is an inference from games 05/14/19 vs 02/07/16, not observed enemy intent.",
+   "Lost scouts: rescouts by timer; overlords that take damage go home; missing information keeps the safe default (no signature -> parent macro).",
+   "gen7: the punish signature uses the parent's confirmed sightings (Baneling before 4:00, >= 6 lings together before 2:30). Enemy worker counts are recorded evidence only, not a trigger."
+  ],
+  "micro": [
+   "Retained target selection: priority table (banes 10, lurkers/infestors 9, ravagers/hydras/mutas 8, ...), lowest health, overkill guard (assigned damage >= 1.1 x hp skips), lings step back from banelings when roaches exist, units that cannot hit air retreat from air attackers toward the rally, stuck detection (8 s without 1.5 movement) re-issues attack.",
+   "Retained army doctrine: gather at the rally (on creep 4.5 in front of the forward hall in defensive posture or a doctrine), waves launch when 70% are within 14 of the rally or after 20 s, attack the nearest remembered structure else explore expansion sites in order, retreat at ratio < 0.4 (or < 0.6 after 6 s, or heavy losses), regroup and reinforce in groups (>= 4 or 15 s), raid squad of 8 supply at >= 160 supply vs the farthest enemy hall, home defense detachment at 1.5x the home threat.",
+   "Retained defense: defend point up to 9 from the threatened hall; hopeless (< 0.6 x threat incl. queens and spines) units regroup at a fallback; doctrine hold stance fights at the spine line (leash 8, engage at >= 1.4 x local power for 3 s, leave below 1.1); crisis anchor hold with leash 13 and away engagements only at 1.3x.",
+   "Changed (C3): against a scouted ling flood (>= 6 lings before 2:30) drones fight raiders at 3 per ling, up to 18 drones and 12 raiders (parent: 2 per ling, 12 drones, 8 raiders); never against banelings. Evidence: game 12, five lings killed 8 of 10 pulled drones at 2:42.",
+   "Changed (C4): in a crisis outside the fortress doctrine a hall is unsafe when enemy ground power within 24 (parent 14) exceeds 1.2x its defenders, so drones leave before the enemy reaches the mineral line.",
+   "Scouting and harassment are separated from the main army by roles (scout, raid, home, main, reinforce, rally).",
+   "gen7 punish waves reuse the parent's wave/target/retreat micro (focus fire, ravager bile, retreat when outnumbered); the added guard blocks a wave into a remembered army above 1.25 x our power."
+  ],
+  "abilities": [
+   "Queen Inject Larva (251) on the bound ready hall at >= 25 energy, every 29 s, confirmed by a 20-energy drop within 6 s else retried; Transfusion (1664) at >= 50 energy on an army unit/queen/hall within 7 below 50% hp missing >= 75; creep tumor (1694) by the creep queen at 25 energy (inject queens at 75) toward the rally, never in the enemy half or on minerals; tumor spread (1733) up to 3 tries per tumor toward the enemy within 55% of the map distance.",
+   "Ravager Corrosive Bile (2338) every 7.5 s at static defense (100), burrowed lurkers (90), stationary ground clusters (10 per unit) within 9.5; overlapping biles are avoided; morph Roach->Ravager (2330) out of combat at >= 70% health.",
+   "Lurker morph (Hydra->Lurker, 2332) out of combat at >= 70% hp, two per tick, confirmed by type change within 4 s; four failures disable morphs for 180 s; Burrow (2108) when enemy ground units are within 8 or at the hold spot; Unburrow (2110) after 3 s without enemies within 11 when the goal is > 5 away; casts not repeated for 2.5 s.",
+   "Overlord->Overseer morph (1448) at Lair (1, 2 vs lurkers or after 8:00) for detection with the army.",
+   "IDs verified in ids.json and unchanged from the parent; the candidate adds no new ability, unit or upgrade ID (Overlord 106 is trained through the existing train intent).",
+   "gen7: no new ability; Ravager Corrosive Bile (bile leaf) and the Overseer morph (unit_morphs) are reused; the reinforced crisis keeps 1 overseer at the anchor for burrowed/cloaked units."
+  ],
+  "adaptation": [
+   "Pure roach timing (first Roach 3:30-4:10 after a seen Warren, no early ling group): fortress doctrine (gen4) until the push is held, 12:00 calm or 185 supply.",
+   "Roach timing with an early ling group: econ-first doctrine (gen5): econ stage (default drone schedule, rescue drones, tech/research deferred below 38 drones) -> army stage from 6:30/7:30 -> released maxed or 15:00.",
+   "Early banelings (Baneling seen before 4:00): gen6 econ-first defense until 5:00, then the gen7 punish stage (roach/ravager attacks against the behind economy) until 8:30 or 2 failed waves, then the gen5 army stage.",
+   "Ling flood (>= 6 lings before 2:30): gen6 defense (spines, roaches, C2 supply guard, C3 worker defense) until 5:00, then the gen7 punish stage, then the army stage.",
+   "Economic enemy (3 halls before 4:30): first wave at 18 supply (retained); one-base enemy flagged when our units see no natural hall at 3:20-5:00.",
+   "Remembered enemy army > 1.25 x ours after 6:00: defensive posture until 1.15 x for 20 s or 185 supply (retained); hall lost or hopeless defense for 14 s: crisis anchor (retained) with C4 early warning outside the fortress doctrine.",
+   "Air (spire/mutas/corruptors/broods): hydra share 55-65%, lurkers 10%, spores per base, queens up to halls + 3; lurker intel: overseer before waves; >= 6 enemy roaches or static defense: more ravagers.",
+   "gen7 early overrun: a hopeless defense with an unsafe ready resource hall between 8:00 and 11:00 enters the crisis anchor immediately (reason 'overrun'); a crisis outside the fortress doctrine or begun before 11:40 is reinforced (spines/spores/lurkers/overseer)."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "game start",
+    "objective": "Hatch-first 2-base economy with Pool and gas; scout the enemy build.",
+    "priorities": [
+     "B1-B9 in order with drones as filler",
+     "two ling scouts and overlord spots",
+     "abort to defense on real pressure"
+    ],
+    "transition": "All steps done, 3:00, or enemies at our bases",
+    "fallback": "Pressure aborts the opening; emergency leaf builds Warren, spines, lings/roaches."
+   },
+   {
+    "phase": "early_game",
+    "entry": "opening complete",
+    "objective": "Drone to the schedule on 2-3 bases while the safety army and scouting decide the path; a confirmed signature starts the fortress (pure roach timing) or econ-first doctrine (lings/banes or roach timing with lings). Bane/ling-flood signature: hold to 5:00, then punish with a drone-capped roach/ravager force.",
+    "priorities": [
+     "drones (default schedule; doctrine rescue ahead of reservations)",
+     "safety army/emergency roaches and spines",
+     "third base at 26 drones",
+     "Warren, Lair"
+    ],
+    "transition": "mid_game at 5:00 or Lair + 18 army supply",
+    "fallback": "economy_recovery (<20 drones) or the doctrine rescue rebuilds drones; crisis after a lost hall."
+   },
+   {
+    "phase": "mid_game",
+    "entry": "5:00 or Lair with 18 army supply",
+    "objective": "Default: 55-66 drones on 3-4 bases, hydra/lurker tech, first wave at 6:00. Fortress: 58-drone cap, +1/+1, spine line and floor for the push. Econ-first: switch to the army stage at 6:30-7:30 and prepare the spine line, +1/+1, lurkers and queens for the 8:10-9:30 push. Punish variant: attack waves from 5:30 until 8:30, then the army stage. Broken first-push defense: early, reinforced crisis anchor (8:00-11:00).",
+    "priorities": [
+     "army floor ramp (doctrine) / drone schedule (default)",
+     "Lair tech and dens",
+     "spine line and rally on creep",
+     "no feeding waves into a stronger enemy"
+    ],
+    "transition": "late_game at 9:00 or 55 drones on 3 bases",
+    "fallback": "Defensive posture or crisis anchor when the remembered enemy outweighs us or a hall falls. gen7: hopeless + unsafe hall at 8:00-11:00 enters the reinforced crisis immediately."
+   },
+   {
+    "phase": "late_game",
+    "entry": "9:00 or 55 drones on 3 bases",
+    "objective": "Hold the max push at the spine line with lurkers, queens and the army; then max out, take bases 4-5 and attack with assessed waves.",
+    "priorities": [
+     "hold stance and drone evacuation",
+     "replenish to the floor; replace drones to the switch count",
+     "+2/+2, Infestation Pit, Hive",
+     "waves at 1.3x/1.2x remembered power or >= 185 supply; raid squad at 160 supply"
+    ],
+    "transition": "end_game when the enemy has <= 1 remembered hall and our power is 2x, or at 18:00",
+    "fallback": "Crisis anchor (army-first, 4-8 spines, extra queens, no research) until 45 s calm with 0.8x power, 120 s calm, or 180 supply; outside the fortress doctrine drones evacuate at 24 range to the main (C4)."
+   },
+   {
+    "phase": "end_game",
+    "entry": "18:00 or a won late game",
+    "objective": "Finish: hunt every remembered structure and unvisited expansion, replace depleted bases, keep the army maxed and trade efficiently.",
+    "priorities": [
+     "attack waves to remembered structures, explore order otherwise",
+     "overlord net over every base site without our hall",
+     "replace mined-out bases/geysers",
+     "spines from the bank when maxed"
+    ],
+    "transition": "game end",
+    "fallback": "Retreat and regroup on lost fights (ratio < 0.4/0.6); crisis anchor if a base falls; waves resume when maxed."
+   }
+  ],
+  "capability_gaps": [
+   "No ability-availability or cooldown query: Lurker morph and Burrow are confirmed by unit-type change; four failed morphs disable morphs for 180 s (executable fallback).",
+   "No pathing/creep map in the observation: hold points and spine spots are geometric offsets from halls toward the threat/center; placement uses the adapter's near placement (max distance 20) with rotation retries.",
+   "No direct income metric: economy is judged by drone counts, assigned/ideal harvesters and live extractors.",
+   "The engine never confirms an intent: completion is read back from unit types, orders, structure counts and energy drops on later ticks.",
+   "No hidden enemy information: the doctrine variant relies on the visible ling group our scouts/overlords happen to see before 3:30; if it is missed, a roach timing gets the fortress doctrine (the parent's default answer).",
+   "No enemy income observation beyond visible units: the punish idea assumes the economic deficit recorded in 08/12/22; its trigger is the visible bane/ling signature, and 2 failed waves or 8:30 fall back to the army stage."
+  ]
+ },
+ "changes": [
+  {
+   "id": "K1",
+   "title": "Punish doctrine for early banelings / ling flood",
+   "requirements": [
+    "doctrine_variant returns 'punish' for early_banelings and ling_flood; roach timings keep fortress/econ unchanged",
+    "punish_stage_update: econ->punish at >= 300 s with Warren ready and 5 s calm, or at 360 s; punish->army at 510 s or 2 retreats since punish start (switch_drones = max(drones, 40))",
+    "punish_larva_choice, punish_plan (Pool/Warren/3 Extractors), punish_wave_ready (24 supply from 330 s, forced 400 s with 16, power guard 0.8, 25 s cooldown, 1.1 x regrowth)",
+    "punish gating in wave_ready, larva_choice, econ_minimum (0), drone_target (cap 32), structure_plan, research_upgrades (none), queen_target (<= 3 without air), desired_bases (<= 2 while minerals < 600), forward_spine_intents (none)"
+   ]
+  },
+  {
+   "id": "K2",
+   "title": "Reinforced crisis anchor",
+   "requirements": [
+    "crisis_reinforced: crisis and (variant != fortress or crisis since < 700 s)",
+    "crisis_spine_target min(12, 6 + surplus//2); 2 spores vs air; composition lurker share 0.40 once lurkers are available; 1 overseer"
+   ]
+  },
+  {
+   "id": "K3",
+   "title": "Early crisis entry on a broken first-push defense",
+   "requirements": [
+    "early_overrun: previous-tick hopeless and 480 <= now <= 660 and any ready resource hall hall_unsafe",
+    "update_crisis enters crisis with reason 'overrun' when eligible"
+   ]
+  },
+  {
+   "id": "K4",
+   "title": "Identity and state",
+   "requirements": [
+    "root.json name scratch2-run1-gen7; header docstring K1-K4",
+    "timing gains fixed keys punish_since/punish_retreats (no new collections); state stays bounded"
+   ]
+  }
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Bane/ling-flood games (08,12,22) are lost by every recorded doctrine; the passive econ stage lets a behind enemy re-max.",
+   "evidence": [
+    "08/12/22 lost by gen4/5/6",
+    "enemy 15-21 workers at 4-5 min"
+   ],
+   "expected_win_impact": "medium: 3 of 24 seeds, all currently lost",
+   "confidence": "low: punish timing untested live",
+   "reason": "The only signature no version has won; it never occurs in a win, so wins cannot regress through it."
+  },
+  {
+   "id": "P2",
+   "problem": "First-push collapse: defense is hopeless with a hall unsafe 9-30 s before crisis triggers, and the anchor is thin.",
+   "evidence": [
+    "probe: losses 530-614 s, wins >= 676 s",
+    "crisis in all 10 losses"
+   ],
+   "expected_win_impact": "medium: up to 7 losses affected",
+   "confidence": "low: crisis games are rarely won (1 of 11)",
+   "reason": "Earlier, larva-free static defense is a lever that does not touch the 14 wins."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "P1 targets a loss-only signature with a concrete strategic reason (recorded enemy economic deficit); P2 is implemented alongside because it also touches only loss states.",
+ "measurable_predictions": [
+  "The 14 parent-win seeds play intent-identically (verified offline on recorded observations); seed 07 (fortress, crisis at 720 s) is unchanged.",
+  "Seeds 08/12/22: timing.variant 'punish', stage 'punish' from 5:00-6:00, a punish wave launched by 8:00, stage 'army' by 8:30; no Lair/Evolution Chamber started during the punish stage.",
+  "Seeds 01/02/06/15: crisis reason 'overrun' 9-30 s earlier than the parent's crisis, with a reinforced anchor of 6+ spines.",
+  "Net improved pairs >= 2 of 24 (game outcome is the primary success measure)."
+ ],
+ "success_criteria": [
+  {
+   "metric": "peak_army_in_enemy_half",
+   "direction": "increase",
+   "min_delta": 0.5
+  }
+ ],
+ "regression_risks": [
+  "A win seed whose live game deviates from its recorded game could reach a loss-only state (not observed in prior determinism checks, but not proven live).",
+  "Punish waves could lose roaches to banelings/queens and leave the army stage weaker than gen6 (guarded by the 0.8 power check and the 2-retreat exit).",
+  "An earlier crisis (K3) can freeze expansion/attacks in a game the parent would have stabilised (no recorded parent case).",
+  "More spines/spores in crisis spend minerals that would otherwise be army."
+ ],
+ "boundaries": [
+  "No change to the opening, scouting, default macro, fortress doctrine, roach-timing-with-lings doctrine, waves or micro outside the gated states.",
+  "Thresholds 300/360/510 s, 24/36/32 drone/army values, the 480-660 s window and the 700 s fortress cutoff are calibration values from recorded traces.",
+  "No new state collections; no capabilities beyond API.md."
+ ],
+ "parent_retention": [
+  "Opening, scouting, economy, construction, tech, composition, micro and abilities: retained for all signature-free and roach-timing games (14 wins replay identically offline).",
+  "Bane/ling-flood doctrine: changed to punish (K1); evidence: 08/12/22 lost by every prior doctrine.",
+  "Crisis entry: changed (K3) only within 8:00-11:00 with hopeless + unsafe hall; evidence: trace probe (losses only before 676 s).",
+  "Crisis anchor: reinforced (K2) except late fortress crises (win 16 retained)."
+ ]
+}

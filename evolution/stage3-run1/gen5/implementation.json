@@ -1,0 +1,97 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage3-run1-gen5",
+ "evidence": [
+  "Parent gen4 won 16 of 16 games against CheatInsane Zerg (21:04-30:15); no loss is left to repair on these seeds.",
+  "Paired scoring on the same seeds can therefore only show ties or regressions. The purpose of this change is a larger margin in games not yet seen.",
+  "Closest game: 07 (28:58). It fell to 2200 army value at 9:00 and lost 3400 for 3700 value by 10:00.",
+  "Replay of the parent policy on its 16 traces: while our army was in contact with a force of weight 10 or more in gather or defend mode it lost about 60,300 value; 38,200 of it while the policy counted less than half of that force.",
+  "This happened in 15 of 16 games, in the first big wave fight of most. 10-90% of those enemies stood 18-28 from the nearest town hall; the parent counts 20.",
+  "Game 07, 8:32-9:12, the worst home fight (2650 lost, 1525 killed): counted threat 0-3 with 10 Roaches, 6 Hydralisks and 2-3 Ravagers 5-8 from our Roaches; mode defend -> gather at 8:42; three Roaches walked back to (40,82) while eleven fought at (47,100)."
+ ],
+ "primary_hypothesis": "The parent wins because its army meets the waves at home, but it misjudges their size whenever the fight is more than 20 from a town hall, and then splits its army, leaves Queens idle and misses that the wave is beaten. Counting the force actually in contact keeps the army together in the fights that come closest to losing a game, without changing anything else.",
+ "predicted_observable_change": [
+  "In gather/defend from 7:35 the counted threat is below half of the enemies in contact in under 10% of such ticks in most games (parent: 6-80%; candidate on the replays: 0-10% in 13 games, 18-44% in 00, 01 and 03).",
+  "The first big wave fight (8:10-10:50) has no switch to gather while a force of weight 10 is in contact near home.",
+  "At least one Queen is within 13 of the enemy centre in most wave fights.",
+  "wave_met is set before 10:55 in every game with a wave fight (parent: up to 17:48).",
+  "First launch stays between 10:25 and 14:15.",
+  "Tick time p95 stays below 10 ms and the final state below 45 KB."
+ ],
+ "possible_regressions": [
+  "The army leaves the staging point earlier to meet a force in contact; a larger second group behind it would meet an army in motion. Watch fights at 8:00-10:30 that cost more than 0.6 per value killed.",
+  "More time in defend mode delays launches in the late game. Watch gaps of more than 150 s between attacks after 12:00.",
+  "Queens walk off creep and die. Watch Queen losses before 12:00.",
+  "A wave that withdraws keeps the fourth base on hold until 10:30."
+ ],
+ "offline_checks": [
+  "Loader: code_policy.PolicyInstance accepts policy.py and root.json; root name stage3-run1-gen5; UNIT_TYPES unchanged (42).",
+  "All 16 recorded gen4 games replayed through parent and candidate: identical intents on all 1274 ticks before 455 s in each game; no exception; 0 stale actors or targets; 0 double commands to one unit in a tick.",
+  "Game 07, 8:38-9:08: point orders that send Roaches, Ravagers or Hydralisks to the staging point: parent 113 of 197, candidate 0 of 218; parent modes defend and gather, candidate defend only.",
+  "Undercounted contact ticks fell in every game, for example 07 from 225 to 20 of 362 and 12 from 148 to 3 of 279; 01 and 03 keep 59 and 88 (single units far from our bases).",
+  "First launch times equal the parent within 3 s in all 16 replays.",
+  "Synthetic: two Zerglings 15 ahead and ten Roaches 20 ahead out of contact do not start a defence; ten Roaches 15 ahead do; attack mode counts no field force; no units at all raises no error.",
+  "Synthetic: a contact that never ends is left after 95 s, taken up again after the ignore time, and an attack follows at 216 s.",
+  "Synthetic and replay: a withdrawing force leaves wave_met false (also game 02 at 9:55), a destroyed one sets it.",
+  "Crude closed-loop fight simulation, 11 recorded start states, 10 random seeds, enemy stopping 19, 22 or 24 from the town hall: value lost parent/candidate 14795/14545, 9283/8865, 8510/6853; value killed 43935/43898, 30003/30100, 26348/25315. The simulation has no terrain and no real AI behaviour; most single cases do not differ beyond the noise.",
+  "state_growth.py on games 01 and 12: every key levels off, total at most 36 KB. Tick p95 6-8 ms, the same as the parent on this machine."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "G1",
+   "functions": [
+    "field_candidates",
+    "field_force",
+    "threat_center",
+    "home_threat",
+    "plan_defense"
+   ],
+   "checks": [
+    "All 16 recorded gen4 games replayed through parent and candidate: identical intents on all 1274 ticks before 455 s in each game; no exception; 0 stale actors or targets; 0 double commands to one unit in a tick.",
+    "Game 07, 8:38-9:08: point orders that send Roaches, Ravagers or Hydralisks to the staging point: parent 113 of 197, candidate 0 of 218; parent modes defend and gather, candidate defend only.",
+    "Undercounted contact ticks fell in every game, for example 07 from 225 to 20 of 362 and 12 from 148 to 3 of 279; 01 and 03 keep 59 and 88 (single units far from our bases).",
+    "Synthetic: two Zerglings 15 ahead and ten Roaches 20 ahead out of contact do not start a defence; ten Roaches 15 ahead do; attack mode counts no field force; no units at all raises no error."
+   ]
+  },
+  {
+   "change_id": "G2",
+   "functions": [
+    "queen_support_goal"
+   ],
+   "checks": [
+    "All 16 recorded gen4 games replayed through parent and candidate: identical intents on all 1274 ticks before 455 s in each game; no exception; 0 stale actors or targets; 0 double commands to one unit in a tick.",
+    "Crude closed-loop fight simulation, 11 recorded start states, 10 random seeds, enemy stopping 19, 22 or 24 from the town hall: value lost parent/candidate 14795/14545, 9283/8865, 8510/6853; value killed 43935/43898, 30003/30100, 26348/25315. The simulation has no terrain and no real AI behaviour; most single cases do not differ beyond the noise."
+   ]
+  },
+  {
+   "change_id": "G3",
+   "functions": [
+    "limit_field_hold"
+   ],
+   "checks": [
+    "Synthetic: a contact that never ends is left after 95 s, taken up again after the ignore time, and an attack follows at 216 s."
+   ]
+  },
+  {
+   "change_id": "G4",
+   "functions": [
+    "wave_left",
+    "note_wave_met",
+    "update_army_mode"
+   ],
+   "checks": [
+    "First launch times equal the parent within 3 s in all 16 replays.",
+    "Synthetic and replay: a withdrawing force leaves wave_met false (also game 02 at 9:55), a destroyed one sets it."
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live SC2 game was run.",
+  "Replays cannot show how the enemy reacts to changed orders."
+ ]
+}

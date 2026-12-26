@@ -1,0 +1,41 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "rewrite8-gen1",
+  "editing_parent_id": "stage2-run1-gen5",
+  "evidence": [
+    "Parent traces: the safe branch (aggression flagged at 163-175 s) and late-flagged greedy games kept 15-29 drones until 9:00 with idle larvae and 400-760 banked gas. Those 8 games gave 1 win, 1 time limit and 6 losses (4 at 10:42-14:24, 1 at 38:21). The 6 games without aggression were all wins.",
+    "Parent code: manage_larva saves minerals for army whenever need > 6 (safe branch), with need = max(ARMY_FLOOR gap, 1.25 x 60-s global memory - own). aggression_hold caps drones at 22 and blocks the third while army_need > 0.",
+    "Replay fights: counterattacks with 9-11 Roaches at 385-405 s lost the Roach core in seeds 2, 13 and 14. The 15-19 Roach counterattacks in seeds 4 and 7 traded positively.",
+    "See plan.json evidence for the full list."
+  ],
+  "primary_hypothesis": "Defend-then-drone after early aggression should take those games to the 50-drone, 3-4 base state by 9:00 that won 6/6 in the parent's no-aggression games. Production is sized to enemies near our bases plus a low floor, drones follow a time trajectory, one extractor waits for Lair or 30 drones, the natural gets 2 spines, and early counterattacks need a clear edge. The parent's Lurker/Hydra late game then decides these games. Games without aggression are unchanged.",
+  "predicted_observable_change": "In games with aggression_at set: >= 30 drones at 6:00 and >= 44 at 9:00 (parent 15-33); the third Hatchery by about 5:45; at least one upgrade by 10:00; gas bank mostly < 400 between 6:00 and 9:00; no counterattack_after_defense before 9:00 unless own >= 1.5 x benchmark; no threshold launch below 64 army supply before 9:30. In games without the flag the intent stream is identical to the parent's for identical observations (verified offline on 6 traces).",
+  "possible_regressions": [
+    "A thinner pre-10:00 army (AGGRO_FLOOR 18 at 6:30, 24 at 7:30, 30 at 8:30, plus proximate response) could lose a base to a 7:15-8:00 CheatInsane timing before the economy pays off.",
+    "Seed-4-type early wins by counterattack become longer macro games when the counterattack army is below 1.5x the benchmark.",
+    "first_twelve_army_in_enemy_half_seconds becomes later in aggression games (intended army preservation until 9:30).",
+    "Gas thinning to 0-1 per geyser while banked could delay gas spending; the band low mark (125/175) refills extractors."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads; name rewrite8-gen1; 42 UNIT_TYPES retained.",
+    "Full replay of the recorded observation streams of all 16 evidence games through the candidate with code_policy (every intent validated by validate_intent): 0 exceptions. Mean tick 0.8-3.1 ms, worst 22.4 ms.",
+    "Identical-intent regression vs the parent on the same observations, every tick: seeds 1, 3, 5, 11, 15 and 16 (no aggression flag) gave diff_ticks = 0 over 3963-6250 ticks each.",
+    "Aggression games (seeds 2, 4, 6, 7, 8, 9, 10, 12, 13, 14): candidate vs parent Drone train intents in 180-600 s were 113/9, 80/20, 165/43, 80/14, 193/0, 66/25, 157/43, 337/42, 82/15 and 111/33 (open-loop, on parent observations, final code). The second extractor is no longer built at 175-209 s. The early counterattacks of seeds 2, 4, 13 and 14 (9-12 Roach armies) are suppressed; seed 7 (15 Roaches + Ravager, own 33 vs benchmark 19.4) is still allowed.",
+    "Synthetic fixtures (15/15 PASS) on a seed-14 state at 420 s. V1: no threat -> 5 Drones, 0 Roaches. V2: army removed -> 3 Roach/3 Drone alternation. V3: 16 Zerglings + 10 Banelings at the natural -> 6 Roaches, 0 Drones, defend mode. V3b: the same wave at the enemy start -> proximate 0, Drones continue. V3c: threat with 60 minerals -> no Drone spent. V4a/b/c: counterattack blocked at est 60, allowed at est 5, unchanged without the flag. V5: thresholds 64/48/48. V6/V6b: natural spines 1 at 23 drones, main 0, none after 10:00. V7: gas schedule 1 at 25 drones, 2 at 30, 2 after 10:00. V8: queen target 4. V9: no new state keys. V10: aggression_economy gating (flag, 600 s, mirror).",
+    "state_growth.py --match seed-700900007 --policy output (40-min aggression game): total state 9-36 KB, enemy_units <= 16 KB, no key growing with time; final state 26.7 KB after the replay."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "E1", "functions": ["aggression_economy", "drone_plan", "proximate_enemy_strength", "compute_army_need", "aggression_hold", "manage_larva_aggression", "manage_larva"], "checks": ["fixtures V1, V2, V3, V3b, V3c, V10", "aggression-game replays: Drone train intents 180-600 s candidate > parent in all 10", "no-aggression replays identical (diff_ticks 0)"]},
+    {"change_id": "E2", "functions": ["greedy_gas_schedule", "gas_target", "update_gas_staffing", "research_blocked", "manage_larva"], "checks": ["fixture V7", "replay first_diff: the parent's 2nd extractor at 175-209 s is not issued by the candidate (seeds 2, 7, 8, 9, 12, 13, 14)", "seed-14 notes replay: gas_per drops to 0 with 620+ gas banked and minerals < 500"]},
+    {"change_id": "E3", "functions": ["queen_target", "aggression_spines", "static_wanted"], "checks": ["fixtures V6, V6b, V8", "seed-14 notes replay: queen_target 4 from 210 s outside proximate threats (3 during the 230 s wave)"]},
+    {"change_id": "E4", "functions": ["counterattack_allowed", "update_army_mode", "attack_threshold"], "checks": ["fixtures V4a, V4b, V4c, V5", "replay modes: seeds 2, 4, 13, 14 have no counterattack_after_defense before 540 s; seed 7 still counterattacks with 15 Roaches"]},
+    {"change_id": "E5", "functions": ["initial_state", "prune_state"], "checks": ["fixture V9 (state keys identical to the parent's)", "state_growth seed-700900007 bounded 9-36 KB", "code_policy load and validate_intent on all 16 replays"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 games were run; all checks are offline (open-loop replays of parent observations and synthetic fixtures). Closed-loop army size and fight outcomes under the new economy are untested.",
+    "Calibration values (AGGRO_DRONE_PLAN, AGGRO_FLOOR, PROXIMATE_FACTOR/RADIUS, EARLY_COUNTER_FACTOR) are reasoned from 16 traces, not tuned.",
+    "Late-game attrition (seed 6 loss, seed 7 time limit) is not addressed beyond the earlier economy."
+  ]
+}

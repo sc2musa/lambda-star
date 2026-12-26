@@ -1,0 +1,43 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage2-run2-gen4",
+  "evidence": [
+    "Parent stage2-run2-gen1: 3 wins (aggressive AI builds, seeds 4/5/8), 1 time limit (seed 2), 4 losses (roach-macro seeds 1/3/6/7) vs CheatInsane Zerg (DIGEST.md).",
+    "Roach seeds: false early-aggression flag at 209-257 s froze drones at 21-24; first wave always 'timing_forced' at 285 s with 8-11 Roach-eq; post-wave favourable/forced waves lost 700-1700 value each; drones 25-29 at 8:00 vs AI 46-51 (policy traces + replay timelines).",
+    "First sightings separate the classes: Baneling cocoons 185 s / early Zerglings 128 s in won seeds; roach seeds <= 6 Zerglings before 4:00 and no enemy at our bases before 5:00."
+  ],
+  "primary_hypothesis": "Classifying the AI opening at 3:20 from observed facts keeps the winning parent behaviour for aggressive builds exactly, while roach-macro builds get a 32-drone economy, a 16 Roach-eq + 3 Ravager first wave at 5:00-5:30 and a home hold (front spines, Queens, alternating drones, prior-based re-attack benchmark) instead of futile pressure, converting some roach losses into longer games, time limits or wins.",
+  "predicted_observable_change": "Seeds 4/5/8: identical intents to the parent (verified on six recorded traces and a simulated aggressive scenario). Roach seeds: state.opening.class=macro at ~200 s; ready_drones_at_300 >= 28 (parent 19-21); launch reason macro_timing_* at 300-375 s with >= 12 Roach-eq and 2-3 Ravagers; Evo/third Hatchery/Lair within 60 s of launch; between the wave and the AI push the army gathers at home staging, notes.forced_held appears instead of forced_pressure, 2-4 front spines from 7:00; drones keep rising after the wave (simulation: 40 at 510 s, 51 at 600 s).",
+  "possible_regressions": [
+    "Seed 2 (parent 40-minute time limit) is classified macro; its crippling first wave may not repeat with the later, larger wave and stricter re-attacks.",
+    "A roach-macro AI attacking before 5:00 meets a drone-heavy army (mitigated: class revocation until 300 s, emergency larvae on home threats).",
+    "AI_ARMY_PRIOR may overestimate a damaged AI, so the army re-attacks less (maxed, counterattack and crippled rules remain).",
+    "Front spines (150 minerals incl. drone each) may sit at a base the AI does not attack."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads; name stage2-run2-gen4; 192 functions; UNIT_TYPES 41 (parent list retained); bundle_sha256 3c038e29c2bd035753705c1b121e7dfd252e9ae2723a713a9dc998a50e78b7cd.",
+    "Replay of all 16 recorded traces (2001-6721 ticks each) through the candidate: no exception, every intent validated by code_policy.validate_intent; mean tick 0.75-1.98 ms, worst 9.5 ms; final state 10-33 KB.",
+    "Classification on recorded traces: macro at 200 s in matches 00, 01, 02, 05, 06 (both versions); aggressive at 128 s (early_zerglings, match 04) and 174-175 s (zergling_flood, matches 03, 07). First version flipped macro games to aggressive at ~4:30 (enemy Zerglings seen by our wave); fixed by counting the Zergling flood only before 200 s and freezing the class at launch; rerun stable.",
+    "Shadow diff parent vs candidate on identical observations: 0 differing ticks in all six aggressive-seed traces (03/04/07, gen1 and gen3); macro traces first differ at 203-219 s (after classification).",
+    "Kill ledger on recorded traces: inferred worker kills 8/3/29 vs replay drone kills 7/4/28 (matches 02, 05, 03); crippled latch at 379 s in match 01-zerg-1 (replay: 22 drones killed 5:16-6:41).",
+    "Simulator macro scenario (temporary crude economy/combat model, 700 s): class macro at 200 s; drones 30 at 240 s, 32 at 270 s; launch 309 s macro_timing_full with 17 Roach-eq, 32 drones, 2 Ravagers (+1 cocoon); Evo 334 s, Lair 358 s, +1 missile 370 s; spines 427/432/481/492 s; drones 40 at 510 s, 70 at 690 s; no duplicate actor per tick; not_queued 0.",
+    "Simulator strong-enemy scenario (AI 2x prior, 900 s): wave retreat hard_unfavorable 348 s, gather at staging, notes.forced_held set, a forced wave only at 467 s with own >= 0.9x benchmark, maxed attacks from 698 s; state max 33 KB.",
+    "Simulator A/B: aggressive scenario (Baneling cocoon 185 s, 16 Zerglings) parent vs candidate 1681 ticks, 0 differing ticks; macro scenario differs from 206 s.",
+    "Unit checks 26/26 pass: classification (macro at 200, cocoon revokes before 300, Zergling flood after 200 keeps macro, sticky after launch, early Zerglings -> aggressive, no natural sighting -> unknown), early_aggression gating, kill ledger counts a vanished adjacent worker exactly once and ignores one 10.5 away, crippled latch, benchmark 65 at 480 s / 51 with 40 killed / parent value when crippled, front spine schedule (0/2/4/0 by time and drones), near_own_structures excludes tumors, macro launch thresholds at 290/305/335/365 s.",
+    "state_growth.py --match 01-stage2-run2-gen1 --policy output (6721 ticks): total 5-32 KB following own units (parent same profile); new keys opening/kills/crippled/prev_now are scalars."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "M1", "functions": ["aggressive_opening_signal", "classify_opening", "macro_plan", "macro_uncrippled", "early_aggression", "aggression_hold", "queen_target", "gas_bank_band", "static_wanted", "observe_world"], "checks": ["replay classification on 16 traces", "shadow diff 0 ticks on aggressive traces", "unit: classification cases", "unit: early_aggression gating", "simulator A/B aggressive scenario"]},
+    {"change_id": "M2", "functions": ["drone_target", "macro_drone_cap", "macro_prelaunch", "army_floor", "enemy_near_home_strength", "compute_army_need", "gas_target", "build_up_army_first", "ravager_goal", "first_wave_ready", "macro_first_wave_ready", "lair_due"], "checks": ["simulator macro scenario drones/launch/Ravagers/Lair", "unit: macro launch thresholds", "replay divergence debug at 200-207 s (safety-floor Roach saving)"]},
+    {"change_id": "M3", "functions": ["remember_enemies", "observe_world", "update_crippled"], "checks": ["unit: kill ledger once/adjacent only", "unit: crippled latch", "replay kill counts vs replay drone kills"]},
+    {"change_id": "M4", "functions": ["ai_army_prior", "pressure_benchmark", "pressure_ready", "gather_point", "retreat_destination"], "checks": ["unit: benchmark prior/kill credit/crippled", "simulator strong-enemy scenario forced_held and staging gather"]},
+    {"change_id": "M5", "functions": ["macro_drone_cap", "compute_army_need", "queen_target", "third_base_due", "structure_plan", "macro_front_spines", "static_wanted"], "checks": ["simulator macro scenario drone growth, Evo/third timing, spine times", "unit: front spine schedule"]},
+    {"change_id": "M6", "functions": ["near_own_structures", "update_army_mode"], "checks": ["unit: near_own_structures tumor/spine cases", "replay of 16 traces without exceptions"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run; the simulator is a crude model (instant gathering, simple Lanchester combat) and only checks decision logic and timing, not combat outcomes.",
+    "AI_ARMY_PRIOR and all MACRO_* thresholds are calibrations from 10 replays of 5 seeds."
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "agent_name": "solo_agent",
+  "candidate_id": "stage2-run1-gen5",
+  "decision": "candidate",
+  "evidence": [
+    "Parent stage1-league1-gen5 went 1-7 vs CheatInsane on AcropolisLE; 6 of 7 losses follow the AI push at 8:07-10:16 that hits the in-line third / staging point (evidence/DIGEST.md, per-game digests).",
+    "In those losses the clumped Roach/Hydra army at staging melts in ~12 s to Fungal + Lurkers, then reinforcements arrive one by one (24-27 Roaches lost against 10-13 on the field at the start of the fight).",
+    "The only win (seed 8) came from holding at home and counterattacking at 7:20 (counterattack_after_defense); fights at AI bases trade even or favourably because the AI trickles.",
+    "Small 48-supply threshold attacks at 8:17-8:49 lost whole armies; previous attempts gen1..4 (timing, fast macro, fortify micro, dispersal) produced 0-1 improved pairs each (previous_attempts.json).",
+    "Replay of all 16 supplied traces through the candidate: no exceptions, worst tick 16.4 ms, final state <= 27.7 KB."
+  ],
+  "primary_hypothesis": "Holding the AI's 8-10 minute push with burrowed Lurkers plus a batched, formation-spread Roach/Hydra defence (instead of a clumped staging army fed one unit at a time), then counterattacking, converts the parent's lost defensive fights into the seed-8 pattern: defend, trade efficiently, attack AI bases where it trickles.",
+  "predicted_observable_change": "Lurker Den requested after Hydralisk Den at ~30 drones (from ~6:00); 4+ Lurkers by ~8:30; burrow casts (2108) near staging/third when enemies approach; army_mode defend with brace/batch notes instead of piecemeal reinforcement; counterattack_after_defense or stale_gather_force attacks in the 7-13 minute window; more ready townhalls/drones at 600 s and more army supply in the enemy half. Mapping of plan changes is in implementation_map.",
+  "possible_regressions": [
+    "Gas spent on the Lurker Den and morphs delays Roach/Hydra count early in the push window (counted with lurker supply in composition, but transitional dip possible).",
+    "Lurker burrow/unburrow cycles in fast fights may leave lurkers stationary or late; parameters QUIET_SECONDS 2.5 / slack 10 are synthetic calibrations.",
+    "Defensive batching (8 supply / 12 s wait) could hold reinforcements too long against a fast push; brace mode may abandon a third earlier than parent.",
+    "Forced stale attack at 630 s+/150 s gathering could attack into a stronger AI army.",
+    "Enemy Overseers (CheatInsane Zerg) reveal burrowed lurkers; mitigated only by focus-firing Overseers."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output'): loads (policy + root.json, 42 unit types).",
+    "Synthetic multi-tick fixtures T1-T9 (46 assertions): den requested only after Hydra Den, never duplicated; morph one hydra/tick, excludes damaged/engaged/scout/recently ordered hydras, reserves gas; burrow at range/structure, hold, quiet unburrow, retreat unburrow, burrow at enemy hatchery in attack; formation slots distinct, stable, spacing >= 2, no command churn; defence batching hold/release by wait and batch; brace at third not natural with scalar reset; forced stale attack at 791 s; estimate gate at 420 s; Overseer focus; lurk/slot_of pruned on death. All pass.",
+    "T10 replay of all 16 recorded traces (stage1 parent and stage2-zerg-4): 0 exceptions, worst tick 16.4 ms, state <= 27.7 KB; Lurker Den build intents issued in 14 of 16 (morphs cannot occur because recorded worlds have no den).",
+    "Closed-loop mini simulation (synthetic movement/damage) with 14/30/60-unit waves: gather -> threshold attack -> defend(home_threat) -> counterattack_after_defense at 61.0/70.7/133.2 s; 7-8 burrow/unburrow pairs; brace triggered only for the 60 wave; state <= 19.5 KB; lurk/slot_of keys equal to live units.",
+    "state_growth.py --match 06-stage2-run1-gen4 --policy output: 6190 ticks, mean 2.5 ms, worst 12.2 ms, total state <= 37 KB, no key growing while own_units levels off.",
+    "Not run: any live SC2 game (forbidden); actual acceptance of MORPH_LURKER/BURROWDOWN_LURKER by the engine is unverified offline."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "L1", "functions": ["hydra_den_due", "lurker_den_due", "structure_plan", "prerequisites_met", "count_of", "lurker_gas_floor", "gas_target", "research_ready"], "checks": ["T1 den request/no duplicate/no den without hydra den", "T10 replays: Lurker Den build intents issued, no exceptions"]},
+    {"change_id": "L2", "functions": ["lurkers_desired", "lurker_morph_candidates", "morph_lurker", "manage_morphs", "choose_army_unit", "count_of"], "checks": ["T2 morph rules (one per tick, exclusions, gas reservation, keep hydras vs air)", "closed-loop sim: 4 lurker morphs"]},
+    {"change_id": "L3", "functions": ["lurker_actions", "lurker_goal", "lurker_cast", "own_lurker_count", "prune_state"], "checks": ["T3 burrow/hold/quiet/unburrow/retreat/pruning", "T3b burrow at enemy hatchery", "T9 burrowed lurker untouched by focus logic", "sim burrow/unburrow counts"]},
+    {"change_id": "L4", "functions": ["formation_class", "formation_slot", "formation_point", "at_formation_point", "control_army"], "checks": ["T4 distinct slots, no churn, stable slots, spacing >= 2"]},
+    {"change_id": "L5", "functions": ["plan_defense", "defense_goal", "control_defense", "core_town_points", "home_threat", "enter_mode", "plan_strategy"], "checks": ["T5 batching hold/release", "T6 brace third/not natural, scalar reset", "sim defend -> counterattack for 14/30/60 waves incl. staging-threat trigger"]},
+    {"change_id": "L6", "functions": ["late_attack_gate", "stale_force_due", "update_army_mode", "detector_targets", "focus_target"], "checks": ["T7 forced stale attack at 791 s", "T8 estimate gate from 420 s", "T9 Overseer focus"]},
+    {"change_id": "L7", "functions": ["initial_state", "prune_state"], "checks": ["T3 pruning of lurk/slot_of", "sim key counts equal live units", "state_growth.py on 06-stage2-run1-gen4", "T10 replay state sizes"]}
+  ]
+}

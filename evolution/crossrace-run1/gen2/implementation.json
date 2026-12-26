@@ -1,0 +1,43 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "crossrace-run1-gen2",
+ "parent_id": "crossrace-run1-gen1",
+ "evidence": [
+  "Parent Terran/Protoss losses happen at the first wave (first fights 7:51-9:45, 2-4x value lost) with 32-40 Drones at 6:00 and 44-48 at 8:00 against an AI at 46-70 workers; supply 93-98 vs 113-166 at 8:00 (evidence digests).",
+  "Parent game 07 sat on 6-14 idle larvae with low minerals (mineral-starved); stage3 on the same seed made 44 Drones between 5:00 and 10:00 against 29 and won.",
+  "Parent timed Spores (3 at 5:00) and front Spines were destroyed in losses; Banshee/Dark Templar appeared only in games 02 and 11.",
+  "Enemy race was identified at 143-302 s in all 20 parent traces; Zerg games (3 of 4 won) are unchanged between stage3 and crossrace, so Zerg behaviour is retained."
+ ],
+ "primary_hypothesis": "Against Terran/Protoss CheatInsane the parent loses because it reaches the first wave with too few Drones and too little army; an earlier third base, later Roach Warren, more Queens, higher Drone targets, no speculative static defence and a time-based army floor from 5:30 give a larger economy and a larger army at the first home fight. Zerg behaviour is kept identical apart from the early Drone scout.",
+ "predicted_observable_change": "Race known by ~100 s (Drone scout); Terran/Protoss: third Hatchery ~2:30-2:50, Roach Warren 3:30-4:00, 5+ Queens at 5:00, no Spores before 6:30 without cloak/air evidence, no front Spines, ready_drones_at_300 >= 36 and ready_drones_at_600 >= 58, army ramp to ~90 supply by 10:00, first home fight with >= 60 army supply. Zerg games: identical macro/branch decisions to the parent on recorded observations.",
+ "possible_regressions": [
+  "Greedier Terran/Protoss opening may lose to an early all-in that the rush branch does not detect (branch logic retained, rush branch disables tp_macro).",
+  "Wave warning gives no extra lead time on recorded vision (onsets 1-7 s before first fights); if the D4 floor is too low the first wave still meets a drone-heavy army.",
+  "Removing timed Spores relies on reactive Spores/Overseer after a Banshee/Dark Templar sighting; a late sighting can lose workers.",
+  "Drone scout costs ~1 Drone of mining for ~2 minutes and may die to early units (record pruned, never resent)."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory loads policy.py + root.json; full recorded replays 07 (T), 13 (P), 19 (Z): no exceptions, p95 1.9/5.9/6.2 ms, max <= 13.7 ms, final state 14.8/28.0/31 KB.",
+  "test_scout (9/9 PASS): scout sent at 40 s; with simulated movement and an injected SCV race identified at 75.7 s; legs 0,1,2 visited; role drone_scout only; released at 110.7 s with a gather intent; role/record cleared; dead scout pruned and not resent; no scout when race known; no other leaf commanded the scout.",
+  "test_macro (28/28 PASS): Terran third at 20 Drones 2:30 (Zerg/parent not); no Terran Warren at 3:35 with 25 Drones, Protoss Warren at 4:05; Zerg Warren right after Pool; Terran queen target towns+2 and Queen trained without Warren; wave warning from 10 Marines in our half -> Warren, share 1.0, Drone cap 25; Terran Lair without Warren at 30 Drones; Drone targets 7:50 T 66 vs Z 58, pre-wave 72; threat need ignores enemy-base army before 6:00 and counts it after; no Terran Spore at 5:00, Spore after Banshee, Protoss Spore at 6:40 with 50 Drones; no Terran front Spine; Overseer with Lair; supply margins 16/20/12; 2 gases at 30 Drones.",
+  "Zerg parity vs parent on recorded games 19, 04, 09, 14: 0 note/state differences and 0 macro intent differences; p95 2.0-6.5 ms.",
+  "Forced-Terran (race set from 80 s) full replays 05, 12, 16: no exceptions, p95 3.4-6.1 ms, state 13.5-23.9 KB.",
+  "state_growth.py --match 19-crossrace-run1-gen1 and 13-crossrace-run1-gen1 --policy output: total state 27-32 KB late game, every key bounded by live units (mean tick 2.6-2.9 ms, worst 15.7 ms).",
+  "Wave-warning timing diagnostic on 12 recorded T/P losses: onset 1-7 s before first fight (no added lead time); documented in plan D5 and capability_gaps.",
+  "Not run: live SC2 games (not allowed in this call)."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "D1", "functions": ["drone_scout_actions", "drone_scout_candidate", "drone_scout_route", "release_drone_scout", "scout_actions", "prune_state", "initial_state"], "checks": ["test_scout 9/9 PASS", "state_growth bounded"]},
+  {"change_id": "D2", "functions": ["structure_plan", "third_base_due", "tp_warren_due", "lair_due", "manage_queens", "fourth_base_hold", "tech_wave_hold", "tp_macro"], "checks": ["test_macro: T third at 2:30, no T Warren at 3:35, P Warren at 4:05, Zerg Warren after Pool, T Lair without Warren", "Zerg parity 0 differences"]},
+  {"change_id": "D3", "functions": ["phase_drone_target", "drone_target", "fourth_base_hold"], "checks": ["test_macro: Drone targets T 66 vs Z 58 at 7:50, TP_PRE_WAVE_DRONES 72, wave-warning cap 25"]},
+  {"change_id": "D4", "functions": ["army_floor", "pre_wave_from", "pre_wave", "compute_army_need", "enemy_army_strength_near_us", "near_our_side", "in_our_half"], "checks": ["test_macro: threat need -14.5 ignoring enemy-base army before 6:00 (parent 8.2), 23.1 after 6:00", "forced-Terran full replays wave_met True"]},
+  {"change_id": "D5", "functions": ["tp_wave_warning", "army_share", "drone_target", "supply_margin", "tp_warren_due"], "checks": ["test_macro: 10 Marines in our half -> warning weight 13, share 1.0, Drone cap, Warren due", "warn_timing diagnostic: onset 1-7 s before first fights"]},
+  {"change_id": "D6", "functions": ["queen_target", "manage_queens"], "checks": ["test_macro: T queen target towns+2 (4); Queen trained at 250 minerals without Warren while parent waits"]},
+  {"change_id": "D7", "functions": ["terran_protoss_spores", "static_wanted"], "checks": ["test_macro: no T Spore at 5:00, Spore after Banshee, P Spore at 6:40 with 50 Drones, no T front Spine at 7:50"]},
+  {"change_id": "D8", "functions": ["manage_morphs"], "checks": ["test_macro: Overseer morph with Lair for Terran/Protoss"]},
+  {"change_id": "D9", "functions": ["supply_margin"], "checks": ["test_macro: supply margins 16/20/12 at the tested supplies"]},
+  {"change_id": "D10", "functions": ["greedy_gas_schedule"], "checks": ["test_macro: 2 gases at 30 Drones vs 1 at 29"]}
+ ]
+}

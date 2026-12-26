@@ -1,0 +1,616 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "stage1-league2-gen2",
+  "editing_parent_id": "stage1-league2-gen1",
+  "evidence": [
+    "DIGEST.md: against builtin Zerg Harder the parent won 7 of 8 (wins at 14:08-28:50; 5 wins before 15:00). Its one loss was 06-stage1 at 15:51, after losing the natural at 5:32 to the AI roach/ling timing (engagement 4:50-6:24 at P1 base (117,60): lost 18 Roach, 3 Queen, 4 Drone and a Hatchery for 17 Zergling + 6 Roach). It sat at 16-21 workers from 6:00 to 10:00 and never recovered.",
+    "League (feedback evaluation league_summary): 4 wins, 4 losses, score_rate 0.50, exactly at the min_league_score_rate gate. All 4 losses were to mass-Zergling bots: lg00-larva-production-p1 (6:12), lg01-larva-production-p1 (8:31), lg00-rush-script-p1 (6:13), lg01-larva-production-p2 (8:15). Their Pool went down at 1:07-1:09 and the first engagement was at 3:11-3:17 in our main mineral line (33,138).",
+    "lg00-rush-script-p1 trace: Pool finished at 142 s and 7 enemy Zerglings were visible at 183 s. At that moment P1 had 0 Zerglings, 1 Queen, 6 idle larvae and 35 minerals, having spent on the Roach Warren at 175 s and a Spine at 181 s. Drones went 16 -> 9 -> 5 -> 2 between 205 s and 241 s. The first wave alone killed 15 drones (digest engagement 1: 950 value lost vs 225).",
+    "Parent defend_worker_rush skips any raid with more than 6 Zerglings ('len(raiders) > 6: continue'). With 7-12 lings in the mineral line no drones were pulled and they died while mining. The parent plan's own regression_risks predicted this: 'Hatch-first with fewer early lings could lose to a very early 12-pool ling flood'.",
+    "Parent army_composition stated 'Opening: 2 Zerglings for scouting only; no ling army'. preferred_army_unit returns None before the Roach Warren unless a major home threat is already active, so the threat floor cannot produce anything before roughly 3:35.",
+    "lg01-larva-production-p2 trace, 300-345 s: P1 had 10-11 drones, 10-13 idle larvae, 15-70 minerals and 265-296 banked gas with 3 drones still on gas. Army mode stayed 'gather' while 19-33 enemy lings were visible, because the home threat radius is 22 from a townhall. 10 Roaches stood at the rally (61-65, 104-110), 7 cells ahead of the natural, and were surrounded: 12 Roaches and 2 Spines lost for 38 lings (digest engagement 2).",
+    "05-stage1 trace, 280-310 s: 6 Roaches at the forward rally (62-65, 106-108) engaged 9 enemy Roaches + 6 Zerglings before the Queens joined and lost 4 Roaches within 6 s. defense_plan then chose 'hold near main' (own < 0.8 x threat), the survivors walked to (37,134), and the natural Hatchery died (digest engagement 1: 1450 lost vs 275). 04-stage1 engagement 1 (4:10): lost 3 Roach + 1 Queen at the natural to 12 Zerglings.",
+    "06-stage1 trace: the time-based natural Spine (desired from 200 s) was not started until 6:15, because static_defense runs after defense_production and larva_production in macro_actions, and minerals stayed at 10-135 from 3:00 to 5:00.",
+    "feedback metrics: vespene_at_300 was 201-234 in all 8 computer games and ready_zerglings_at_300 was 1-2. Traces show minerals of 10-90 with 6-10 idle larvae between 3:00 and 5:00 while gas banked. Mineral income, not gas or larvae, limited the early game.",
+    "Performance and state are healthy and are retained: final_policy_state_bytes 14-19 KB, policy_tick_ms_p95 2.2-4.6 ms, rejected_intents 0 in all 8 computer games.",
+    "Self-play (sp00-sp03): the parent beat initial in all 8 games, as both P1 and P2. The macro, attack trigger, expansion hunting and late game work and are retained.",
+    "Current opponent: builtin Zerg Harder with game_default build selection (strategy_context.next_match). Early aggression from the AI exists (roach/ling timing at 4:10-4:50 in seeds 04, 05 and 06), and league opponents include 12-pool mass-ling policies. The plan cannot assume a macro opponent."
+  ],
+  "hypothesis": "The parent's macro, tech, attack and hunting doctrine already beats the Harder AI when it survives the first five minutes. Every loss starts with an early defensive collapse: a 12-pool ling flood kills 6-15 drones at about 3:10, or the AI's 4:10-4:50 roach/ling poke catches Roaches 7 cells ahead of the natural without Queens or a Spine. Keeping the hatch-first economy but adding (a) 6 safety Zerglings at Pool completion, (b) early-aggression scouting by the first Overlord, (c) Zergling production before the Warren while rushed, (d) a drone pull that scales with raid size, (e) a creep-side defensive posture where Roaches, Queens, lings and Spine fight together at the attacked base, (f) a funded natural Spine and (g) early gas-to-mineral rebalancing should turn the 4 league losses and the 06-type computer loss into survivable games. The parent's 7 computer wins should be unaffected, because these changes cost about 150 minerals at 2:20 and move gas drones to minerals.",
+  "strategy": {
+    "win_condition": "Survive the first five minutes without losing drones or the natural, whether the opponent is a 12-pool ling flood or the Harder AI's 4:10-5:00 roach/ling timing. Use 6 safety Zerglings, Queens, a funded natural Spine, pulled drones against ling raids and a creep-side home-fight posture to do it. Then reach 4 bases and 76 drones as the parent does, attack with an upgraded Roach/Ravager/Hydra army when the strength trigger fires, kill townhalls and hunt expansions with split groups, and finish well before 40:00. RETAINED from the parent: everything from early_game onward except the defensive posture, gas rebalancing and ling-flood shares.",
+    "build_order": [
+      {
+        "id": "B01",
+        "trigger": "game start: 8 drones, 3 larvae, 50 minerals, 12 supply cap",
+        "action": "Train a Drone from a larva whenever 50 minerals and supply_left>=1, until 9 supply is used. RETAINED.",
+        "prerequisites": [],
+        "completion": "supply_used reaches 9 (drone eggs count)",
+        "recovery": "If larvae are missing, wait. Never spend larvae on lings before the Pool is complete."
+      },
+      {
+        "id": "B02",
+        "trigger": "supply_used>=9, supply_cap<=12 and no Overlord pending",
+        "action": "Train 1 Overlord (100 minerals), then continue Drones to the 12 cap. RETAINED. CHANGED: this first Overlord flies to the early enemy-natural watch post (S01) instead of our own natural front.",
+        "prerequisites": [
+          "B01"
+        ],
+        "completion": "unit_data[106].pending>=1 or supply_cap>=20",
+        "recovery": "If minerals are short, reserve 100 ahead of Drones. If the egg dies, the generic supply rule re-issues it."
+      },
+      {
+        "id": "B03",
+        "trigger": "drones>=13 (about 1:00) and no natural Hatchery planned",
+        "action": "Send the nearest mining drone to the natural when minerals>=180; build Hatchery 'near' the natural point at 300 minerals. RETAINED.",
+        "prerequisites": [
+          "B02"
+        ],
+        "completion": "an own townhall with build_progress>0 within 6 of the natural point",
+        "recovery": "Retry with another drone if the drone dies or the order vanishes for 3 s; mark the site bad after 5 tries for 120 s and choose the next site."
+      },
+      {
+        "id": "B04",
+        "trigger": "natural Hatchery started and drones>=13, or game time>=110 s, or the rush flag with drones>=11",
+        "action": "Build the Spawning Pool 'near' the tech point behind the main mineral line. RETAINED.",
+        "prerequisites": [
+          "B03"
+        ],
+        "completion": "Spawning Pool foundation observed",
+        "recovery": "Rotate placement after a 4 s no-effect window. Rebuild immediately at top priority if destroyed."
+      },
+      {
+        "id": "B05",
+        "trigger": "Pool started and drones>=13",
+        "action": "First Extractor on the main geyser. RETAINED. CHANGED: staffing follows the early gas-float rule E05.",
+        "prerequisites": [
+          "B04"
+        ],
+        "completion": "Extractor foundation observed",
+        "recovery": "Re-issue on another visible main geyser if blocked."
+      },
+      {
+        "id": "B06",
+        "trigger": "supply_left + 8*pending Overlords below the buffer table",
+        "action": "Generic Overlord rule before any other larva use. RETAINED.",
+        "prerequisites": [
+          "B02"
+        ],
+        "completion": "pending Overlords cover the buffer",
+        "recovery": "If Overlords die, the same rule refills supply at top larva priority."
+      },
+      {
+        "id": "B07",
+        "trigger": "Spawning Pool complete (about 2:20)",
+        "action": "NEW: train 3 Zergling pairs (6 lings) as protected spending before Queens and the Roach Warren reservation. Then queue a Queen at each idle completed townhall (main first), up to the queen target. 2 of the 6 lings become scouts at 4:00 only if no early-aggression flag is active; otherwise all 6 stay home.",
+        "prerequisites": [
+          "B04"
+        ],
+        "completion": "6 Zerglings counted (ready + eggs) and 2 Queens counted (ready + training)",
+        "recovery": "Safety lings that die before 5:30 are replaced up to the target while the target is active. If larvae are missing, the next larva goes to lings before Drones."
+      },
+      {
+        "id": "B08",
+        "trigger": "Pool complete and (drones>=17 or time>=170 s); rush flag: drones>=14",
+        "action": "Build the Roach Warren 'near' the tech point. RETAINED (its cost is protected once triggered).",
+        "prerequisites": [
+          "B07"
+        ],
+        "completion": "Roach Warren foundation observed",
+        "recovery": "Rotate placement on failure; rebuild if destroyed."
+      },
+      {
+        "id": "B09",
+        "trigger": "natural ready and time>=200 s, or the rush flag",
+        "action": "CHANGED priority: the natural Spine (1 by default, 2 under the rush flag, 3 under the ling-flood flag) is funded before army-floor production, so it is placed by about 3:30 instead of 6:15 (06-stage1). Location: 5.5 from the natural toward the map centre or the threat centroid, lateral offset 2.5 per index.",
+        "prerequisites": [
+          "B04",
+          "B03"
+        ],
+        "completion": "Spine foundations observed (count of own Spines near the natural plus drones ordered to build one)",
+        "recovery": "Rebuild if destroyed before 600 s. Rotate placement on failure."
+      },
+      {
+        "id": "B10",
+        "trigger": "Roach Warren started, natural complete or >50%, drones>=22, no home threat and no rush flag (about 3:15-3:45)",
+        "action": "Third Hatchery at the best third expansion. RETAINED.",
+        "prerequisites": [
+          "B08"
+        ],
+        "completion": "townhall foundation at the third site",
+        "recovery": "Delay while the rush flag or a home threat is active. Use the next-ranked site if blocked."
+      },
+      {
+        "id": "B11",
+        "trigger": "Roach Warren complete",
+        "action": "Army floor = max(economy-scaled time floor, threat floor) as in the parent. CHANGED: while the early-aggression flag is active (before 7:00), the threat floor counts every enemy ground unit remembered in the last 45 s at 1.3 x supply, minus 2 supply per ready Queen. Before the Warren finishes, the floor is filled with Zerglings when the early-aggression flag or a home threat is active.",
+        "prerequisites": [
+          "B07"
+        ],
+        "completion": "continuous rule",
+        "recovery": "Under a home threat that outweighs local defense, every larva goes to army until it clears (retained emergency rule)."
+      },
+      {
+        "id": "B12",
+        "trigger": "drones>=26 and 2 bases (about 3:45)",
+        "action": "Second Extractor, then 4 at drones>=36 with Lair, 6 at 48 with 3 bases, 8 at 62 with 4 bases, 10 at 70 with 5. RETAINED.",
+        "prerequisites": [
+          "B05"
+        ],
+        "completion": "Extractor foundations observed",
+        "recovery": "Skip exhausted or unsafe geysers."
+      },
+      {
+        "id": "B13",
+        "trigger": "Roach Warren complete, 2 Queens, 4+ Roaches, drones>=24, no home threat; rush flag: not before 5:30",
+        "action": "Lair at the main Hatchery. RETAINED.",
+        "prerequisites": [
+          "B11"
+        ],
+        "completion": "Hatchery order 1216 or a Lair exists",
+        "recovery": "Re-morph at any idle Hatchery if lost."
+      },
+      {
+        "id": "B14",
+        "trigger": "Lair started, drones>=32/38, quiet",
+        "action": "2 Evolution Chambers; +1 Missile and +1 Carapace. RETAINED.",
+        "prerequisites": [
+          "B13"
+        ],
+        "completion": "2 Evolution Chambers observed",
+        "recovery": "Rebuild if lost; research retries after 8 s."
+      },
+      {
+        "id": "B15",
+        "trigger": "Lair complete",
+        "action": "Glial Reconstitution, Hydralisk Den at drones>=40, 1 Overseer. Then Grooved Spines and Muscular Augments, Infestation Pit at 58 drones, Hive, +2/+3 and Overlord speed. RETAINED.",
+        "prerequisites": [
+          "B13"
+        ],
+        "completion": "upgrades and structures observed",
+        "recovery": "Retry when the producer is idle; rebuild if lost."
+      },
+      {
+        "id": "B16",
+        "trigger": "drones>=40 and Lair; later drones>=60 and >=68 or 15:00",
+        "action": "4th, 5th and 6th bases; bank-driven extra bases up to 8. RETAINED.",
+        "prerequisites": [
+          "B10"
+        ],
+        "completion": "townhall foundations",
+        "recovery": "Next-ranked site if blocked or enemy-occupied."
+      }
+    ],
+    "economy_and_expansion": [
+      "E01 RETAINED: drone targets of 2 per mineral patch per ready base, +14 per unfinished resource base, +3 per live extractor, minimum 16, maximum 76. Evidence: parent games reached 44-59 drones at 10:00 and 190 supply by 12-19 min in its wins.",
+      "E02 RETAINED larva priority: Overlords, then protected safety lings (new, opening only), Queens, army floor, Drones below target, then army by composition shares.",
+      "E03 CHANGED drone pause under early aggression: while the early-aggression flag is active and home defense strength (army + 2.0 per Queen + 3.5 per ready Spine near bases) is below 1.2 x the remembered early enemy army, no new Drones are trained; the larvae go to the floor. Drones resume as soon as the condition clears. Evidence: lg01-larva-production-p2 had 10-13 idle larvae but no minerals, and the drones lost to the first wave were the cause.",
+      "E04 RETAINED: idle-drone recovery, orphaned-gatherer reassignment, surplus transfer every 3 s, and gas at 3 per extractor with the parent's late bank rules.",
+      "E05 CHANGED early gas-float rule, before 8:00, with hysteresis in state['gas_cap']. When vespene>=175 and vespene>minerals+50, the cap drops to 1 drone per extractor. When drones<=14 and vespene>=100, the cap drops to 0. The cap returns to 3 when vespene<100. Evidence: vespene_at_300 was 201-234 in all 8 computer games with minerals near 0. Each moved drone adds about 55 minerals per minute. Calibration value.",
+      "E06 RETAINED expansion timing and site scoring (natural about 1:05, third about 3:30 unless rushed, fourth at 40 drones with Lair, fifth and sixth by drones/time, bank-driven up to 8). Macro Hatcheries are distinct from resource bases. Depleted bases are replaced.",
+      "E07 CHANGED Queens: 1 per ready townhall, +1 from 2:30, +1 from 6:00, +1 under the rush flag, and +2 under the ling-flood flag, capped at 8. Queens need no larvae, so they add defense when larvae are contested. Evidence: mass-ling opponents banked 900-1700 minerals and fielded 20-86 lings.",
+      "E08 Zerg construction consumes the drone; the drone target counts drones only, so builders are replaced by the next larva. RETAINED."
+    ],
+    "construction": [
+      "K01 RETAINED tech point behind the main mineral line with lateral offsets. Placement 'near' delegates legality to find_placement.",
+      "K02 CHANGED natural Spine funding: the planned natural Spines (1 from 200 s, 2 under the rush flag, 3 under the ling flood, before 600 s) are evaluated before army-floor production with protected spending and a reservation. Other static defense (threatened-base Spines, Spores on air/cloak, bank Spines/Spores) stays in its retained slot after production.",
+      "K03 RETAINED extractor targeting by visible geyser unit near a townhall with build_progress>=0.6; Hatcheries 'near' the expansion point; macro Hatchery on starvation.",
+      "K04 RETAINED in-flight counting (structures + drone orders + 4 s intent memory), attempt counters with rotating offsets and backoff, desired-count rebuild, morph safety (order 1216/1218 and Lair/Hive count as the same townhall), and cancel of a doomed unfinished structure below 25% HP with enemies nearby."
+    ],
+    "technology": [
+      "T01 RETAINED path: Pool -> Roach Warren -> Lair -> 2 Evolution Chambers -> Glial -> Hydralisk Den -> Grooved/Muscular -> +2 -> Infestation Pit -> Hive -> +3 -> Overlord speed. Evidence: wins reached 4-5 upgrades by 15:00 and Lair/Hydra forces killed the AI.",
+      "T02 RETAINED gating: Lair waits for 4 Roaches, 2 Queens, 24 drones and no home threat, and until 5:30 under the rush flag. Research pauses during a ground home threat.",
+      "T03 RETAINED counters: air -> Spores + Hydra share, Brood Lords -> Spire + Corruptors, cloak -> 2 Overseers + Spores.",
+      "T04 NOT ADDED: Baneling Nest. Banelings are the classic answer to mass lings, but they need a new nest, a morph and splash-avoidance micro. Roaches + Queens + Spine on creep beat ling floods when drones survive, so the cheaper fix is the opening and posture. Revisit if ling floods still win after this round."
+    ],
+    "army_composition": [
+      "A01 CHANGED opening: 6 Zerglings at Pool completion, scouts included (2 become scouts at 4:00, leaving 4 home defenders; all 6 stay home under the rush flag). Before the Warren completes, with the rush flag active, the Zergling target rises to (enemy lings remembered in the last 45 s + 2), capped at 20, minimum 6. Evidence: the first wave of 7-10 lings met 0-2 lings in all 4 league losses.",
+      "A02 RETAINED early game: Roaches with 1 Ravager per 6 Roaches after 6 Roaches (shares 85/15).",
+      "A03 RETAINED mid/late shares: Roach 50 / Hydra 35 / Ravager 15, then 40/45/15 in the late game. Counter tables for air, ultra and banes are retained.",
+      "A04 NEW ling-flood shares, active while the ling-flood flag is recent (120 s): without Den, Roach 90 / Ravager 10; with Den, Roach 60 / Hydra 25 / Ravager 15. Extra Queens (E07) are the larva-free anti-ling defense.",
+      "A05 RETAINED: Queens are home defense, inject and transfuse. Overseers 1-2. Unit weights as in the parent (calibration values).",
+      "A06 Deliberate omissions RETAINED: no mass-Zergling army, no Mutalisk/Ultralisk/Lurker/Brood Lord of our own. Banelings deferred (T04)."
+    ],
+    "scouting": [
+      "S01 CHANGED first Overlord: it flies to a point 9 from the enemy natural candidate nearest the enemy start (toward our natural) (arriving about 2:20-2:30) so it sees whether the enemy natural Hatchery exists and whether lings are leaving. It retreats home when below 75% HP or when enemy anti-air (Queen, Spore, Hydra, Mutalisk) is within 9. After 360 s it becomes a late watcher. The second and third Overlords take the natural-front and third-site posts. Evidence: the rush was first seen at 183 s, after the money was already spent.",
+      "S02 NEW one-base inference: between 150 s and 270 s, both candidate enemy natural sites (the 2 expansions nearest the enemy start) have been looked at (an own unit within 10), and no enemy townhall is visible or remembered within 8 of either. This sets one_base_at, which counts as early aggression for 90 s. It is an inference, not a confirmed attack, and a townhall seen at either site clears it. Offline replay of the 8 computer games showed that a single-site check fired falsely in every game, because the AI expands to the site nearest its main.",
+      "S03 CHANGED rush flag: 4 or more enemy Zerglings visible before 270 s (parent: 6 before 230 s), an enemy Spawning Pool seen before 100 s, or the parent's triggers (Roach Warren/Roaches/Baneling Nest before 230 s, 10+ visible army supply before 330 s, 6+ supply near our natural before 300 s).",
+      "S04 NEW ling-flood flag: 12 or more enemy Zerglings visible at once, or 16 or more remembered in the last 30 s, before 720 s. It decays after 120 s without renewal.",
+      "S05 RETAINED: Zergling scouts A/B (enemy natural/main/expansions; map centre and approaches), Overseer patrol, enemy structure memory with disproof, mobile memory 180 s, expansion visit timestamps, and the time-based enemy prior. Scouts are not assigned while the rush flag is active before 300 s, so all lings defend.",
+      "S06 Confirmed facts (visible units, structures) are kept separate from inferences (rush, one_base, ling_flood, air, cloak flags). The flags decay with time and are re-set only by new evidence."
+    ],
+    "micro": [
+      "M01 CHANGED rally: before 7:00, or while the rush or ling-flood flag is active, the rally is 3.5 in front of the front-most ready resource base, on creep beside the Spine and Queens. Afterwards it is 7 toward the map centre as in the parent. Evidence: 05-stage1 and lg01-larva-production-p2, where Roaches 7 ahead of the natural were caught in the open.",
+      "M02 NEW approach hold: in gather mode, enemy harmful ground units within 34 of an own townhall but outside the 22 threat radius whose strength is >=0.7 x our army strength make the army hold at a point 2.5 from the nearest townhall toward them. In hold mode units fight only enemies within 8 and otherwise stand. Engagement then happens on creep with Queens and Spines. The hold is evaluated each tick and ends when the enemy leaves or our strength grows, so it cannot latch.",
+      "M03 CHANGED defense plan: engage at the threat centroid when the threat is inside the main, own strength (army + Queens + Spines within 16) >= 0.8 x threat, or the threat is inside any base (within 13 of a townhall) with own >= 0.45 x threat. Otherwise, if the threat is still approaching a base, hold 2.5 from that base toward the threat. Retreat to the main hold point only when a non-main base is overrun at < 0.45 x. The parent retreated to the main at < 0.8 x and lost the natural in 05 and 06.",
+      "M04 CHANGED Queens: any Queen within 45 of a threatened townhall joins the defense before 7:00 (parent: 30), so the natural Queen helps the main and vice versa. Transfuse retained.",
+      "M05 NEW drone defense against ling/worker raids before 10:00. Raiders are enemy ground Zerglings and workers within 10 of a ready townhall. When local defense (army + Queens + Spines within 14) is below 1.3 x raid strength, pull ceil((1.3 x raid - defense)/0.3) healthy drones (>=40% HP) from that base, capped at 3 per ling + 2 per worker and at 16. They attack the nearest raider. If even all available drones cannot reach 1.0 x raid and another mining base is safe, the parent's evacuation runs instead. Pulled drones return to mining when no raider is within 12 of their home townhall, when their HP is below 35%, or when they are more than 15 from home. Evidence: the parent's > 6 raider cut-off left 7-12 lings free to kill 6-15 drones.",
+      "M06 RETAINED: attack trigger (supply>=40 and strength>=1.15 x estimate, or supply>=110, or supply_used>=180), retreat rules outside home, focus fire with overkill avoidance, Hydra spacing against Banelings, reinforcement batches, end-game split hunting, and Overseer follow. Evidence: 7 computer wins and 8 self-play wins with army in the enemy half."
+    ],
+    "abilities": [
+      {
+        "unit": "Queen",
+        "ability": "EFFECT_INJECTLARVA 251",
+        "target": "own completed townhall without buff 11",
+        "requirements": "energy>=25, assigned to the base",
+        "trigger": "every tick",
+        "priority": "highest for inject queens; transfuse preempts",
+        "confirmation": "4 s inject lock per townhall; buff 11 observed. RETAINED."
+      },
+      {
+        "unit": "Queen",
+        "ability": "TRANSFUSION_TRANSFUSION 1664",
+        "target": "own non-structure unit within 7.5 with HP<45% and >=60 missing",
+        "requirements": "energy>=50",
+        "trigger": "fights",
+        "priority": "above inject",
+        "confirmation": "1.5 s caster lock, 3 s target lock. RETAINED."
+      },
+      {
+        "unit": "Queen (creep role)",
+        "ability": "BUILD_CREEPTUMOR_QUEEN 1694",
+        "target": "rotating offsets from the natural toward the centre",
+        "requirements": "energy>=25, no home threat, 150-900 s",
+        "trigger": "extra Queen idle",
+        "priority": "below transfuse/inject/defense",
+        "confirmation": "tumor count increase within 12 s, else offset failure count. RETAINED."
+      },
+      {
+        "unit": "Creep Tumor 137",
+        "ability": "BUILD_CREEPTUMOR_TUMOR 1733",
+        "target": "8.5 toward the enemy start with lateral offsets",
+        "requirements": "age>=12 s, <=2 attempts",
+        "trigger": "<900 s",
+        "priority": "independent",
+        "confirmation": "per-tumor attempt record pruned with the tumor. RETAINED."
+      },
+      {
+        "unit": "Ravager",
+        "ability": "EFFECT_CORROSIVEBILE 2338",
+        "target": "static defense first, then the densest cluster, then the highest value within 9",
+        "requirements": "own 7.5 s cooldown",
+        "trigger": "enemy within 9",
+        "priority": "before attack",
+        "confirmation": "cooldown timer pruned with dead ravagers. RETAINED."
+      },
+      {
+        "unit": "Roach",
+        "ability": "MORPHTORAVAGER (train 688)",
+        "target": "self",
+        "requirements": "Warren, 25/75, HP>=80%, not in combat",
+        "trigger": "Ravager share deficit, >=6 Roaches",
+        "priority": "army production",
+        "confirmation": "cocoon 687 counted. RETAINED."
+      },
+      {
+        "unit": "Overlord",
+        "ability": "MORPH_OVERSEER (train 129)",
+        "target": "self",
+        "requirements": "Lair, 50/50",
+        "trigger": "Overseer count below target",
+        "priority": "tech",
+        "confirmation": "cocoon 128 counted. RETAINED."
+      },
+      {
+        "unit": "Hatchery/Lair",
+        "ability": "train 100 / 101 (Lair/Hive morph)",
+        "target": "self",
+        "requirements": "Pool / Infestation Pit, idle",
+        "trigger": "tech path",
+        "priority": "tech reservation",
+        "confirmation": "order or type change. RETAINED."
+      },
+      {
+        "unit": "unfinished structure",
+        "ability": "CANCEL_BUILDINPROGRESS 314",
+        "target": "self",
+        "requirements": "HP<25%, harmful enemy within 9",
+        "trigger": "under attack",
+        "priority": "emergency",
+        "confirmation": "3 s lock. RETAINED."
+      },
+      {
+        "unit": "Drone",
+        "ability": "attack (intent kind attack, unit target)",
+        "target": "nearest visible raiding Zergling/worker",
+        "requirements": "drone HP>=40%, raid within 10 of its townhall, local defense < 1.3 x raid",
+        "trigger": "M05",
+        "priority": "above mining",
+        "confirmation": "role 'defend' in state (pruned with dead tags); released on raid clear, low HP or distance. CHANGED rule."
+      }
+    ],
+    "adaptation": [
+      "D01 Early aggression (rush flag via S02/S03): 6 safety lings plus the extended ling target before the Warren; Warren at 14 drones; drone pause E03; 2 funded natural Spines; +1 Queen; Lair not before 5:30; third delayed; scouts stay home before 300 s; army at the creep rally.",
+      "D02 Ling flood (S04): 3 natural Spines, +2 Queens, ling-flood shares A04, approach-hold posture M02, drone pull M05 for raids that leak into mineral lines.",
+      "D03 RETAINED home threat: all larvae after Overlords go to army, the army defends with Queens per M03, Drones only replace the last 12, and research pauses.",
+      "D04 RETAINED economic enemy: 3+ remembered enemy townhalls before 7:00 lowers the attack margin to 1.0.",
+      "D05 RETAINED tech switches: air -> Spores + Hydra/Corruptor; Ultralisks -> Hydra/Ravager; cloak -> Overseers + Spores; Banelings -> Roach share up.",
+      "D06 Recovery after a lost first wave: drones resume as soon as home defense >= 1.2 x the remembered enemy army, and the E05 gas cap moves gas drones to minerals when drones <= 14. The natural Spine and Queens are rebuilt by desired counts.",
+      "D07 Oscillation guard RETAINED (gather 20 s after a retreat, attack dwell 15 s, wide 1.15/0.7 band). The approach hold is a per-tick destination choice inside gather mode, not a new latched mode."
+    ],
+    "phases": [
+      {
+        "phase": "opening",
+        "entry": "game start",
+        "objective": "Hatch-first economy with 6 safety Zerglings and early-aggression scouting by about 2:30.",
+        "priorities": [
+          "Overlord buffer",
+          "Drones to 13",
+          "Natural Hatchery",
+          "Pool and Gas",
+          "6 safety lings at Pool",
+          "2 Queens",
+          "Roach Warren",
+          "funded natural Spine"
+        ],
+        "transition": "Roach Warren started and 2 Queens counted, or time>=240 s -> early_game",
+        "fallback": "Rush flag (S02/S03): ling target extended, drones paused while outmatched, 2 Spines, drones pulled against raids in mineral lines (M05)."
+      },
+      {
+        "phase": "early_game",
+        "entry": "Warren started and 2 Queens, or 240 s",
+        "objective": "Hold the 3:00-5:00 aggression (12-pool floods, AI roach/ling timing) at the bases on creep with Roaches, lings, Queens and Spines while saturating 2 bases and starting the third.",
+        "priorities": [
+          "Overlords",
+          "funded natural Spine",
+          "army floor (time + threat, rush-aware)",
+          "Drones to target",
+          "Third Hatchery",
+          "Lair",
+          "Evolution Chambers"
+        ],
+        "transition": "Lair complete and drones>=40 -> mid_game",
+        "fallback": "If the natural falls, defend the main with Queens and production, rebuild the natural when the threat clears, and move gas drones to minerals (E05)."
+      },
+      {
+        "phase": "mid_game",
+        "entry": "Lair complete and drones>=40",
+        "objective": "RETAINED: 4 bases and about 76 drones by 9:00-10:00, Roach/Hydra/Ravager with +1/+1 and Glial, first attack when the trigger fires.",
+        "priorities": [
+          "Overlords",
+          "army floor",
+          "Drones",
+          "4th/5th base",
+          "upgrades",
+          "Hydra Den",
+          "army by shares"
+        ],
+        "transition": "Hive, army supply>=120 or time>=11:00 -> late_game",
+        "fallback": "After a bad trade, regroup at the rally and re-attack when the trigger fires."
+      },
+      {
+        "phase": "late_game",
+        "entry": "Hive, army supply>=120 or 11:00",
+        "objective": "RETAINED: stay maxed, +3/+3, attack in waves, kill expansions, spend the bank on bases, Hatcheries and static defense.",
+        "priorities": [
+          "remax",
+          "upgrades",
+          "expansions to 6-8",
+          "bank static defense",
+          "attack/hunt"
+        ],
+        "transition": "no enemy townhall seen for 60 s with 6 sites visited, or our resources depleting -> end_game",
+        "fallback": "After a lost max fight, defend with Spines/Queens, remax and attack again on the trigger."
+      },
+      {
+        "phase": "end_game",
+        "entry": "enemy townhalls not seen recently and sweep under way, or depleted resources",
+        "objective": "RETAINED: finish before 40:00 with split hunting groups and Overlord coverage of all expansions; move the economy to far bases.",
+        "priorities": [
+          "hunt remaining structures",
+          "Overlord/ling coverage",
+          "replace depleted bases",
+          "keep production"
+        ],
+        "transition": "terminal",
+        "fallback": "Merge the groups when the enemy army reappears stronger than one group."
+      }
+    ],
+    "capability_gaps": [
+      {
+        "gap": "No creep, pathing or placement query in the observation.",
+        "fallback": "Placement 'near' uses the adapter's find_placement. The creep-side rally and hold points are set 2.5-3.5 from our townhalls, where Hatchery creep is certain."
+      },
+      {
+        "gap": "No weapon cooldown or ability availability query.",
+        "fallback": "Own bile timer (7.5 s) and energy thresholds; 1 s focus-fire throttle; no stutter-step kiting."
+      },
+      {
+        "gap": "Adapter results are not fed back into the next observation.",
+        "fallback": "Effects are confirmed by observed orders, foundations, unit counts, buffs and upgrades, with retries."
+      },
+      {
+        "gap": "Enemy build progress is visible only for currently visible structures; the enemy Pool is rarely seen before 100 s.",
+        "fallback": "The one-base inference (S02) from the first Overlord, plus early ling sightings (S03), substitute for direct Pool timing."
+      },
+      {
+        "gap": "Burrowed/cloaked units are invisible without detection.",
+        "fallback": "Overseers and Spores on the cloak flag (retained)."
+      }
+    ]
+  },
+  "changes": [
+    {
+      "id": "C01",
+      "area": "build_order/army_composition",
+      "title": "Safety Zerglings at Pool completion and a rush-extended ling target",
+      "requirements": "New safety_ling_target and safety_ling_production, called in macro_actions after supply_overlords and before train_queens with protected spending. Target 6 lings (ready + eggs, scouts included) from Pool completion until 330 s. While the rush flag is active before the Warren is ready, the target is max(6, min(20, enemy lings remembered in the last 45 s + 2)). Lings that die are replaced while the target is active. ling_scouts must not assign scouts while the rush flag is active before 300 s. Evidence: the 4 league losses and A01."
+    },
+    {
+      "id": "C02",
+      "area": "scouting",
+      "title": "First-Overlord enemy-natural watch, one-base inference and an earlier rush/ling-flood flag",
+      "requirements": "overlord_actions assigns the first free post index in the order [2, 0, 1, 3, ...]. overlord_post(2) before 360 s is 9 from the enemy natural candidate nearest the enemy start, toward our natural (on Acropolis the AI expands there, not to the site our analysis calls its natural). update_flags adds one_base_at (S02: both candidate enemy natural sites, the 2 expansions nearest the enemy start, looked at between 150 s and 270 s with no townhall at either), pool_seen (enemy Pool before 100 s), 4+ lings visible before 270 s, and flood_at (12 visible or 16 remembered in 30 s before 720 s). New flags live in the fixed state['flags'] dict (bounded keys)."
+    },
+    {
+      "id": "C03",
+      "area": "production/economy",
+      "title": "Rush-aware army floor, Zerglings before the Warren, drone pause and extra Queens",
+      "requirements": "army_floor: when early_aggression(state) (rush flag within 150 s and time<420 s), the threat floor is max(parent threat floor, 1.3 x enemy ground supply remembered in the last 45 s - 2 x ready Queens). preferred_army_unit returns ZERGLING before the Warren when the Pool is ready and (emergency or early aggression). larva_production pauses new Drones when early_aggression and home_defense_strength < 1.2 x remembered early enemy strength. queen_target adds +2 under ling_flood (cap 8)."
+    },
+    {
+      "id": "C04",
+      "area": "micro/workers",
+      "title": "Drone defense that scales with ling/worker raid size",
+      "requirements": "Rewrite defend_worker_rush per M05: no >6 raider cut-off; pull count computed from the 1.3 x raid deficit at 0.3 strength per drone, capped at 3 per ling + 2 per worker and at 16; only drones of that base with HP>=40%; skip the pull when even all drones cannot reach 1.0 x raid and a safe refuge base exists (evacuation handles it). Release on raid clear (no raider within 12 of home), HP<35% or >15 from home, and send the drone back to its base's patch. Active until 600 s. The role is stored in state['roles'] and pruned by tag."
+    },
+    {
+      "id": "C05",
+      "area": "combat",
+      "title": "Creep-side home-defense posture: early rally, approach hold, base-holding defense plan and Queen radius",
+      "requirements": "rally_point uses 3.5 in front of the front-most ready resource base before 420 s or while the rush/flood flags are active. assess_home_threat additionally computes ix['approach'] (harmful ground within 34 of a townhall, not already a threat) with its strength and centroid. army_actions in gather mode holds at 2.5 from the nearest townhall toward the approach when approach strength >= 0.7 x army strength and >= 2.0 (a lone ling never triggers a hold). defense_plan per M03: engage inside the main, at >=0.8 x, or inside any base at >=0.45 x; otherwise hold at the threatened base, and fall back to the main only below 0.45 x when a non-main base is overrun. queen_actions joins threats within 45 of the threatened townhall before 420 s."
+    },
+    {
+      "id": "C06",
+      "area": "construction/spending",
+      "title": "Funded natural Spine before army-floor production",
+      "requirements": "New planned_natural_spines called in macro_actions before defense_production: desired 1 from 200 s to 600 s when the natural is ready, 2 under the rush flag, 3 under the ling-flood flag, with protected spending and a reservation. static_defense keeps the remaining static rules and no longer re-handles the natural planned Spines."
+    },
+    {
+      "id": "C07",
+      "area": "economy",
+      "title": "Early gas-float rebalancing with hysteresis",
+      "requirements": "gas_workers_per_extractor before 480 s uses state['gas_cap']: set to 1 when vespene>=175 and vespene>minerals+50, to 0 when drones<=14 and vespene>=100, reset to 3 when vespene<100. At or after 480 s it uses the parent rules. staff_extractors already removes surplus gas workers one per extractor per tick."
+    },
+    {
+      "id": "C08",
+      "area": "army_composition",
+      "title": "Ling-flood composition shares",
+      "requirements": "army_shares returns Roach 90 / Ravager 10 without a Den, or Roach 60 / Hydra 25 / Ravager 15 with a Den, while the flood flag is recent (120 s) and no air or ultra flag overrides it."
+    },
+    {
+      "id": "C09",
+      "area": "robustness_state",
+      "title": "Keep the bounded state and fast ticks",
+      "requirements": "New state is limited to fixed flag keys and the scalar gas_cap; drone defend roles reuse the tag-pruned roles map. Verify with a long multi-tick fixture (unit deaths, finished builds) that every state collection stays bounded, and run state_growth.py on a long recorded match. Identity: root.json name stage1-league2-gen2."
+    }
+  ],
+  "feedback_response": [],
+  "priorities": [
+    {
+      "id": "P1",
+      "problem": "Early ling floods kill 6-15 drones at about 3:10 and end the game by 6:12-8:31.",
+      "evidence": [
+        "lg00-larva-production-p1, lg01-larva-production-p1, lg00-rush-script-p1, lg01-larva-production-p2 digests",
+        "lg00-rush-script-p1 trace: 0 lings, 35 minerals, 6 larvae when 7 lings appeared at 183 s",
+        "defend_worker_rush skip for > 6 raiders"
+      ],
+      "expected_win_impact": "high: decided 4 of 8 league games, and the league gate sits exactly at 0.50",
+      "confidence": "high: the failure is identical in all 4 losses and the fixes are standard",
+      "reason": "Survival through the first wave decides these games outright; the parent wins once it survives (lg01-rush-script-p1 won after holding with 7 drones lost only)."
+    },
+    {
+      "id": "P2",
+      "problem": "Home fights against the AI's 4:10-5:00 roach/ling timing are lost in the open, and the natural is abandoned.",
+      "evidence": [
+        "05-stage1 280-310 s positions",
+        "06-stage1 engagement 1 and the natural lost at 5:32",
+        "Spine delayed to 6:15 in 06-stage1"
+      ],
+      "expected_win_impact": "high: caused the only computer loss and expensive trades in 2 wins",
+      "confidence": "medium: the posture change is offline-tested only",
+      "reason": "The home-fight posture and funded Spine directly change the 4:10-5:00 fights at the natural that lost 06-stage1."
+    },
+    {
+      "id": "P3",
+      "problem": "Early mineral starvation while gas floats.",
+      "evidence": [
+        "vespene_at_300 201-234 in all 8 computer games",
+        "06-stage1 traces: minerals 10-135 with 6-10 idle larvae from 3:00 to 5:00"
+      ],
+      "expected_win_impact": "medium: more Roaches/drones at the critical 4:00-5:00 window",
+      "confidence": "medium: the size of the effect needs calibration",
+      "reason": "Moving 2 gas drones to minerals is cheap and supports both P1 and P2 at the 3:00-5:00 window."
+    }
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "The league gate is at exactly 0.50 and every league loss is the same early ling-flood collapse, while the parent's late game wins once it survives. P2 and P3 share the same root (early defense and early economy) and are changed together, so the opening, production, posture and gas changes form one plan.",
+  "success_criteria": [
+    {
+      "metric": "ready_zerglings_at_300",
+      "direction": "increase",
+      "min_delta": 3
+    },
+    {
+      "metric": "vespene_at_300",
+      "direction": "decrease",
+      "min_delta": 60
+    }
+  ],
+  "measurable_predictions": [
+    "Every game: 6 Zerglings (ready + eggs) within 30 s of Pool completion (about 2:20-2:50); ready_zerglings_at_300 >= 4 unless they were lost in combat.",
+    "Against 12-pool ling bots: drones lost in the first engagement (about 3:10) <= 5 (parent 6-15); P1 still has >=16 drones at 4:00 and survives past 8:30; league score_rate > 0.50.",
+    "Traces show drones with role 'defend' and attack intents when 7-12 enemy lings are in a mineral line, released back to gather within about 10 s of the raid clearing.",
+    "The first Overlord reaches the enemy-natural watch post by about 2:30. Against 1-base openings, one_base or rush flags appear before 200 s.",
+    "vespene_at_300 <= 150 in most computer games (parent 201-234); minerals spent on Roaches/drones instead.",
+    "The natural Spine is started by about 3:40 in computer games (06-stage1: 6:15).",
+    "Against AI 4:10-5:00 pokes, the army fights within about 6 of the natural Hatchery with Queens. The natural Hatchery survives in games like 05/06, and P1 lost value in the first home engagement <= the enemy's in at least half of such fights.",
+    "Computer games: the parent's win rate (7/8) is kept; first_twelve_army_in_enemy_half and the attack timing (wins at about 14 min) change by less than about 1 min."
+  ],
+  "regression_risks": [
+    "150 minerals of safety lings at 2:20 delay about 3 drones and the Warren by about 10-15 s against macro opponents. Watch ready_drones_at_300 (parent 18-24) for a drop larger than 3.",
+    "The approach hold could keep the army at home when large enemy forces pass near our bases. It applies only in gather mode within 34 of a townhall and does not block the attack trigger. Watch first_twelve_army_in_enemy_half and peak_army_in_enemy_half.",
+    "Drone pulls could lose drones to ling reinforcements arriving after the pull. Release rules (HP<35%, >15 from home) and the 1.0 x feasibility check bound this.",
+    "Gas rebalancing could delay Lair or Ravager gas. The cap resets at vespene<100 and ends at 480 s.",
+    "A first Overlord at the enemy natural can be shot by Queens. It retreats at 75% HP or when anti-air is within 9; losing it costs 100 minerals and supply, which the Overlord rule replaces."
+  ],
+  "boundaries": [
+    "Uses only API.md observation fields and intents (train/build/move/attack/gather/cast/research); no new ability IDs are introduced.",
+    "No hidden enemy information: the flags come from strictly visible units, and the one-base flag is labelled as an inference.",
+    "Calibration values: safety ling count 6, rush ling target formula, drone pull 0.3 strength per drone and 1.3 x margin, approach radius 34 and 0.7 x ratio, defense 0.45/0.8 x thresholds, gas thresholds 175/100.",
+    "Candidate identity stage1-league2-gen2 from request.json; editing parent stage1-league2-gen1; parent UNIT_TYPES retained.",
+    "Parent retention: macro (drone targets, expansions, extractors), tech path and upgrades, mid/late composition, attack trigger, target selection, retreat outside home, reinforcement batches, end-game hunting, Queen injects/creep, Overseers, Ravager bile and state pruning are retained unchanged, because the 7 computer wins and 8 self-play wins show them working. Changed areas (opening lings, early scouting/flags, early production floor, drone defense, home-defense posture, natural Spine funding, early gas, ling-flood shares) each cite a failing game above."
+  ],
+  "parent_retention": [
+    {
+      "area": "build order",
+      "decision": "retain hatch-first B01-B06 and B08-B16; change B07 (safety lings) and B09 (funded Spine)",
+      "evidence": "the opening is punished only by 12-pool floods (league losses), not by the AI"
+    },
+    {
+      "area": "resources and expansion",
+      "decision": "retain targets/expansion; change early gas cap (E05), drone pause under rush (E03), Queens under flood (E07)",
+      "evidence": "vespene_at_300 201-234; lg01-larva-production-p2 idle larvae"
+    },
+    {
+      "area": "buildings",
+      "decision": "retain; change natural Spine funding order (K02)",
+      "evidence": "06-stage1 Spine at 6:15"
+    },
+    {
+      "area": "technology",
+      "decision": "retain",
+      "evidence": "wins with 4-5 upgrades by 15:00"
+    },
+    {
+      "area": "army composition",
+      "decision": "retain mid/late; change opening lings (A01) and flood shares (A04)",
+      "evidence": "0-2 lings at 3:10 in league losses"
+    },
+    {
+      "area": "phases",
+      "decision": "retain mid/late/end; change opening/early fallbacks",
+      "evidence": "all losses decided before 6:00"
+    },
+    {
+      "area": "scouting",
+      "decision": "retain; change first Overlord post and flags (S01-S04)",
+      "evidence": "rush first seen at 183 s"
+    },
+    {
+      "area": "tactics and micro",
+      "decision": "retain attack doctrine; change early rally, approach hold, defense plan, Queen radius, drone pull (M01-M05)",
+      "evidence": "05-stage1 and lg01-larva-production-p2 positions; > 6 raider cut-off"
+    },
+    {
+      "area": "special abilities",
+      "decision": "retain all; drone attack rule changed",
+      "evidence": "no ability failures observed"
+    },
+    {
+      "area": "robustness",
+      "decision": "retain bounded state (14-19 KB); add rush recovery (D06)",
+      "evidence": "feedback metrics"
+    }
+  ]
+}

@@ -1,0 +1,152 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "evidence": [
+  "plan.json evidence list (16 parent games, 8W-7L-1TL; natural-start split 7W-1L versus 1W-6L-1TL)",
+  "Synthetic fixture and open-loop replay results in offline_checks"
+ ],
+ "primary_hypothesis": "The parent loses almost only to the pool/gas-first builds, because pool, Queens and Roaches arrive after the first wave and the economy then never recovers. An earlier pool, a rush branch chosen from the dated enemy natural, two Queens + one spine + first Roaches at home, and a larva rule that rebuilds Drones between waves should turn part of these games into normal mid-games, while removing idle Zerglings and premature launches keeps or improves the results against macro builds.",
+ "predicted_observable_change": "Rush-labelled games: branch 'rush' at ~145 s, pool ~100 s, 2 Queens + spine + Roaches for the first wave, 28+ Drones at 7:00 and 35+ at 8:00. Macro games: no idle Zerglings, more Drones from 5:00 to 8:00, no first launch under 90 army supply before 10:00.",
+ "possible_regressions": [
+  "A macro build dated after 99.8 s is treated as a rush: cost is ~100 s at 20 Drones; suspicion ends at 285 s.",
+  "A rush build dated before 99.8 s stays greedy with no Zerglings; only observed aggression by 240 s still switches it.",
+  "Macro opponents that attack before 480 s meet 10-40 army supply instead of 14 Zerglings plus Roaches.",
+  "Holding the first launch to 90 supply or 10:00 gives a cheating economy more time.",
+  "Army floor below requirement could make larva alternation spend on Drones shortly before an unseen wave.",
+  "Spines and the extra Queen-first timing cost Drones in rush games that turn out weak."
+ ],
+ "offline_checks": [
+  "LOAD: policy.py + root.json load with the supplied code_policy.PolicyInstance (Python -B); candidate name matches request.json.",
+  "IDS: train/build/cast/research IDs emitted over seeds 05, 07, 08 and all UNIT_TYPES exist in ids.json.",
+  "REPLAY (open loop, all 16 recorded observation streams, 1797-6721 ticks each): no exception, 0 invalid actors, 0 invalid unit targets, 0 off-map points, 0 double commands to one unit in a tick. Branch labels 16/16 as intended; first-wave tracking completed in all 8 rush games.",
+  "FIXTURE (own simplified economy/combat simulator, waves scripted from replays, NOT SC2; held-out seeds 11-20, 720 s): three rush scripts, candidate alive 29/30 (one loss at 661 s), parent alive 4/30. At 480 s mean Drones/army supply, candidate 39/32, 45/39, 37/31; parent 6/0, 19/22, 9/2.",
+  "FIXTURE without enemy: 480 s 57 Drones/36 army supply versus parent 42/45; 600 s 70/80 versus 62/56.",
+  "FIXTURE macro script with pushes at 532/590 s: both survive 10/10; candidate 46 Drones/44 supply at 480 s versus 39/44, at 600 s 47/42 versus 45/43 (no army advantage there).",
+  "FIXTURE attack behaviour (900-950 s, one seed per script): the army crosses into the enemy half and destroys both fixture townhalls in all three scripts (699, 854, 859 s).",
+  "UNIT ASSERTIONS: H6 gates at 420/440/520/601 s, launch threshold 90 at 500 s and 64 at 601 s; H2 dates 89.5/99.2 (no suspicion) and 100.3/108.5 (suspicion); H5 evacuation set, held 3 s, released after 4 s.",
+  "LATE REPLAY seed 07 from 1500 s (open loop): candidate requests surplus spines (66 build intents), parent none; Hatchery intents 3 versus 3, so H9 had no visible effect in that stream.",
+  "STATE: state_growth.py on seeds 06, 07, 08: total state 7-40 KB, no collection growing with time; mean tick 0.7-2.5 ms, worst 11.1 ms.",
+  "NOT RUN: no live SC2 game."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "H1",
+   "functions": [
+    "structure_plan"
+   ],
+   "checks": [
+    "REPLAY",
+    "FIXTURE rush scripts"
+   ]
+  },
+  {
+   "change_id": "H2",
+   "functions": [
+    "classify_enemy_opening",
+    "macro_natural",
+    "update_flags",
+    "update_opening_branch",
+    "rush_branch_progress",
+    "enemy_field_strength"
+   ],
+   "checks": [
+    "UNIT ASSERTIONS H2 dates",
+    "REPLAY branch labels 16/16"
+   ]
+  },
+  {
+   "change_id": "H3",
+   "functions": [
+    "rush_hold",
+    "warren_due",
+    "natural_spines",
+    "rush_gas_schedule",
+    "rush_army_priority",
+    "army_floor",
+    "drone_target",
+    "queen_target",
+    "supply_margin",
+    "choose_army_unit",
+    "compute_army_need",
+    "lair_due",
+    "gas_bank_band",
+    "scout_lings_needed",
+    "staging_point"
+   ],
+   "checks": [
+    "FIXTURE rush scripts 29/30 versus 4/30"
+   ]
+  },
+  {
+   "change_id": "H4",
+   "functions": [
+    "army_floor",
+    "queen_target",
+    "structure_plan"
+   ],
+   "checks": [
+    "FIXTURE without enemy",
+    "FIXTURE macro script"
+   ]
+  },
+  {
+   "change_id": "H5",
+   "functions": [
+    "assess_bases",
+    "base_safe",
+    "manage_evacuation",
+    "worker_actions"
+   ],
+   "checks": [
+    "UNIT ASSERTIONS H5",
+    "FIXTURE rush scripts"
+   ]
+  },
+  {
+   "change_id": "H6",
+   "functions": [
+    "attack_threshold",
+    "early_counter_ready",
+    "update_army_mode"
+   ],
+   "checks": [
+    "UNIT ASSERTIONS H6",
+    "FIXTURE attack behaviour"
+   ]
+  },
+  {
+   "change_id": "H7",
+   "functions": [
+    "balanced_army_turn",
+    "home_quiet",
+    "manage_larva"
+   ],
+   "checks": [
+    "FIXTURE rush and macro scripts: Drone and army supply at 480/600 s"
+   ]
+  },
+  {
+   "change_id": "H9",
+   "functions": [
+    "late_expansion_due"
+   ],
+   "checks": [
+    "LATE REPLAY seed 07: runs, no difference in Hatchery intents; the effect is untested"
+   ]
+  },
+  {
+   "change_id": "H10",
+   "functions": [
+    "surplus_drones",
+    "static_wanted"
+   ],
+   "checks": [
+    "LATE REPLAY seed 07: 66 versus 0 spine intents"
+   ]
+  }
+ ]
+}

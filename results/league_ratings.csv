@@ -1,0 +1,18 @@
+policy,paper_name,rating,low95,high95,wins,losses,unscored
+stage3-run1-gen4,Final,1339,1262,1479,54,10,0
+crossrace-run2-gen5,Cross-race,1284,1184,1386,51,13,0
+stage2-run1-gen5,Mid,1261,1149,1399,49,14,1
+stage2-run2-gen5,,1234,1124,1364,48,16,0
+stage1-single3-gen2,,1187,1126,1267,44,19,1
+scratch2-run2-gen8,Scratch-Final,1161,1059,1252,42,20,2
+stage1-league1-gen5,Early,1158,1057,1286,43,21,0
+stage1-league2-gen5,,1114,1010,1203,40,24,0
+stage1-single1-gen2,,986,905,1068,31,33,0
+stage1-multi-nopostmortem-gen2,,986,862,1077,31,33,0
+stage1-multi-gen1,,903,804,1003,24,38,2
+stage1-single2-gen2,,866,745,945,23,41,0
+stage1-multi-nocritic-gen5,,782,657,892,14,44,6
+larva-production,,755,595,881,13,46,5
+initial,Initial,727,622,792,14,49,1
+rush-script,Rush script,617,411,741,6,50,8
+supervised-2,,259,158,335,0,56,8

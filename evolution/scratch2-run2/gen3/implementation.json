@@ -1,0 +1,53 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch2-run2-gen3",
+ "parent_id": "scratch1-run2-gen8",
+ "identity": {
+  "code_sha256": "6b8536d42f1de24b37173c44e4da615b2bda995a817dcb881421a15a11072d74",
+  "root_sha256": "7d08b2fce27453330fd63a527b7a7ab6e85458ea6adb017b15cadc3c8772c58c",
+  "bundle_sha256": "258b96c0c653583bf5773aa5247907024e00282a68bfe598fce8ca78d5ce1af2"
+ },
+ "evidence": [
+  "Parent scored 10/24 on the comparison seeds; gen1 (2.5/24) and gen2 (4.5/24) cut drones and regressed, so the parent economy, tech timing and attack doctrine are kept.",
+  "12 of 14 parent losses follow a lost first CheatInsane push; traces of games 05/07 show the army engaging 8-10 ahead of the spine line and lurkers leaving it on the hopeless fallback.",
+  "Game 05: the remembered estimate fell 60->16 supply at 480-500 s because walking over old sightings deleted records; wave 2 launched at 489 s and lost 1350 resources.",
+  "Game 20 gas deadlock (gas_off 655-1465 s); game 12 drone pull lost 7 drones and killed 0 lings; +1 missile median ~10:10 vs enemy +1/+1 ~7:45; opening supply blocks 35-43 s."
+ ],
+ "primary_hypothesis": "Fighting the first max push on the spine/lurker line with a truthful enemy estimate and +1 missile in time raises the share of held pushes without touching the parent's drone schedule; C1/C2/C7 remove observed gas, drone-pull and supply-block defects.",
+ "predicted_observable_change": "Overlords at <=2 free supply in the opening (fewer blocked seconds by 5:00); +1 missile starts at Evolution Chamber completion (~6:40) and completes before ~8:45; no wave 2 launched while the parent's estimate would have collapsed; anchored defend orders stay near the spine line and lurkers there stay burrowed; gas_off episodes end within 120 s; early pulled drones focus one raider. Waves still leave home (forced 6:00 wave, maxed attack, stall-break retained).",
+ "possible_regressions": [
+  "A larger remembered enemy army can delay later waves (offline game 04: wave 2 at 760 s vs 654 s) and raise army floors after 7:30.",
+  "Anchored units cede ground outside the 7/10 leash; structures outside it can be sieged.",
+  "Lower hopeless threshold with >=3 statics can lose the army at a line that does not hold.",
+  "+1 missile reservation during build mode delays ~2 drones; the earlier Overlord delays drones 11-12 by seconds.",
+  "Vanishing units next to ours (burrow) are counted as killed, as in the parent."
+ ],
+ "offline_checks": [
+  "Loader: code_policy.PolicyInstance.from_directory('output') loads; name scratch2-run2-gen3; identity hashes as listed.",
+  "Replay of all 48 evidence traces (157,045 ticks) through the full tree: 0 exceptions, 0 stale/invisible unit targets, 0 off-map points, worst tick 35.7 ms, max final state 22,331 bytes.",
+  "state_growth.py on the 40-minute 04-scratch2 trace: all keys bounded, enemy_army 13 KB at end (32 KB before the kill-confirm rule was added), mean tick 1.6 ms.",
+  "C1 replay game 20: longest gas_off parent 809 s vs new 58 s; 16,845 gas gather intents emitted.",
+  "C2 replay game 12: pulled drones max 12 -> 16; 51 of 55 multi-drone attack ticks target one focused raider.",
+  "C3 replay game 05: parent launches wave 2 at 489 s, new launches none in that window; estimate at 500 s 60 (parent 16).",
+  "C4 replay: point orders >9 from spines during anchored ticks, game 07 parent 147/232 vs new 81/1266 (158 anchored ticks); game 05 parent 54/95 vs new 8/295. Hopeless ticks game 07: parent 127, new 26.",
+  "C4 kinematic simulation (game 07 state at 541 s, units moved toward orders, attackers stop at weapon range): max distance from the line 9.9 for static and advancing enemies, 0 re-orders in the last 10 ticks; parent spreads 4.9-15.7.",
+  "C5 replay: unburrow casts of lurkers within 9 of a ready spine with enemies within 15: game 07 parent 2 vs new 0, game 19 parent 2 vs new 0.",
+  "C6 synthetic fixtures: idle evo in build mode at 250/150 -> new researches upgrade 59, parent does not; unaffordable case reserves (budget -10 vs parent 40).",
+  "C7 synthetic fixtures: 10/12 supply with 100 minerals -> new trains an Overlord, parent a drone; with 60 minerals new reserves instead of a drone.",
+  "Attack retention (wave count by 900 s): game 13 parent 6 vs new 5, game 04 5 vs 4, games 09/17 identical.",
+  "Superseded: the replay versions of the C6/C7 checks printed FAIL because replayed minerals are the parent's (a reservation cannot produce an earlier order there); the synthetic fixtures above replaced them.",
+  "Not run: live SC2 games (not permitted in this call); combat outcomes are unverified."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "C1", "functions": ["update_gas_float", "initial_state"], "checks": ["C1 replay game 20 gas_off duration", "48-trace replay"]},
+  {"change_id": "C2", "functions": ["raid_focus_target", "pulled_drone_orders", "worker_defense"], "checks": ["C2 replay game 12 focus/pull count", "48-trace replay stale-target check"]},
+  {"change_id": "C3", "functions": ["update_enemy_memory", "enemy_estimate", "incoming_supply", "choose_expansion_site"], "checks": ["C3 replay game 05 wave/estimate", "state_growth 04-scratch2 enemy_army bound", "wave-count retention games 04/09/13/17"]},
+  {"change_id": "C4", "functions": ["defense_anchor_point", "anchored_defense", "defense_plan", "army_strategy", "anchored_fight", "army_control"], "checks": ["C4 replay games 05/07 far-order counts", "C4 kinematic simulation game 07 at 541 s"]},
+  {"change_id": "C5", "functions": ["lurker_goal", "lurker_control"], "checks": ["C5 replay unburrow-at-line games 07/19"]},
+  {"change_id": "C6", "functions": ["research_upgrades"], "checks": ["C6 synthetic research and reservation fixtures"]},
+  {"change_id": "C7", "functions": ["opening_act"], "checks": ["C7 synthetic Overlord fixtures"]},
+  {"change_id": "C8", "functions": ["root.json name", "policy.py module docstring"], "checks": ["loader name and identity check"]}
+ ]
+}

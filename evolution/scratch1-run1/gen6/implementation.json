@@ -1,0 +1,137 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch1-run1-gen6",
+ "parent_id": "scratch1-run1-gen5",
+ "evidence": [
+  "Parent gen5 won 20/24; the four losses (06, 14 CheatMoney; 07, 15 CheatInsane) are each decided by the AI's max-out wave at 9:00-9:30 against an over-droned army fighting in front of the third (07 trace 571-590 s, 15 trace 567-585 s, 14 trace 544-560 s).",
+  "Visible enemy army power >= 34 appears in all four losses (341-514 s) and in no game the parent had not already decided (only 13 at 500 s and 23 at 619 s among wins).",
+  "Re-attacks after the first retreat (07 420/493 s, 15 420/530 s) and the 155 s trickle in 14 lost units without damage; 62-76 drones died per loss in overrun bases."
+ ],
+ "primary_hypothesis": "A sticky strong-opponent posture (visible enemy army power >= 34) that caps drones at 62, raises the army floor to 1.2x the remembered enemy army, adds three forward Spines and three Queens, attacks only with a 1.3x edge (plus maxed, post-defense counter and 180 s anti-turtle fallbacks), retreats bleeding attacks, defends behind the threatened Hatchery and evacuates drones wins the cheat AI's max-out wave in at least two of the four lost seeds, while every untriggered game keeps the parent's decisions.",
+ "predicted_observable_change": "Untriggered games: identical decisions to the parent (offline replay: 17 of 18 never-triggering parent traces identical on every tick; game 10 differs only by the Infestor Zergling rule). Triggered games (expected 06, 07, 14, 15; possibly 13/23 late): drones <= 62 before 15:00, 6-10 Queens and 2-3 Spines at the forward base, no second/third attack into a larger army before the AI wave (open-loop replay on the parent's recorded observations: in 07 the parent's re-attacks at ~415/490 s are not started; in 14 the first push retreats at 384 s by attrition instead of trickling until 495 s), the wave fought beside the forward Hatchery, a counter-attack after a held wave, mineral drones leaving overrun bases.",
+ "possible_regressions": [
+  "Posture triggers in winnable games (13, 23) and the 1.3x gate delays finishing attacks (bounded by maxed and 180 s fallbacks and estimate decay).",
+  "Home holding lets the cheat AI grow further if the defense is still lost.",
+  "Forward Spines off creep waste a drone and 100 minerals per failed placement (paused after 3 failures for 60 s).",
+  "Evacuation may pull drones from a base the army is about to save; Zergling suppression after Infestors changes the mineral sink in some non-cheat games (10 Hard)."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output): loads, name scratch1-run1-gen6, 21 UNIT_TYPES (parent list retained), all leaves registered; code sha256 prefix 4f264d6db29779ab, root 9f98228e05d6d717.",
+  "_tests.py (49 assertions, all PASS) on fixtures built from the recorded 07 observation at 545 s: S1 flag not set at visible power 32, set at 34, not after 15:00; estimate decays to 50 % after 180 s and floors at 40 %.",
+  "S2: drone_target <= 62 under the posture before 15:00 (> 62 without it on the same 4-base fixture), cap 70 after 15:00; army_floor >= 1.2 x estimate; S3: queen_target = parent + 3 (cap 10).",
+  "S3 multi-tick: simulated accepted build orders (ability 1166) and delayed spine appearance -> exactly 3 forward Spine requests, one per tick at most, near placement, 3 distinct slots 4-8 from the third; with never-accepted orders, 3 requests then front_block pause and the Spine no longer blocks the wishlist.",
+  "S4: hold when power < 1.3 x estimate, attack at >= 1.3 x; anti-turtle attack after 180 s quiet with power >= estimate; none within 180 s; maxed attack waits 20 s after a retreat then resumes; attrition retreat below 55 % of peak power vs a larger estimate and inactive without the posture; a 10-Roach wave at the third -> defend -> counter-attack after 4 s; a 60-Roach wave -> gather (no counter); without the posture the defend/gather/attack sequence equals the parent policy's.",
+  "S5: a 45-Roach wave 10+ from structures is not engaged under the posture; hold (move) orders target a point within 6 of the threatened third, not the main; once the wave is inside the base the army attacks and no hold orders are issued.",
+  "S6: 8 Roaches at the fourth base with no army -> base marked evacuated, every miner of that base gets a gather to another base's patch; next tick with updated orders no re-command; balancing never sends drones back while evacuated; record pruned after expiry.",
+  "Full tree open-loop over the 30:21 game 06 (5099 ticks): all intents pass code_policy.validate_intent; state <= 9.1 KB; evac/build records <= 1.",
+  "_compare.py: parent and candidate ticked on the same recorded observations of all 24 parent games: 0 differing ticks before the posture flag in 17 of the 18 never-triggering games; game 10 differs on 8 ticks (Infestor Zergling rule, 4 Infestors seen at 352 s); game 23 differs on 71 ticks before its 619 s flag (drone evacuation during the 3:52 Zergling/Baneling attack).",
+  "_replay.py open loop on 07/14/15/06 (parent traces) and 03/06/07/13/14/15/22/23 (gen1 traces): no exceptions; mean tick 0.34-0.90 ms, worst 5.7 ms; posture flags 341-564 s; mode sequences show no attack/retreat flip within 20 s.",
+  "state_growth.py --match 22-scratch1-run1-gen1 and 06-scratch1-run1-gen5 --policy output: total state 1-9 KB, no key growing with elapsed time, mean tick 0.8 ms, worst 5.7 ms.",
+  "Not run: live SC2 games (not allowed in this call); open-loop replays cannot show the closed-loop effect of the new intents on the game."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "S1",
+   "functions": [
+    "update_enemy_estimate",
+    "decayed_peak",
+    "enemy_estimate",
+    "strong_enemy",
+    "update_flags",
+    "observe",
+    "initial_state"
+   ],
+   "checks": [
+    "_tests t_detection (6 assertions)",
+    "_compare strong_at times 341-619 s on parent traces"
+   ]
+  },
+  {
+   "change_id": "S2",
+   "functions": [
+    "drone_target",
+    "army_floor"
+   ],
+   "checks": [
+    "_tests t_economy drone cap 62/70, non-posture capacity > 62, floor >= 1.2 x estimate"
+   ]
+  },
+  {
+   "change_id": "S3",
+   "functions": [
+    "structure_wishlist",
+    "front_spine_count",
+    "execute_front_defense",
+    "execute_structure_item",
+    "resolve_build_requests",
+    "queen_target",
+    "queen_creep"
+   ],
+   "checks": [
+    "_tests t_front_spines (3 sequential requests, slots, near placement)",
+    "_tests t_front_block (pause after 3 failures, wishlist unblocked)",
+    "_tests t_economy queen_target +3"
+   ]
+  },
+  {
+   "change_id": "S4",
+   "functions": [
+    "army_strategy",
+    "default_attack_ready",
+    "strong_attack_ready",
+    "counter_attack_ready",
+    "attack_attrition",
+    "start_attack",
+    "set_mode"
+   ],
+   "checks": [
+    "_tests t_attack_gates (7 assertions incl. 20 s regroup)",
+    "_tests t_attrition",
+    "_tests t_counter incl. parent-equivalence without the posture"
+   ]
+  },
+  {
+   "change_id": "S5",
+   "functions": [
+    "defense_hold_point",
+    "defend_orders",
+    "defence_engage_decision",
+    "rally_point"
+   ],
+   "checks": [
+    "_tests t_hold_point (no engage outside, hold behind third, engage inside, no hold orders inside)"
+   ]
+  },
+  {
+   "change_id": "S6",
+   "functions": [
+    "update_evacuations",
+    "evacuate_threatened_drones",
+    "base_deficits",
+    "worker_management",
+    "prune_state"
+   ],
+   "checks": [
+    "_tests t_evacuation (6 assertions)",
+    "full-tree 06 run evac records bounded"
+   ]
+  },
+  {
+   "change_id": "S7",
+   "functions": [
+    "update_flags",
+    "splash_seen",
+    "composition_shares",
+    "gas_blocked_fallback"
+   ],
+   "checks": [
+    "_compare game 10: only larva_production differs after the infestors flag at 352 s"
+   ]
+  }
+ ]
+}

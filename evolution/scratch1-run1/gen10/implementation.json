@@ -1,0 +1,36 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run1-gen10",
+  "parent_id": "scratch1-run1-gen6",
+  "evidence": [
+    "plan.json evidence: parent gen6 won 22/24; losses 07/15 (CheatInsane) follow post-signature attacks at 436.8 s (07), 450.7 s and 655.4 s (15); 15 held the 8:56 wave at home 5225 vs 2225.",
+    "Open-loop replay: the parent reproduces every recorded intent on all 24 traces (0 differing ticks).",
+    "Open-loop replay: the candidate emits identical intents on every tick of the 22 games without the overmatch flag (0 mismatched ticks), and first differs in 07 at 436.78 s and 15 at 450.71 s, the first post-signature attack decisions."
+  ],
+  "primary_hypothesis": "Keeping every parent decision until the first post-signature attack decision, then holding at home (no attack unless maxed with 1.4x the largest army ever seen), keeping three bases until the first wave is held, making gas-blocked larvae into Roaches and adding two forward Spines after the wave, turns the CheatInsane macro games 07/15 into repeated home defenses that end in a maxed-edge win or the 40:00 time limit, while the 22 other games replay the parent exactly.",
+  "predicted_observable_change": "Only games whose visible enemy army reaches 40 POWER by 7:30 change (07 at 365.0 s, 15 at 341.4 s in the parent seeds). In them the army never enters attack mode after the ~5:40 timing push unless supply_used >= 190, no fourth Hatchery is requested before the first held wave or 12:00, and after the wave (or 10:00) Spine requests F:3/F:4 appear at the forward base. 07 should meet its 9:21 wave with >= 55 army supply instead of 34; 15 should again hold its 8:56 wave and skip the 11:07 fight in the middle. peak_army_in_enemy_half falls in 07/15 (parent 33/29). All other games keep the parent's outcomes and durations.",
+  "possible_regressions": [
+    "A hidden decision difference in an untriggered game would change a deterministic win; the 22-game open-loop check found none.",
+    "07/15 can still lose to later, larger AI waves fought at home; the posture prefers a time limit to a lost army and may never attack.",
+    "The three-base cap delays growth if the AI does not attack by 12:00; two more Spines cost two drones."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output') loads policy.py/root.json: name scratch1-run1-gen10, 21 UNIT_TYPES (unchanged), all leaves registered.",
+    "Open-loop identity replay (24 parent traces, parent and candidate fed the same recorded observations): parent vs recorded intents 0 differing ticks in all 24; candidate vs parent 0 mismatched ticks in the 22 games without the flag; first mismatch 07 436.79 s (234 mismatched ticks after), 15 450.71 s (217 after).",
+    "Candidate modes on the 07/15 parent streams: 07 gather/retreat/defend only after the 336.8 s timing attack (no attack at 436.8 s); 15 no attack at 450.7 s or 655.4 s; wave_held set at 560.7 s in 15 after the 535.7-560.7 s defense.",
+    "Behavior checks on recorded observations (23/23 pass): R1 flag absent at 341.0 s and set at 341.4 s in 15, no flag at 451 s with 55 POWER or below 40; R2 parent attacks at 450.7 s but candidate stays gather, maxed 195 supply with power 54.2 < 1.4 x 46.4 -> no attack, 1.5 x estimate -> attack, 185 supply / within 30 s of a retreat / army < 60 -> no attack, om_attack retreats at 195 supply after losing power while the parent stays in attack; R3 defend end with peak 35 -> wave_held and gather, peak 20 -> no flag, no flag without overmatch, wanted_bases 3 before the wave and 4 after it or at 721 s (parent 4 at 600 s); R4 gas-blocked Hydralisk with 150 minerals -> Roach (parent: Zergling); R5 spine target 3 -> 5 after the wave, front_spine wished with 3 built, execute_front_defense issues F:3 near-build at (94.6,33.7).",
+    "Full-tree multi-tick runs on gen9's 07/15/14 observation streams (waves, base losses, unit deaths; 2067-5057 ticks): no exception, every intent passed validate_intent; 07 stream sets wave_held at 615.4 s, 15 stream (wave lost) does not.",
+    "state_growth.py --match 14-scratch1-run1-gen6 --policy output: 5057 ticks, mean 1.0 ms, worst 3.7 ms, total state 1-9 KB with no growing key; --match 07-scratch1-run1-gen9: 0.4 ms mean, 2.6 ms worst, <= 7 KB.",
+    "Not run: live SC2 games (not permitted); the effect on 07/15 outcomes is a prediction."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "R1", "functions": ["update_overmatch", "observe", "overmatch", "overmatch_estimate", "initial_state"], "checks": ["R1 behavior checks (flag at 341.4 s in 15, none at 451 s or below 40 POWER)", "22-game identity replay: no flag, 0 mismatched ticks"]},
+    {"change_id": "R2", "functions": ["army_strategy", "overmatch_attack_ready", "start_attack", "initial_state"], "checks": ["R2 behavior checks (gather at 450.7 s, maxed/edge/lock/army-size gates, om_attack retreat at 195 supply)", "07/15 candidate mode scan: no attack after the timing push"]},
+    {"change_id": "R3", "functions": ["note_wave_result", "army_strategy", "wanted_bases", "wave_held"], "checks": ["R3 behavior checks (wave_held on peak 35, not on 20 or without overmatch; wanted_bases 3/4/4)", "wave_held 560.7 s on the 15 parent stream, 615.4 s on the 07 gen9 stream"]},
+    {"change_id": "R4", "functions": ["gas_blocked_fallback"], "checks": ["R4 behavior check: Roach under overmatch with 150 minerals, parent Zergling"]},
+    {"change_id": "R5", "functions": ["front_spine_target", "structure_wishlist", "execute_front_defense"], "checks": ["R5 behavior checks (target 3 -> 5, wishlist item, F:3 near-build)", "22-game identity replay (slots 1-3 unchanged)"]},
+    {"change_id": "R6", "functions": ["initial_state", "observe", "army_strategy"], "checks": ["code_policy load", "24-trace open-loop identity replay", "state_growth.py on 14 (30 min) and 07-zerg-9"]}
+  ]
+}

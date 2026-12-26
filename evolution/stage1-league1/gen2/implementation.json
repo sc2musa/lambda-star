@@ -1,0 +1,133 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage1-league1-gen2",
+ "editing_parent_id": "stage1-league1-gen1",
+ "evidence": [
+  "evidence/DIGEST.md: parent stage1-league1-gen1 won 8/8 against the Harder built-in Zerg (11:29-14:14), 8/8 self-play against initial and 8/8 league games (larva-production, rush-script). No loss is available to diagnose, so working areas are retained.",
+  "feedback.json metrics, parent Harder games 00-07: vespene_at_300 459-694 (mean ~580) while minerals_at_300 was 20-110 and ready_larvae_at_300 6-12; vespene_at_600 240-914.",
+  "Parent traces (policy-player-1, games 00/02/05) every 30 s: gas bank 400-735 from ~4:00 to 9:00, minerals 5-140, 7-13 idle larvae, 4-12 drones on gas. Game 02 drones were 18-21 from 2:30 to 4:00 with 3-6 gas workers and 200-470 unused gas. Mineral income, not larvae, limited production.",
+  "replay_report builds: Lair done 6:31 (game 02), Lair started 8:14 and Evo 7:58 (game 05), +1 missile done 9:04 (game 02); upgrades done by 10:00 = 0 in games 05/06. The parent required 4 Roaches for the Lair and paused all research while army_need (which includes the time floor) was >8.",
+  "feedback.json: supply_blocked_seconds_at_600 6.1-23.2 s in all parent Harder games; trace blocks at 0:34-0:40 (every game), 3:25-3:30, 5:12-5:50 and ~8:20 (game 02)."
+ ],
+ "primary_hypothesis": "The parent wins by macro and its 8-11 minute Roach/Hydra attacks, but it wastes much of its early economy. From ~3:00 to 9:00 it banks 400-700 gas while minerals sit near zero and larvae idle, and research waits on the time-based army floor. Moving surplus gas workers to minerals (stage-dependent hysteresis), delaying the second extractor until the Lair or 30 drones, taking the Lair as soon as the Warren and 26 drones exist, and gating research only on observed threat should give more drones and army at 6:00-9:00 plus Glial and +1 missile ~1-2 min earlier. Supply margins sized to production should also remove most supply blocks. Every other rule is retained: early-aggression defense, attack/retreat state machine, scouting, micro and abilities. The expected result is unchanged 8/8 Harder wins and a majority of mirror games against the parent.",
+ "predicted_observable_change": "Harder and self-play traces: lower gas bank at 3:00-9:00 (vespene_at_300 <=300 in most games), more drones at 6:00-10:00, Lair started by ~5:00 without inferred aggression, Glial ~7:30 and +1 missile ~8:30, fewer supply-blocked seconds. Attack/defense behavior, scouting and micro are unchanged from the parent.",
+ "possible_regressions": [
+  "Earlier Lair/Evo/research spends ~325-425 minerals at 4:15-5:30, which could weaken the army against an unscouted early Roach timing. Mitigation: aggression inference keeps the 4-Roach Lair gate and the hold, and research stops when threat_need > 8.",
+  "Pulling gas workers could gas-starve a sudden Roach/Ravager need. Mitigation: refill under the LOW mark, and the aggression band is [300,125].",
+  "Gas worker moves could oscillate. Mitigation: hysteresis bands, at most 2 moves per tick and a 4 s per-extractor cooldown.",
+  "Larger supply margins overbuild overlords by ~100-300 minerals early.",
+  "The mirror against the parent is high variance; identical attack rules mean economic edges may not show in every seed."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance loads output/policy.py + root.json (name stage1-league1-gen2; UNIT_TYPES identical to parent).",
+  "Open-loop replay of all 48 recorded traces (116228 ticks) through the whole tree: 0 exceptions, 0 invalid actors/targets, duplicate-actor assertion per tick held, max tick 16.4 ms, state <=34 KB.",
+  "state_growth.py --match 00-initial --policy output: no growing key over 40 min.",
+  "Parent vs candidate on recorded game 02 observations: Lair intent 262 s vs 334 s; on game 05 (aggression inferred) both 436 s, research Glial 557 s vs 615 s and +1 missile 566 s vs 621 s.",
+  "PASS: T1 stage-A hysteresis 3,1,0,0(sticky),0,3,3(minerals>900),1",
+  "PASS: T1b aggression band [300,125] before 5:30",
+  "PASS: T1c Lair-stage band [400,200] when Lair counted",
+  "PASS: T1d late band [700,350] at 13:20",
+  "PASS: T2 gas_per=0 moves gas drones to minerals (1..2 per tick), none sent to gas",
+  "PASS: T2b per-extractor 4 s cooldown prevents re-issue 1 s later",
+  "PASS: T2c gas_per=3 with empty extractors re-staffs them (<=2 moves per tick)",
+  "PASS: T3 at 3:30 (warren counted, 21 drones, no Lair) candidate wants 1 extractor, parent 2",
+  "PASS: T3b aggression inferred -> 2 extractors",
+  "PASS: T4 Lair due at 5:00 with warren, 32 drones, no aggression, 1 roach",
+  "PASS: T4b Lair not due while holding",
+  "PASS: T4c aggression with <4 roaches -> no Lair",
+  "PASS: T4d fewer than 26 drones -> no Lair",
+  "PASS: T5 floor-only army_need=20 does not block research",
+  "PASS: T5b threat_need=10 blocks research",
+  "PASS: T5c home_unfavorable blocks research",
+  "PASS: T5d manage_research emits +1 missile (59) with floor need 20 and no threat",
+  "PASS: T5e parent emits no research in same state (documents changed behavior)",
+  "PASS: T6 margins 4,4,8,12,16",
+  "PASS: T6b 42/48 with no pending overlord -> overlord ordered (parent margin 6 would not)",
+  "PASS: T7 40-tick tree run with deaths: no stale role/last_cmd tags, intents emitted"
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "gas_target",
+    "gas_bank_band",
+    "update_gas_staffing",
+    "worker_actions"
+   ],
+   "checks": [
+    "T1 stage-A hysteresis 3,1,0,0,0,3,3,1",
+    "T1b/T1c/T1d stage bands",
+    "T2 gas_per=0 moves 1-2 gas drones to minerals",
+    "T2b 4 s cooldown",
+    "T2c refill with gas_per=3",
+    "T3/T3b second extractor gating vs parent"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "lair_due",
+    "structure_plan",
+    "research_ready"
+   ],
+   "checks": [
+    "T4 Lair due at 5:00 with 32 drones and 1 roach",
+    "T4b hold blocks",
+    "T4c aggression requires 4 roaches",
+    "T4d <26 drones blocks",
+    "replay game 02 Lair intent 262 s vs parent 334 s"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "research_blocked",
+    "manage_research"
+   ],
+   "checks": [
+    "T5 floor-only need does not block",
+    "T5b threat_need 10 blocks",
+    "T5c home_unfavorable blocks",
+    "T5d +1 missile emitted with army_need 20",
+    "T5e parent emits none in same state"
+   ]
+  },
+  {
+   "change_id": "C4",
+   "functions": [
+    "supply_margin",
+    "manage_supply"
+   ],
+   "checks": [
+    "T6 margins 4,4,8,12,16",
+    "T6b overlord at 42/48 with no pending overlord"
+   ]
+  },
+  {
+   "change_id": "C5",
+   "functions": [
+    "observe_world",
+    "plan_strategy",
+    "macro_actions",
+    "queen_actions",
+    "scout_actions",
+    "army_actions",
+    "prune_state"
+   ],
+   "checks": [
+    "48-trace open-loop replay sweep",
+    "state_growth.py 40-minute match",
+    "T7 40-tick tree run with unit deaths leaves no stale role/last_cmd tags"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live SC2 game was run: replay checks are open loop (the recorded game does not react to the candidate commands), so closed-loop economic gains, gas-band calibration and mirror results are untested predictions.",
+  "Gas-band values ([175,75], [300,125], [400,200], [700,350]) and supply margins are calibration values."
+ ]
+}

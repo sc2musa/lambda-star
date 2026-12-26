@@ -1,0 +1,195 @@
+{
+ "agent_name": "coding_agent",
+ "decision": "candidate",
+ "candidate_id": "stage1-multi-nocritic-gen4",
+ "editing_parent_id": "initial",
+ "port_method": "Started from a byte copy of INPUT/evidence/policies/stage1-multi-nocritic-gen3/policy.py (parent initial plus gen3 deltas), as plan C01 allows; parent functions gen3 did not change are unchanged. gen4 edits are confined to the functions named in implementation_map.",
+ "evidence": [
+  "Replay of the recorded 06-stage1-multi-nocritic-gen3 observations 145-320 s: gen3 policy emits 0 SpineCrawler build intents (matches the game); the candidate emits its first at 187 s.",
+  "Root cause of the gen3 spine defect (diagnosed by replay): allin_static_defense ran after queen/roach spending with protected=False and never reserved, so 'spare_queen'/'allin_roach' reservations claimed every mineral each tick.",
+  "planner/plan.json C01-C07; evidence/DIGEST.md; feedback metrics quoted by the plan."
+ ],
+ "primary_hypothesis": "With sub-max probes removed (launch only on a 1.35x/1.1x advantage over a memory-plus-time-floor enemy estimate, max-and-trade, counter, 60-supply anti-stall or the 15:00 time guarantee) and an unseen reserve in commit checks, the army stops feeding into the enemy natural before the max; with 38-44 two-base drones and a ~4:30 third base it maxes earlier; and with real natural spines, 24 drones, leashed roaches and Queens in the fight, the s6/s7 all-ins become holdable.",
+ "predicted_observable_change": "Standard seeds: no launch milestone before about 9:00 except rule (a) or a counter (in offline replays of the recorded standard traces the first candidate launch was a counter at 650-1008 s); worker_target 38 on two bases; third_base_started milestone near 4:30-5:30 in live games (466-632 s on the recorded gen3 observations, which come from a slower economy). All-in seeds: allin_spine_intent_0/1 milestones and type-98 build intents within a few seconds of natural >= 90% (187-264 s in replays), leashed hold at allin_hold_point, Queens except the main injector attacking at the natural. Trace keys: state.army_estimate {e_mem,e_floor,e_est,v_own,v_home}, state.launch_metrics, state.launch_records, engagement.reserve.",
+ "possible_regressions": [
+  "Faster droning plus fewer early units may lose to a 6:00-8:00 timing; the E05 floor (0.6/0.4 x E_est) is the only guard besides early_pressure.",
+  "Without probes E_mem may stay low, so pre-max rules rarely fire; launches then rely on counter, max_trade, anti-stall (150 supply, 60-supply group) and the 15:00 time guarantee.",
+  "The unseen reserve can turn counter-launch contacts at the enemy natural into holds/retreats.",
+  "The leash ignores out-of-leash ranged pokes unless they damaged us in the last 3 s.",
+  "Lair now waits for 32 workers (ST4) instead of 24.",
+  "Forward spines (B05) cost about 300 minerals plus 2 drones after 8:00."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output): loads; root name stage1-multi-nocritic-gen4; 42 UNIT_TYPES (parent/gen3 list retained, includes 93 and 109); BT unchanged (7 parallel leaves).",
+  "35/35 synthetic and multi-tick behavior assertions pass (listed in static_validation.json): spine intents, spine outranks roach, all-in worker target 24, leash filter/return/attacker/grouped reinforcement, Queens join except main injector, concede to ramp, C02 tests 1-4 plus the 180 s wait, anti-stall 60-supply rule and launch record, C03 reserve/max_trade/near-home, C05 worker 38/early_pressure 28/gas at 28/third-base gate/E05 severe floor, B05 forward spine one at a time, C06 pruning of allin_join, formation_geometry and launch_records.",
+  "Full-tree replays of all 16 evidence traces (observations as recorded; commands not executed): 0 exceptions; 0 intents that the adapter actor/target/map checks would reject; p95 tick 9.0-175.4 ms, max 13.7-287.3 ms; final state 72-478 KB.",
+  "Same-trace cost comparison, 02-initial (39 min): candidate p95 123.6 ms / final state 462 KB vs gen3 119.0 ms / 478 KB. 04-stage1-multi-nocritic-gen3 via state_growth.py: candidate mean 23.9 ms, final 397 KB vs gen3 24.2 ms, 425 KB.",
+  "state_growth.py --match 03-stage1-multi-nocritic-gen3 found formation_geometry rising to 122 KB (gen3: 35 KB) while units levelled off. Fixed by pruning unreferenced geometry; the 03 replay then ended at 175 KB total state.",
+  "Same-trace cost comparison, 07-initial (the slowest trace, 39 min, 10 bases), run in parallel: candidate mean 71.1 / p95 164.6 / max 268.3 ms / 478 KB vs gen3 70.5 / 161.4 / 268.7 ms / 479 KB."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C01-identity-and-zerg3-port",
+   "functions": [
+    "module docstring",
+    "UNIT_TYPES",
+    "initial_state",
+    "initialize_revision_state"
+   ],
+   "checks": [
+    "C01_load_and_identity",
+    "C01_tree_retained",
+    "16-trace full-tree replay without exceptions"
+   ],
+   "status": "done"
+  },
+  {
+   "change_id": "C02-premax-launch-discipline",
+   "functions": [
+    "enemy_floor_value",
+    "enemy_memory_value",
+    "update_army_estimate",
+    "launch_readiness",
+    "select_army_mode",
+    "max_trade_launch",
+    "launch_army",
+    "record_launch",
+    "forward_base_spines",
+    "choose_plan"
+   ],
+   "checks": [
+    "C02_test1_30_supply_no_memory_no_launch",
+    "C02_test2_advantage_launch",
+    "C02_test3_max_trade_regardless_of_estimate",
+    "C02_test4_time_guarantee",
+    "C02_time_guarantee_waits_180s",
+    "C02_anti_stall_needs_60_supply",
+    "C02_anti_stall_fires_at_60_eligible_supply",
+    "C02_launch_record_written",
+    "B05_forward_spine_build",
+    "B05_one_at_a_time",
+    "standard-trace replays: first launch is a counter at 650-1008 s"
+   ],
+   "status": "done"
+  },
+  {
+   "change_id": "C03-commit-reserve-check",
+   "functions": [
+    "local_engagement_metrics",
+    "unseen_enemy_reserve",
+    "engagement_decision"
+   ],
+   "checks": [
+    "C03_reserve_blocks_commit_at_enemy_natural",
+    "C03_max_trade_commits",
+    "C03_near_home_commits"
+   ],
+   "status": "done"
+  },
+  {
+   "change_id": "C04-allin-defense-execution",
+   "functions": [
+    "worker_target",
+    "allin_static_defense",
+    "allin_spine_site",
+    "execute_opening",
+    "allin_defense_production",
+    "army_production",
+    "allin_hold_point",
+    "allin_approach_point",
+    "allin_fight_active",
+    "allin_leash_anchors",
+    "allin_leash_enemies",
+    "record_allin_damage_points",
+    "allin_leash_control",
+    "home_role_control",
+    "allin_main_injector",
+    "allin_queen_control",
+    "queen_actions",
+    "update_allin_concede",
+    "valid_mineral_targets",
+    "update_allin_read"
+   ],
+   "checks": [
+    "C04_allin_spine_two_build_intents",
+    "C04_recorded_obs_spines_candidate_vs_zerg3",
+    "C04_spine_outranks_roach",
+    "C04_allin_worker_target_24",
+    "C04_leash_ignores_out_of_leash_poke_and_returns",
+    "C04_leash_engages_enemy_inside_9_of_natural",
+    "C04_leash_includes_recent_attacker",
+    "C04_new_roach_gathers_at_ramp_during_fight",
+    "C04_group_of_4_joins",
+    "C04_queens_join_natural_fight_except_main_injector",
+    "C04_concede_moves_hold_to_ramp"
+   ],
+   "status": "done"
+  },
+  {
+   "change_id": "C05-standard-economy-acceleration",
+   "functions": [
+    "worker_target",
+    "gas_demand",
+    "growth_expansion_due",
+    "standard_third_base_due",
+    "remembered_enemy_army_near_bases",
+    "select_expansion",
+    "army_floor_status",
+    "home_defense_value",
+    "army_production",
+    "next_technology",
+    "macro_actions",
+    "choose_plan"
+   ],
+   "checks": [
+    "C05_two_base_worker_target",
+    "C05_early_pressure_cap_28",
+    "C05_gas_two_at_28_workers",
+    "C05_third_base_gate",
+    "C05_E05_severe_floor_army_first",
+    "replay milestones branch_standard/third_base_started"
+   ],
+   "status": "done"
+  },
+  {
+   "change_id": "C06-state-and-trace-hygiene",
+   "functions": [
+    "prune_own_unit_records",
+    "prune_histories_and_timers",
+    "record_launch",
+    "record_allin_damage_points"
+   ],
+   "checks": [
+    "C06_allin_join_cleared_without_latch",
+    "C06_allin_join_pruned_to_alive",
+    "C06_formation_geometry_unreferenced_pruned",
+    "C06_launch_records_window",
+    "state_growth.py on 03/04 traces",
+    "16-trace replay p95/max/state size"
+   ],
+   "status": "done"
+  },
+  {
+   "change_id": "C07-deferred",
+   "functions": [
+    "late_army_type",
+    "next_army_type"
+   ],
+   "checks": [
+    "No code added: plan defers C07; retained gen3 late-game functions exercised by the 16-trace replay"
+   ],
+   "status": "deferred_by_plan"
+  }
+ ],
+ "unresolved_limitations": [
+  "Every check is offline. Replayed observations come from games played by other policies, so live game effects are untested: spine foundations, drone counts, third-base timing and how fights turn out.",
+  "C03 converts the unseen reserve from resource value to score_force weight units with a constant divisor of 50 (VALUE_PER_WEIGHT; Roach 100 maps to 2). This is an implementation assumption.",
+  "Plan C02 example (1) quotes E_est 2400 at 7:00; the plan's own table gives 0.8 x 2100 = 1680. The table is implemented as written.",
+  "Interface gaps (no creep/pathing/ramp data, no ability availability, no adapter results in the next observation) are handled by the plan's fallbacks: fixed offsets with no_effect retries, energy thresholds and locks, and confirming by observed foundations or units.",
+  "On the longest recorded games (10 bases, maxed armies) the tick p95 reaches 120-175 ms, above the plan MP07 prediction of < 100 ms. gen3 matches this on the same traces, so it is inherited cost, not a gen4 regression; it was not optimized in this call."
+ ]
+}

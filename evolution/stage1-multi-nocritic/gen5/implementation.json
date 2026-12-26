@@ -1,0 +1,65 @@
+{
+  "agent_name": "coding_agent",
+  "decision": "candidate",
+  "candidate_id": "stage1-multi-nocritic-gen5",
+  "editing_parent_id": "initial",
+  "port_method": "policy.py and root.json start as byte copies of INPUT/evidence/policies/stage1-multi-nocritic-gen4 (the parent initial plus the gen3 and gen4 deltas), as plan C01 requires. Only the functions named in the implementation map were changed or added; all other gen4 functions are byte-identical.",
+  "evidence": [
+    "planner/plan.json C01-C09 (no Critic in this ablation; review_issue_context has no open issues)",
+    "04-stage1-multi-nocritic-gen4 trace 250-345 s, inspected tick by tick: own lings alternate attack (64,109)/(37,138) and never reach the main; 15-17 drones receive move orders (evacuation) while minerals stay at 50 and larvae reach 19; the main Hatchery dies at 5:40",
+    "Replay of all 16 supplied traces through the gen5 tree: no exceptions; worker_target never 0; phase never end_game before 1200 s; 0 drone move orders within 10 of a visible threat",
+    "20/20 synthetic multi-tick behavior tests built from real 04-zerg-4 states (static_validation.json)"
+  ],
+  "primary_hypothesis": "If the read is latched, gen5 keeps drones to 20-22 until 225 s, then cuts to roaches, so the bot holds 20+ drones and 8+ roaches. The army defends whichever structure is attacked and does not oscillate. Drones keep mining unless a real threat and a safe base both exist. Capacity, worker_target and phase no longer collapse, and a lost base is rebuilt with a 2:1 drone split. Together these turn the 4:19-5:00 read games (seeds 5/6) into survivals without changing standard-game launches.",
+  "predicted_observable_change": "Read games: milestones read_cut_<n> (time_225 or enemy_army_within_40) and read_drone_window_end_<n>; drones >= 20 at 3:30; 1 natural spine with ling-only evidence, 2 with a/b/c evidence; 3 Queens; read_gas_throttle_<n> keeps gas near 100-250. Home fights: defend_target_first / defend_target_switch_<n> milestones; home units and Queens attack-move toward the attacked structure, and lone reinforcements gather at the staging townhall. Workers: worker_transfer_threat_<kind> (gather to another base) only for banelings or a heavy unfavorable threat; worker_surround_lings for undefended ling raids; no move orders into threats. Recovery: recovery_enter/exit_<n>, priority_rebuild_89/97/86, recovery_spine_<n>; worker_target >= min(drones,16); no end_game before 20:00. Standard games: launch kinds and first launch identical to gen4 in the 3 compared standard traces. worker_target/gas_demand/next_technology differ only where C05 changed usable_bases/capacity, plus off-by-one replay artifacts.",
+  "possible_regressions": [
+    "C05 makes usable_bases ignore transient enemies (gen4 dropped to 1 when any enemy was near the natural). In standard traces this raises worker_target earlier (e.g. 18 -> 34 at 5:34 in 00) and can start the Lair earlier (03, 5:42). Both are plan-intended but change the standard branch.",
+    "The read drone window can leave fewer roaches at 4:15-4:30 against the fastest ling hit; the cut is latched at 225 s or on the first sighting of an army of 4+ supply within 40 of a townhall.",
+    "Keeping drones mining near up to 8 lings can lose a few drones; the surround only runs when no defender is within 25.",
+    "defend_target hysteresis can hold the army at one base while a second, smaller cluster hits another; the 2x override (plus a gap of 2 score points) and the 2 s clear rule limit this.",
+    "Queens at an attacked base engage there instead of injecting until the threat clears."
+  ],
+  "offline_checks": [
+    "Loader: input/code_policy.py PolicyInstance.from_directory(output) loads; root name stage1-multi-nocritic-gen5; 7-leaf parallel tree unchanged; UNIT_TYPES superset of the parent's (41 -> 42 retained from gen4); referenced unit/ability IDs (9, 86, 89, 91, 97, 98, 99, 104, 105, 110, 126, 151, 1183, 3666) verified in ids.json.",
+    "C02a PASS: read latched at 188 s, 17 effective workers, 2 larvae, 150 minerals, Warren 79% -> trains [104, 104], no roach/ling.",
+    "C02b PASS: 230 s, cut time_225, Warren ready, 4 roaches, 100/50, 2 larvae -> trains [110].",
+    "C02b2 PASS: after the cut with 14 drones and 6 larvae -> drones and roaches mixed (1 of 3 larvae drones).",
+    "C02c PASS: ling-only evidence, 600 minerals, 12 ticks -> exactly 1 spine build intent. C02c2 PASS: Warren evidence before 250 s -> 2.",
+    "C02d PASS: read gas throttle -> extractor target 1 at 220 gas, held at 150, back to 3 at 80.",
+    "C03 PASS: 5 lings hitting the main Hatchery with the army at the natural -> defend target at the main on all 6 ticks, >= 3 consecutive ticks with every army order toward the main, all 6 units moved > 5 closer (simulated accepted orders and movement).",
+    "C03b PASS: a weaker 2-ling cluster at the natural for 8 s -> 0 target flips. C03c PASS: a spare Queen at the natural does not walk into an unfavorable main fight. C03d PASS: a lone new roach in the main waits at the staging townhall while 14 enemy roaches hit the natural.",
+    "C04a PASS: 4 lings at the main with own lings within 25 -> 0 worker move intents over 3 ticks. C04b PASS: 3 banelings at the main mineral line -> 16 gather intents to natural patches, 0 moves. C04c PASS: no safe townhall and no drone damage -> 0 moves. C04d PASS: 3 lings hitting undefended drones -> 6 drones attack, then are released and re-gather when the lings are gone.",
+    "C05a PASS: enemy ling 17 from the only Hatchery -> capacity 16, worker_target 16 = drones (gen4 on the same observation: capacity 0, worker_target 1).",
+    "C06a PASS: 600 s, 1 base, 13 drones, no enemy, 6 larvae, 400 minerals -> recovery active, trains [104, 104] (2 of 2 larva units drones), floor deficit (not severe). C06b PASS: replacement natural build intent after 27 ticks of simulated builder travel. C06c PASS: destroyed Pool -> Pool build intent first, no larva spending. C06d PASS: E_est_rec 2100 vs E_est 3360, floor not severe.",
+    "Full replays of all 16 supplied traces (8 gen4, 8 parent; up to 6721 ticks each): 0 exceptions, 0 ticks with worker_target 0 while a resource base exists, 0 end_game labels before 1200 s, 0 drone move orders within 10 of a visible threat.",
+    "C07 milestones observed in 04/05 replays: read_cut_1, read_drone_window_end_1, read_gas_throttle_1, defend_target_first/switch_n, worker_transfer_threat_baneling/heavy, worker_surround_lings, recovery_enter_1/exit_1, resource_base_lost_n, priority_rebuild_86.",
+    "State growth: input/state_growth.py on 00-initial and 04-initial (40 min) -> total state levels off at 400-480 KB with 200-290 own units; no gen5 key among the largest; final 189-480 KB across all 16 replays.",
+    "Performance: paired concurrent replay of 00-initial: gen4 p95 117.4 / max 189.2 / mean 53.8 ms; gen5 p95 114.4 / max 197.7 / mean 52.9 ms (this machine, replay load).",
+    "C08: gen4 vs gen5 ticked on the same observations of 00/03/07-zerg-4 (standard wins): identical launch kinds and identical first launch (time, kind, reason) in all 3; queen_target 0 mismatches. Every worker_target/gas_demand/phase/next_technology difference coincides with a C05 input change (usable_bases/capacity/phase) except 16/21/75 worker_target ticks off by 1 and one Lair proposal; these come from divergent provisional drone requests in replay."
+  ],
+  "implementation_map": [
+    {"change_id": "C01-identity-and-zerg4-port", "functions": ["module docstring", "root.json name", "UNIT_TYPES (retained)", "initialize_revision_state"], "checks": ["Loader check", "Full replays of 16 traces without exceptions"]},
+    {"change_id": "C02-read-branch-economy-and-production", "functions": ["allin_defense_production", "read_larva_choice", "read_cut_active", "record_read_window_end", "visible_enemy_army_near_towns", "army_production", "worker_target", "allin_static_defense", "read_static_defense", "read_spine_goal", "execute_opening", "queen_target", "manage_queens", "selected_gas_targets", "read_gas_throttle", "update_allin_read"], "checks": ["C02a", "C02b", "C02b2", "C02c", "C02c2", "C02d"]},
+    {"change_id": "C03-home-defense-target-and-grouping", "functions": ["threat_clusters", "update_defend_target", "switch_defend_target", "defend_control", "defend_group_gate", "defend_staging_point", "defend_engageable", "defend_local_assessment", "enemies_retreating", "defend_queen_control", "defend_injectors", "home_role_control", "allin_leash_control", "allin_queen_control", "queen_actions", "home_assessment", "army_self_defense_threat", "record_allin_damage_points", "choose_plan"], "checks": ["C03", "C03b", "C03c", "C03d", "replay defend-switch counts in static_validation.json"]},
+    {"change_id": "C04-worker-safety-without-income-loss", "functions": ["worker_threat_assessment", "worker_line_point", "record_worker_damage", "emergency_worker_surround", "worker_evacuation_actions", "worker_transfer_episode", "worker_damage_steps", "worker_refuge_base", "worker_retreat", "release_worker_to_mining", "valid_mineral_targets", "harvest_actions", "route_builder", "recovery_actions", "construction_workers"], "checks": ["C04a", "C04b", "C04c", "C04d", "replay invariant: 0 drone moves within 10 of a threat"]},
+    {"change_id": "C05-base-capacity-and-phase-stability", "functions": ["base_contested", "mining_capacity", "worker_target", "select_phase"], "checks": ["C05a", "C05a-ref (gen4 contrast)", "replay invariants: worker_target never 0, no end_game before 1200 s"]},
+    {"change_id": "C06-recovery-economy-and-priority-rebuild", "functions": ["record_base_losses", "update_recovery_economy", "recovery_active", "recovery_split_active", "army_floor_status", "update_army_estimate", "army_production", "priority_rebuild", "rebuild_site_clear", "claim_priority_reservation", "structure_was_ready", "recovery_static_defense", "macro_actions", "observe_world"], "checks": ["C06a", "C06b", "C06c", "C06d", "replay milestones priority_rebuild_86 (04, 05)"]},
+    {"change_id": "C07-state-trace-hygiene-and-milestones", "functions": ["initialize_revision_state", "prune_zerg5_records", "prune_own_unit_records", "prune_state", "milestone"], "checks": ["state_growth.py on 00/04-initial", "final state sizes in 16 replays", "milestones in 04/05 replays", "paired timing"]},
+    {"change_id": "C08-unchanged-standard-play-guard", "functions": ["worker_target", "gas_demand (unchanged)", "next_technology (unchanged)", "launch_readiness (unchanged)"], "checks": ["gen4 vs gen5 side-by-side on 00/03/07-zerg-4 (static_validation.json zerg4_side_by_side_C08)"]},
+    {"change_id": "C09-deferred", "functions": ["none: deferred by plan; engagement_decision and the combat doctrine are unchanged gen4 code"], "checks": ["not implemented by design; C08 comparison shows unchanged launch behavior"]}
+  ],
+  "deviations_and_calibrations": [
+    "Defend 2x override also requires a score gap >= 2, so single-ling clusters do not flicker (observed in the 04 replay); staging gather radius 10.",
+    "The thin-economy recovery trigger (workers < 30, mining_bases <= 1) and the one-base state.recovery flag start at 300 s, so the opening is not treated as recovery.",
+    "Before the Warren is ready and after 20 drones, read larvae make up to 6 Zerglings, then are kept for roaches (the plan does not cover this case).",
+    "While the read is latched its larva rule owns production; the C06 2:1 split applies after release, and the R3 drone floor (below 16) applies during the read.",
+    "Without a natural, no read spines are built; main-ramp spines only after a concede, as the plan states.",
+    "Home-area damage points (within 30 of an own townhall) feed clusters, so a hit scout far away never creates a defend target."
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run: replays feed recorded gen4/parent observations, and our own commands are not executed there. Game outcomes and the predicted drone/roach counts are untested.",
+    "Synthetic tests simulate accepted orders and straight-line movement; pathing, congestion and unit collisions are not modeled.",
+    "allin_fight_active is retained but no longer called (its role moved to defend_target)."
+  ],
+  "changed_files": ["policy.py", "root.json", "proposal.json", "response.md", "tool_journal.json", "static_validation.json"]
+}

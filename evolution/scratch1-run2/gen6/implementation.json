@@ -1,0 +1,78 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch1-run2-gen6",
+ "editing_parent_id": "scratch1-run2-gen5",
+ "evidence": [
+  "plan.json E1-E7: parent won 24/24. At cheat levels it fights 9:00-21:00 trades 2-3 upgrade levels behind (07: missile +1/+2/+3 at 10:43/13:04/17:53 vs the enemy's 7:49/10:07/12:45).",
+  "E3: in all 24 parent traces build mode lasted until 533-600 s and held missile +1 (first queued 356-590 s) and Glial (325-588 s) behind the build-mode research gate.",
+  "E4: the Hive was first ordered at 761-808 s in 06/07/13/15 although the Pit was ready ~600 s; the Lair was training queens or researching Pneumatized Carapace."
+ ],
+ "primary_hypothesis": "Core research released from the build-mode gate, a second Evolution Chamber at 6:30 and a reserved Hive (Lair kept free) give +1/+1 near 8:30-9:00 and +3/+3 about 3 min earlier. This costs about 10-20 s of drone/army spending and leaves the parent economy, waves, posture and micro unchanged, so long cheat-level trades should favour us more.",
+ "predicted_observable_change": "Research intents 2/59 appear soon after the Lair/Evo are ready (~5:40-6:45) instead of 6:00-9:50. Evo 2 is built at ~6:30. completed_upgrades_at_600 rises by >= 1.5 on the paired mean. A Hive order (Lair order 1218) appears by ~11:00 when the Pit is ready. No Queen is trained at the Lair while the Hive is due. ready_drones_at_600 falls by <= 3.",
+ "possible_regressions": [
+  "Research reservations (one per idle producer) delay drones/army by about 10-20 s in total between 5:30 and 8:30. Under attack they are not made.",
+  "Gas for upgrades means 2-4 fewer hydras around 8:00.",
+  "The Hive reservation (200/150) after 10:00 may delay one remax by seconds. Queen replacement waits when the Lair is the only idle hall and a queen exists."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output) loads. The root name equals request.json candidate_id. UNIT_TYPES are identical to the parent's.",
+  "Fixture C1 (game 07, t=428.9 s, build mode, idle Evo): the candidate orders Glial with 105 spare minerals before research (< cost+100); the parent needed 200. PASS",
+  "Fixture C1 reservation (60 minerals/30 gas, build mode): the candidate reserves 200 (Glial at the Warren + missile +1 at the single Evo, one per producer); the parent reserves 0. PASS",
+  "Fixture C1 under attack (4 enemy roaches at our hall): research reserves nothing; the full tree emits attack/build/gather/move intents without research. PASS",
+  "Fixture C2: at 428.9 s with 1 ready Evo the plan has [90, 2, False, False]; at 330 s with 40 drones there is no Evo 2 entry. PASS",
+  "Fixture C3 (game 15, t=600 s, Pit ready, idle Lair, rich): exactly one command on the Lair, train HIVE 101 (parent: train Queen there); no research 62. PASS",
+  "Fixture C3 queens (Hive unaffordable, one queen left): the queen trains at a Hatchery, not the Lair. PASS",
+  "Fixture C3 poor (180/40): the Hive reserves and no larva is spent; the parent spends 2 larvae. PASS",
+  "Open-loop replay of all 24 recorded parent traces through parent and candidate: 0 exceptions; candidate p95 tick 1.54-3.97 ms, max <= 15.65 ms; Glial/missile +1/Hive gates open 90-180 s earlier in 05/07/11/15/23; 0 Lair queens after 600 s.",
+  "state_growth.py --match 23-scratch1-run2-gen5 --policy output: mean 1.4 ms, worst 12.0 ms; state 5-21 KB growing only with own units; no new state collection added."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "research_upgrades",
+    "under_attack"
+   ],
+   "checks": [
+    "Fixture C1 build-mode research with < cost+100 spare",
+    "Fixture C1 one reservation per idle producer",
+    "Fixture C1 under attack reserves nothing",
+    "Open-loop replay of 24 traces (Glial/+1 gate times)"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "structure_plan",
+    "tech_construction"
+   ],
+   "checks": [
+    "Fixture C2 Evo 2 entry at >= 6:30 non-deferrable",
+    "Fixture C2 no Evo 2 at 5:30 with 40 drones"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "hive_started",
+    "hive_due",
+    "queen_halls",
+    "queen_production",
+    "structure_plan",
+    "tech_construction",
+    "research_upgrades"
+   ],
+   "checks": [
+    "Fixture C3 Hive morph on idle Lair and no research 62",
+    "Fixture C3 queens not trained at the Lair",
+    "Fixture C3 unaffordable Hive reserves",
+    "Open-loop replay: Hive gate 644 vs 808 s (15), 0 Lair queens after 600 s"
+   ]
+  }
+ ]
+}

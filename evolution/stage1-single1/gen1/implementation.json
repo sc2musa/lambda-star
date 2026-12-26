@@ -1,0 +1,39 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "evidence": [
+    "Parent initial went 2W/4L/2TL vs Harder Zerg. Seeds 6/7 were lost to a 1-base Roach timing at about 4:50 that the parent never detected. Long games maxed late on 3-4 bases with an army idling at home (evidence digests).",
+    "Offline simulator (synthetic, not SC2): quiet scenario: pool 59 s, natural 94 s, Warren 161 s, 6 halls and 57 drones at 600 s, maxed attack launched at 733 s. Macro scenario with an 8 Roach + 10 Ling wave at 420 s: held, maxed attack at 755 s. Rush scenario with 9 Roaches + 16 Lings at 250 s: rush detected at 112 s, 3 natural spines, wave killed, 30 drones by 540 s, 76 by 960 s, attack at 944 s.",
+    "Trace replays of recorded observations (seeds 001, 006, 008) ran with no exceptions: mean 0.5-2.1 ms/tick, worst 8.1 ms; state at most about 20 KB."
+  ],
+  "primary_hypothesis": "Scouting the 1-base Roach timing and answering it with natural spines + Roaches prevents the seed 6/7 losses. A capacity-driven 5-6 base economy plus explicit attack/retreat/counter rules gets the army into the enemy half and converts long games into wins.",
+  "predicted_observable_change": "Pool at 55-70 s, natural at 85-110 s, Warren at about 165 s. A rush_reason is logged in state when the enemy natural is missing at 112-150 s, and 1-3 spines appear at the natural. 5+ halls and about 50+ drones at 10:00. army.launches > 0 with the reason maxed_supply/army_supply_threshold/counter_after_defense by about 13:00. Every plan change maps to functions below.",
+  "possible_regressions": [
+    "False rush reads when the enemy natural is outside overlord vision cost about 2 minutes of drones.",
+    "An early push at 56 supply vs an unseen larger army; the retreat rule bounds losses.",
+    "Spine/expansion placement failures on unusual terrain; backoff and 'near' placement fallback.",
+    "The simulator's income/combat are crude; live behavior (pathing, real combat) is unverified."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('.') loads policy.py + root.json (assemble step after every edit): OK, 2570 lines, 11 leaves.",
+    "t_sim quiet 960 s: no exceptions; pool 59 s, natural 94 s, Warren 161 s, Lair morph 370 s, 57 drones/6 halls at 600 s, maxed attack 733 s, enemy half 743 s, state <= 9 KB.",
+    "t_sim macro 960 s: wave at 420 s defended (defenses=1), 65 drones at 660 s, attack at 755 s.",
+    "t_sim rush 960 s: rush_detected_at 112 s, 3 spines, 9 Roach + 16 Ling wave killed (enemy_killed_110 = 9), drones 21 at 420 s -> 30 at 540 s -> 76 at 960 s; halls 5 (no replacement-expansion spam after the needs_room fix); maxed attack at 944 s.",
+    "Earlier failure found and fixed in the rush sim: 9 halls and Pit/Hive/4 spores at 28-31 drones; fixed by economy gates in expansion_due/build_structures/upgrade_allowed/static_defense_wanted.",
+    "t_replay seed-700400001 (6721 ticks): no exceptions, mean 2.09 ms, worst 8.1 ms, modes gather/attack/defend = 1937/3454/1330, 13 launches, 0 retreats.",
+    "t_replay seed-700400006 (1354 ticks): rush flagged (early_enemy_army_outside_base at 251 s), defenses 2, mean 0.54 ms.",
+    "t_replay seed-700400008 (6568 ticks): no exceptions, mean 1.71 ms, worst 6.3 ms, state 12-17 KB.",
+    "input/state_growth.py --match seed-700400001 --policy .: 6721 ticks, mean 2.1 ms, worst 7.0 ms; total state 1-22 KB; every key bounded (enemy_units <= 8 KB, last_cmd <= 7 KB, falls as own units fall)."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["build_structures", "ensure_tech_building", "start_build", "manage_expansions", "manage_extractors", "manage_static_defense", "static_defense_wanted", "static_spot", "produce_supply", "train_queens", "wants_scout_lings"], "checks": ["t_sim quiet: pool 59 s, natural 94 s, gas 83 s, Warren 161 s", "t_sim rush: 3 natural spines before the 250 s wave"]},
+    {"change_id": "C2", "functions": ["detect_rush", "assess_threat", "set_economy_targets", "set_army_targets", "choose_larva_product", "research_upgrades", "lair_due_now"], "checks": ["t_sim rush: rush_detected_at 112 s, wave killed, economic recovery to 76 drones", "t_replay seed-700400006: rush flagged at 251 s"]},
+    {"change_id": "C3", "functions": ["set_economy_targets", "expansion_due", "next_expansion_site", "site_blocked", "manage_workers", "balance_gas", "balance_bases", "evacuate_workers", "reserve", "hold", "reserve_inflight_builds"], "checks": ["t_sim quiet: 6 halls / 57 drones at 600 s", "t_sim rush: halls stay at 5 with 30-47 drones (needs_room gate)"]},
+    {"change_id": "C4", "functions": ["army_strategy", "attack_ready", "attack_threshold", "begin_attack", "begin_retreat", "choose_attack_target", "refresh_attack_target", "army_actions", "gather_units", "defend_units", "retreat_units", "attack_units", "march_group", "reinforce"], "checks": ["t_sim quiet/macro/rush: launches=1 by maxed_supply at 733/755/944 s and enemy half reached", "t_replay seed-700400001: 13 launches, counters 6, defenses 19"]},
+    {"change_id": "C5", "functions": ["fight", "pick_target", "try_bile", "dodge_banelings", "queen_actions", "try_inject", "try_transfuse", "try_queen_tumor", "spread_tumors", "morph_overseers", "overseer_actions"], "checks": ["t_sim events (final runs): inject casts 82-113, queen tumors 20-23, bile 10-15 in quiet/macro (0 in rush)", "t_replay: casts emitted without exceptions"]},
+    {"change_id": "C6", "functions": ["set_army_targets", "choose_army_unit", "morph_ravagers", "morph_townhall", "spire_wanted", "upgrade_allowed", "research_upgrades", "build_structures"], "checks": ["t_sim quiet: Lair, 2 evos, den, Glial/+1/+1/Grooved/Muscular/+2 sequence in the log", "rush sim: Pit/Hive deferred until workers >= 46"]},
+    {"change_id": "C7", "functions": ["overlord_posts", "overlord_actions", "ling_scouting", "remember_enemies", "finish_enemy_estimates", "update_site_vision"], "checks": ["t_sim rush: overlord at the enemy natural post sees no hatch at 112 s -> rush", "state_growth: enemy memory bounded"]},
+    {"change_id": "C8", "functions": ["reconcile_builds", "reconcile_recent", "reserve_inflight_builds", "prune_state", "observe", "index_observation"], "checks": ["state_growth seed-700400001: all keys bounded, max 22 KB", "t_sim: build failures from spent minerals eliminated after hold()"]}
+  ]
+}

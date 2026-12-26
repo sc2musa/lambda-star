@@ -1,0 +1,44 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run1-gen2",
+  "evidence": [
+    "Parent scratch1-run1-gen1: 18/18 wins Medium..CheatVision, 0/6 vs CheatMoney/CheatInsane (evidence/DIGEST.md).",
+    "06 trace 505-545 s: 12 forward units fought a 20-26 unit wave at the outer base while reinforcements were still at the natural; 8:29-10:28 lost 7200 vs 2575.",
+    "15/22 traces 960-1500 s: gas workers 24 -> 6/0 as geysers depleted (8 extractors still counted), 3-8.6k minerals and 35-83 idle larvae; Zerglings banned by the Banelings flag.",
+    "Peak visible enemy army power >= 45 before 10:00 in all six cheat losses and in 03/13/21 wins; 15-41 in the other wins (parent traces)."
+  ],
+  "primary_hypothesis": "Gathered local-strength defense with Spines, extra Queens and burrowed Lurkers, drone evacuation, counterattacks after held defenses, and a late economy that replaces depleted geysers and spends mineral banks will turn some CheatMoney/CheatInsane losses into long games, time limits or wins, while the parent's unchanged opening, 7:00 attack and re-attack rules keep the non-cheat wins.",
+  "predicted_observable_change": "Cheat games: strong_enemy flag around 7:20-10:00; 2-3 Spines at the forward hall/natural and 5-7 Queens by 10:00; Lurker Den and Lurkers when the game passes ~9:00; the army waits at a staging point in front of the main/natural instead of engaging larger waves at outer bases; drones leave attacked bases; late game live extractors are replaced and banks stay below ~2.5k while larvae exist. Non-cheat games: same opening and first attack timing (7:00-7:30) as the parent.",
+  "possible_regressions": [
+    "strong_enemy also triggers in Harder/CheatVision (03, 13, 19, 21 replays): the time-fallback re-attack is disabled there and wins may come later.",
+    "Holding at staging can concede an outer base the parent would have saved (direct engagement only when the whole army is >= 1.5 x the wave).",
+    "Lurker burrow/unburrow commands are untested in a live engine; a Lurker could lag behind the army or stay burrowed after a mode change (timers retry every 1.5 s).",
+    "can_spend now lets gas-free units (Drones, Zerglings, Queens, Overlords) spend while a gas reservation is outstanding; tech timings driven by mineral reservations are unchanged but larvae no longer pause for gas.",
+    "Drone evacuation reduces mining during long sieges of an outer base."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance loads output/policy.py + root.json (API 1 syntax and registry checks); root name equals request.json candidate_id.",
+    "All UNIT_TYPES, ability ids (incl. 2332 MORPH_LURKER, 2108/2110 BURROWDOWN/UP_LURKER, 1163 BUILD_LURKERDEN), creation/research abilities and upgrade ids exist in ids.json; 25 BT leaves all registered.",
+    "Open-loop replay of all 24 parent traces (00-23) through the candidate: no exceptions; p95 tick 0.7-2.4 ms, max 5.2 ms; final state 2.1-8.0 KB.",
+    "state_growth.py --match 22-scratch1-run1-gen1 --policy output: 5182 ticks, mean 0.8 ms, worst 4.3 ms, total state <= 8 KB, no key growing with time (enemy_units follows sightings).",
+    "Behavior fixtures (54 assertions, all pass): live extractors/gas goal/drone target (T1); Roach->Zergling gas fallback and negative-gas-budget fix (T2); hold vs stronger outer-base wave, staging at core, disengage moves, no micro while holding, Queen moves to staging, direct engagement vs weak wave, gathered core engagement (T3); drone evacuation to the farthest safe base and none when locally defended (T4); time-fallback retained without flag, disabled with flag, counter window attack, visible-power flag at 45 not 40 (T5); lost-defense flag and held-defense counter (T6); strong-posture Spine site/near build, none without flag, Queen target +2 (T7); Lurker morph only under strong posture, burrow near enemies, unburrow to follow attack, no repeat within 1.5 s, stays burrowed with enemy in range, unburrow on retreat, no move/attack to burrowed Lurkers (T8); memory sight-clearing and 150 s expiry (T9); 400-tick fixture with dying Lurker/Hydralisk/enemy cohorts keeps lurk/enemy_units/roles bounded and state flat (T10); 70-tick kinematic defense: holds, gathers, engages at step 21 with local 48.8 vs 40, <= 6 orders per unit after fixing a staging-boundary oscillation (T11).",
+    "Open-loop replay decision counts: home-defense holds in non-cheat traces are brief (01: 4 ticks and 04: 12, measured before the direct-engage rule; 08: 19; 18: 2; 10 fell from 12 to 0 with the rule; 02/05/09/11/16/17 none), while cheat traces hold for hundreds of ticks (06: 532, 15: 1117 after the rule; 14: 511, 23: 569 before it)."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["live_extractors", "structure_wishlist", "drone_target", "assign_gas_workers"], "checks": ["T1 live extractors exclude depleted", "T1 extractor requested after depletion", "T1 drone target counts live extractors only"]},
+    {"change_id": "C2", "functions": ["gas_blocked_fallback", "choose_army_unit", "queen_target", "spine_anchors", "can_spend"], "checks": ["T2 gas-starved bank with Banelings flag makes Zerglings", "T2 roach fallback first", "T2 Zerglings when gas < 25", "T2 small bank does not make Zerglings", "T2 negative gas reservation does not block gas-free units"]},
+    {"change_id": "C3", "functions": ["core_halls", "compute_defense_plan", "defence_engage", "defend_orders", "queen_defend", "queen_abilities", "engagement_micro"], "checks": ["T3 hold/staging/disengage/no micro", "T3 Queen moves to staging", "T3 direct engagement vs weak wave", "T3 gathered core engagement", "T11 kinematic hold-gather-engage without command spam"]},
+    {"change_id": "C4", "functions": ["compute_threat", "threatened_halls", "safe_base_rows", "evacuate_threatened_bases", "assign_idle_drones", "balance_saturation", "reassign_orphan_drones", "assign_gas_workers"], "checks": ["T4 drones evacuated to another base", "T4 threatened base excluded from safe rows", "T4 locally defended base not evacuated"]},
+    {"change_id": "C5", "functions": ["remember_enemies", "clear_sighted_memory", "remembered_power", "update_flags", "army_strategy", "attack_ready", "track_defense_episode", "close_defense_episode", "army_floor"], "checks": ["T5 time fallback retained / disabled under strong", "T5 counter window attack", "T5 visible power flag 45 vs 40", "T6 lost-defense flag", "T6 held-defense counter", "T9 memory clearing and expiry"]},
+    {"change_id": "C6", "functions": ["spine_anchors", "spine_site", "structure_wishlist", "structure_point", "queen_target"], "checks": ["T7 Spine site in front of forward hall", "T7 near-placement build intent", "T7 no Spine without flag/pressure", "T7 Queen target +2"]},
+    {"change_id": "C7", "functions": ["structure_wishlist", "structure_point", "morph_lurkers", "lurker_target", "lurker_goal", "ground_enemies_near", "lurker_control", "current_army_by_type", "army_supply_with_pending", "lurker_count"], "checks": ["T8 morph under strong posture only", "T8 burrow near enemy, no other leaf commands", "T8 unburrow to follow attack, no repeat within 1.5 s", "T8 stays burrowed with enemy in range", "T8 unburrow on retreat"]},
+    {"change_id": "C8", "functions": ["prune_state", "initial_state", "clear_sighted_memory", "remember_enemies"], "checks": ["T10 bounded lurk/enemy_units/roles and flat state over 400 ticks", "state_growth.py on match 22", "24-trace replay state sizes"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run; Lurker morph/burrow casts, Spine placement on creep and evacuation pathing are verified only offline.",
+    "Calibration values (strong power 45, engage ratios 1.5/1.0/0.7/0.5, 150 s memory, Lurker counts) come from parent traces and are untested against the new behaviour.",
+    "Open-loop trace replay cannot show the candidate's own consequences (recorded units never follow its commands), so intent counts there are inflated."
+  ]
+}

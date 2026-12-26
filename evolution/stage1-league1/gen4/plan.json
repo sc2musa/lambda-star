@@ -1,0 +1,453 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "stage1-league1-gen4",
+  "editing_parent_id": "stage1-league1-gen1",
+  "evidence": [
+    "Parent gen1 won 8/8 Harder games (11:29-14:14) with a first attack at 505-530 s that never retreated in the early-aggression seeds (05/06 traces: attack 525 s / 505 s, single attack, Victory 13:28 / 12:10).",
+    "gen3 (parent + gen2 economy + late-game rules) beat the parent 8-0 in self-play (sp00-sp03 both slots: Lair 5:51-5:52 vs 6:07-6:42, upgrades by 10:00 4-6 vs 3-5, workers at 6:00 32-38 vs 29-30) but lost Harder seeds 700400006/700400007 (games 05/06, Defeat 23:22 / 28:46). gen2 lost seed 700400007 with the same economy.",
+    "The two lost seeds are exactly the games where early aggression was inferred before 3:00 (aggression_at 143.9 s and 150.4 s via late enemy natural / Warren seen); in self-play aggression_at was 205-219 s or never, in the other Harder seeds never except seed 5 (149-150 s, both won).",
+    "Game 06 trace, 400-550 s: parent reached 48.5 army supply at 505 s (21 Roach, 2 Ravager, 32 drones, gas bank 500-625) and launched at 505 s; gen3 had 41 supply at 505 s (17 Roach, 36 drones, gas 6-115), launched at 555 s and retreated at 575 s. first_twelve_army_in_enemy_half: parent 515/538 s, gen3 563/564 s in games 06/05.",
+    "gen3 game 05: attack 555 s -> retreat/defend 585 s; the 9:37 fight at the enemy third (117,60) lost 2425 vs 1450. Parent game 05 won the 9:10 fight 3375 vs 1925 and never retreated.",
+    "gen3 game 06 late gate: at 730 s army supply 73.5, own strength 77.7, remembered enemy 0.6, estimate 24.7 -> blocked only by the 80 army-supply floor; the army stayed in gather/defend from 650 s to 1700 s (2 attacks total, 18 defends) while the AI reached 200 supply at 17:30.",
+    "gen3 game 06 macro 780-1500 s: 9 townhalls with 118-130 ideal mineral slots but 32-43 drones, 91-141 idle larvae, minerals 15-375 and gas 246-802; 8 hatcheries started (05: 12, 29 failed builds). The late expansion rule counts only ready bases as mining bases, so expansions repeat while earlier ones are still building.",
+    "gen3 games 05/06: drones 39-46 at 10:00-12:00 falling to 18-37 while the AI had 68-75 workers; manage_larva sends every larva to army whenever remembered enemy strength exceeds ours (threat_need > 0), so drones are never rebuilt.",
+    "Diagnostics (feedback.json): parent vs gen3 completed_upgrades_at_600 3.25 vs 4.5 (paired +1.125), vespene_at_600 -91.6, rejected_intents 0 in all games, policy_tick_ms_p95 2.5-3.9 ms, final_policy_state_bytes 12.6-17.8 KB."
+  ],
+  "hypothesis": "The parent and gen3 share one winning skeleton (hatch-first, reactive Roach/Queen/Spine defense, ~8:30 Roach/Ravager push, Roach/Hydra follow-ups). gen3's greedy economy wins the mirror but costs ~7 army supply at 8:25 against the Harder AI's one-base Roach/Baneling builds, so its first push lands 50 s late into a larger AI army and the game turns into a long game that gen3's late rules lose (passive 80-supply gate, hatchery spam without drones, no drone rebuilding). Choosing the opening from scouting fixes the first problem: early aggression inferred by 3:00 keeps the parent's proven army-first rules until the first push launches (or 10:00); otherwise the gen3 greedy economy runs. Fixing the three long-game defects makes the games that the first push does not end recoverable instead of slow losses. Expected: 8/8 Harder wins (parity with the parent), >= 5/8 self-play wins against the parent, and long games that keep attacking and rebuild drones.",
+  "strategy": {
+    "win_condition": "RETAINED (parent): survive the Harder AI's 4-5 minute Roach/Zergling/Baneling timing with Roach/Queen/Spine defense on our creep, out-drone it from a hatch-first start, and kill it with a Roach/Ravager push at ~8:30 (>= 48 army supply) followed by Roach/Ravager/Hydra waves at >= 64 supply, aimed at remembered townhalls and then public expansions. NEW (gen4): the opening is chosen from scouting: early aggression inferred by 3:00 -> the parent's army-first safe branch until the first push launches; otherwise -> the gen3 greedy economy (mineral-first gas, Lair at 26 drones, threat-gated research) that beat the parent 8-0 in the mirror. If the pushes do not end the game, the army keeps attacking whenever it is clearly stronger than what it remembers (no fixed 80-supply floor), drones are rebuilt before hatcheries, and expansions follow saturation, so long games are remaxing trades rather than a slow economic collapse.",
+    "build_order": [
+      {
+        "id": "BO1",
+        "trigger": "game start (8 drones, 50 minerals, 3 larvae)",
+        "action": "RETAINED (parent): Drone from larva whenever 50 minerals are free, to 9-10 supply.",
+        "prerequisites": [],
+        "completion": "drones + drone eggs = 10",
+        "recovery": "No larva: wait; the overlord reservation (100) is protected once supply_left + pending < margin."
+      },
+      {
+        "id": "BO2",
+        "trigger": "supply_cap <= 12, >= 9 drones counted, supply_left + 8 x pending overlords < 4 (diagnostic ~0:14-0:20)",
+        "action": "ADOPTED (gen3, all branches): Overlord from larva (protected spend, margin 4).",
+        "prerequisites": [
+          "larva"
+        ],
+        "completion": "overlord egg observed (egg order / recent record)",
+        "recovery": "Retried every tick; while supply is short the overlord outranks every other spend."
+      },
+      {
+        "id": "BO3",
+        "trigger": "first overlord in production",
+        "action": "RETAINED (parent): Drones to 16 (counting eggs). Starting overlord flies to 9 tiles in front of the enemy natural; the second watches our natural approach.",
+        "prerequisites": [
+          "BO2"
+        ],
+        "completion": "16 drones counted (~0:55-1:10)",
+        "recovery": "Larva shortage: keep minerals for BO4."
+      },
+      {
+        "id": "BO4",
+        "trigger": "drones >= 14 and fewer than 2 townhalls counted; the nearest mining drone walks to the natural (300 minerals reserved while walking)",
+        "action": "RETAINED (parent): Hatchery placement exact on the natural = map.expansions location nearest our start (starts excluded).",
+        "prerequisites": [
+          "map.expansions"
+        ],
+        "completion": "Hatchery foundation within 5 of the site (~1:05-1:15)",
+        "recovery": "Builder dead/idle or no build order 1.6 s after the command: retry after 2 s (30 s after 3 failures); every 3rd failure blocks the site for 60 s and the next site is used."
+      },
+      {
+        "id": "BO5",
+        "trigger": "two townhalls placed or 2:00, and live extractors < gas_target (1 once 2 townhalls or 17 drones)",
+        "action": "RETAINED (parent): Extractor on the main geyser nearest the main hatchery (unit target = geyser tag).",
+        "prerequisites": [
+          "BO4"
+        ],
+        "completion": "Extractor foundation observed",
+        "recovery": "Other geyser after a failure; max 4 failures per geyser."
+      },
+      {
+        "id": "BO6",
+        "trigger": "no pool counted and (2 townhalls placed with >= 16 drones, or 1:45, or enemy lings near our start in the last 30 s)",
+        "action": "RETAINED (parent): Spawning Pool near the main hatchery opposite the mineral line (placement near).",
+        "prerequisites": [
+          "BO4"
+        ],
+        "completion": "SpawningPool foundation observed (~1:15-1:45)",
+        "recovery": "Retry at alternate lateral offsets; a destroyed pool is re-requested because its count is 0."
+      },
+      {
+        "id": "BO7",
+        "trigger": "pool in progress",
+        "action": "RETAINED (parent): Drones to 20 (opening target). Branch-dependent staffing of the first extractor: greedy branch and undecided (before the 3:00 classification) gas_per by bank band (3 while gas < 75 or minerals > 900; 1 above 175 with minerals < 500; 0 above 350); safe branch from the moment it is flagged: parent hysteresis (3 per extractor; 2 only with gas > 600 and minerals < 300).",
+        "prerequisites": [
+          "BO6"
+        ],
+        "completion": "19-20 drones; extractor staffed",
+        "recovery": "Destroyed extractor is re-requested when safe."
+      },
+      {
+        "id": "BO8",
+        "trigger": "Spawning Pool complete",
+        "action": "RETAINED (parent): Queen from each idle completed townhall (2 queens, protected while queens < townhalls); 1 Zergling pair for scouting (6 lings if enemy lings are near our start before 4:00 and no Warren).",
+        "prerequisites": [
+          "BO6"
+        ],
+        "completion": "2 queens counted; scout pair produced",
+        "recovery": "Dead queens are replaced to queen_target; a new scout pair 45 s after the scout dies."
+      },
+      {
+        "id": "BO9",
+        "trigger": "pool complete and (drones >= 20 or early aggression inferred or 2:50)",
+        "action": "RETAINED (parent): Roach Warren near the main.",
+        "prerequisites": [
+          "BO6"
+        ],
+        "completion": "RoachWarren foundation (~2:50-3:00)",
+        "recovery": "Re-requested whenever its count is 0."
+      },
+      {
+        "id": "BO10",
+        "trigger": "3:00 decision point: aggression_at set at <= 180 s -> safe branch; otherwise greedy branch (a later aggression keeps greedy with gen3's aggression adjustments)",
+        "action": "NEW (gen4): record state.opening_branch = 'safe' | 'greedy'. Safe branch (parent rules, including the parent overlord margins 3/4/6/10/16): second extractor once Warren counted and 21 drones; Lair after 4 Roaches + 26 drones with no hold; Evo at 30 drones with Lair; research paused while army_need > 8; Glial after 6 Roaches; 4 extractors at 30 drones with Lair. Greedy branch (gen3 rules): second extractor with Lair/aggression/30 drones; Lair at Warren + 26 drones from 3:30 (+4 Roaches/Ravagers under aggression); Evo at 28 drones with Lair; research paused only while threat_need > 8 before 9:00; Glial after 4 Roaches+Ravagers.",
+        "prerequisites": [
+          "BO9",
+          "overlord scout at enemy natural"
+        ],
+        "completion": "opening_branch is 'safe' or 'greedy' (visible in the 5 s state log)",
+        "recovery": "No scouting information by 3:00 (overlord killed): greedy unless aggression_at is already set; any later home threat is handled by the shared defend/army-need rules."
+      },
+      {
+        "id": "BO11",
+        "trigger": "two townhalls, < 3 resource bases, drones >= 24, >= 2:45, pool ready and no aggression hold",
+        "action": "RETAINED (parent): Third hatchery at the best free expansion (exact).",
+        "prerequisites": [
+          "BO4"
+        ],
+        "completion": "third Hatchery foundation (~3:30-4:30; later under the hold)",
+        "recovery": "Site with enemy ground combat units seen within 15 in the last 10 s is skipped; retry/backoff as BO4."
+      },
+      {
+        "id": "BO12",
+        "trigger": "safe branch: army supply >= 48 and own strength >= 1.2x remembered enemy after 5:15 (diagnostic 8:25-8:45); greedy: same launch rule (diagnostic 8:15-9:05)",
+        "action": "RETAINED (parent): first Roach/Ravager push from staging. NEW (gen4): in safe games the branch lasts while that push is attacking and ends when it is resolved (army leaves attack mode after 8:00) or at 15:00; greedy games are relabelled post_push at launch or 10:00. From post_push on, the greedy/gen3 economy and research rules apply.",
+        "prerequisites": [
+          "BO10"
+        ],
+        "completion": "army_mode attack with launch_supply >= 34-48; opening_branch post_push once the push is resolved (safe) or launched (greedy)",
+        "recovery": "Push repelled: retreat to staging, caution 1.4x for 60 s, re-launch by the same thresholds; the branch does not revert."
+      }
+    ],
+    "economy_and_expansion": [
+      "RETAINED (parent): Drone targets (counting eggs): opening 20; early_game 32 (44 with 3 townhalls counted); mid_game 50 (60 with >= 3 mining bases); late/end 70 (75 with >= 5 mining bases and < 300 minerals). Capped by mining slots (ideal harvesters of ready townhalls + 3 per live extractor + 8 + 10 per hatchery in progress). Under the aggression hold or an unfavorable home threat: max(22, current drones).",
+      "RETAINED (parent): Larva decisions: army_need = max(time floor - army supply, 1.25x (1.1x after 10:00) remembered enemy value - own value). Time floor (army supply): 2 at 2:30, 8 at 3:45, 12 at 4:30, 22 at 5:30, 34 at 6:30, 50 at 8:00, 70 at 10:00, 90 at 15:00. Threat need or emergency -> army first; floor-only need -> larvae alternate army/drone; drones at target -> army.",
+      "NEW (gen4): Drone recovery: from 12:00 in late/end game, while the army is gathering or retreating, with drones < 75% of the drone target, no home threat, no aggression hold and no unfavorable home fight, larvae alternate drone/army across ticks even when remembered enemy strength exceeds ours (threat_need > 0). Evidence: gen3 games 05/06 kept 18-46 drones with 90-140 idle larvae while the AI reached 68-75 workers.",
+      "ADOPTED (gen3, greedy branch and post_push only): when the chosen army unit is blocked only by gas and minerals for it + 50 are free, the larva becomes a Drone (within the drone target) instead of waiting. Disabled in the safe branch, where it converted Roach larvae into drones (gen3 game 06: 36 drones / 41 army supply at 8:25 vs parent 32 / 48.5).",
+      "ADOPTED (gen3, all branches): reservation scope: a gas reservation only blocks spends that cost gas and a mineral reservation only spends that cost minerals.",
+      "Extractor schedule. Safe branch (parent): 1 after the natural/17 drones; 2 with Warren counted and 21 drones; 4 at 30 drones with Lair; then the shared schedule. Greedy/post_push (gen3): 1 after the natural/17 drones; 2 with Lair, inferred aggression or 30 drones (Warren counted); 4 at 34 drones with Lair. Shared: 6 at 44 drones with >= 3 resource bases; 8 at 58 drones; 10 at 64 drones with >= 5 mining bases; aggression hold caps at 2; no new extractor while gas > 600 (safe) / 400 (greedy).",
+      "ADOPTED (gen3, all branches): only live extractors count (under construction or vespene_contents > 0); a dry extractor is replaced on a free geyser at any own townhall >= 50% built; its drones become idle and are re-assigned.",
+      "Gas staffing (gas_per 0..3, at most 2 moves per tick, 4 s per extractor). Safe branch: parent hysteresis (2 when gas > 600 and minerals < 300; 3 when gas < 300 or minerals > 1000). Greedy/post_push: gen3 bands [HIGH,LOW]: pre-Lair [175,75]; pre-Lair with aggression before 5:30 [300,125]; NEW (gen4): Lair or Hive [400,200] at any time (the gen3 [700,350] band from Hive/13:00 left 400-800 gas banked with 15-375 minerals in game 06). gas < LOW or minerals > 900 -> 3; gas > 2xHIGH and minerals < 500 -> 0; gas > HIGH and minerals < 500 -> min(gas_per,1).",
+      "RETAINED (parent): Worker distribution by assigned/ideal harvesters: idle drones go to the nearest undersaturated safe base; up to 4 transfers per 2 s from bases more than 1 over ideal; drones of bases whose threat exceeds max(3, 1.2x defense) evacuate to the nearest safe base and return 8 s after it is quiet.",
+      "RETAINED (parent): Expansion sites from map.expansions: free when no own townhall within 7, no remembered enemy structure within 10, not blocked, and no enemy ground combat unit seen within 15 in the last 10 s. Natural first, then minimum (distance to nearest own townhall + 0.3 x distance to our start - 0.3 x distance to the enemy start).",
+      "RETAINED (parent): natural BO4, third BO11, fourth at 46 drones with 3 townhalls and no home threat. NEW (gen4) late expansions (late/end game, >= 4 resource towns, < 9, no home threat): minerals > 1200 always qualifies; otherwise no new expansion while another resource hatchery is still building, and none while ready mining bases have > 16 open mineral slots (drones, not hatcheries, are missing); with those guards satisfied expand for a half-depleted base (ideal <= 8), fewer than 4 mining bases, or gas_short (live extractors < target and no free geyser). Evidence: gen3 game 06 9 townhalls / 118-130 slots / 32-43 drones; game 05 12 hatcheries started.",
+      "RETAINED (parent): Macro hatchery (larva only, near the main, never a resource base): minerals > 800 with zero larvae for 20 s, at most 2, 60 s apart.",
+      "ADOPTED (gen3, greedy/post_push only): gas-starved mineral sink: Zergling pair when the chosen gas unit is unaffordable for gas (or gas < 100), >= 700 free minerals (>= 400 in a home emergency), after 6:00, supply_used < 190.",
+      "RETAINED (parent): Queens: one per townhall >= 60% built, +2 after 3:20, +1 when air is seen, max 8; capped at max(min(target,3), towns) while army_need > 0 before 5:00.",
+      "Overlord margin (free supply incl. pending overlords): ADOPTED (gen3) for greedy/undecided/post_push: 4 at cap <= 12, 4 below 30 used, 8 below 60, 12 below 120, 16 above; RETAINED (parent) in the safe branch: 3/4 (below 20)/6 (below 60)/10 (below 120)/16. Up to 3 per tick; none at cap 200.",
+      "RETAINED (parent): Construction reservation: every in-flight build keeps its cost reserved until the foundation appears; queens for missing injectors and overlords are the only protected spends."
+    ],
+    "construction": [
+      "RETAINED (parent): Tech buildings (pool, warren, evo x2, den, pit, spire) use placement near at a point 7 tiles from the main hatchery opposite its mineral centroid, lateral offsets [0,4,-4,7,-7,2,-2,9,-9] by failure count; adapter find_placement resolves a legal spot (max 20).",
+      "RETAINED (parent): Extractors target a visible geyser tag; townhalls processed by build progress then distance to our start.",
+      "RETAINED (parent): Spines 6 tiles from the defended townhall toward the enemy start (natural: 1-2 under inferred aggression before 7:00; any base whose threat exceeds defense before 10:00; 2 per resource base at >= 185 supply with > 1500 minerals); spores 3 tiles toward the mineral centroid (1 per mining base when air or lurkers are seen, 2 with >= 8 Mutas).",
+      "RETAINED (parent): Build records: issued -> ordered when the builder shows the creation ability; done when a new structure of that type appears (exact: within 5 of the target); failed when the builder dies, shows no order 1.6 s after issue, drops the order, or 50 s pass (walking: 70 s). Backoff 2 s, 30 s after 3 failures, site block 60 s every 3 failures; records removed on done/failure; build_fail entries expire 240 s after their backoff.",
+      "RETAINED (parent): Morphs (Lair 1216, Hive 1218, Overseer, Ravager) are counted through orders/cocoons; a morphing hatchery remains a townhall and is never mistaken for a lost base or finished tech.",
+      "RETAINED (parent): Key structures are re-requested whenever their count is 0: pool, warren, evo, den, pit, Lair/Hive, extractors (live count).",
+      "RETAINED (parent): Unfinished structures below 25% health, losing health, with stronger enemies within 10: cancel (ability 314).",
+      "NEW (gen4): at most one resource hatchery under construction at a time in the late game unless minerals > 1200 (see economy)."
+    ],
+    "technology": [
+      "Order (both branches): Pool -> Warren -> Lair -> Evo -> Glial -> +1 missile -> Hydralisk Den (Lair, 36 drones or air) -> +1 carapace -> Grooved Spines / Muscular Augments (>= 4 Hydras) -> second Evo (40 drones with Den, or 10:00) -> overlord speed (50 drones, 3 ready townhalls) -> Infestation Pit (55 drones, >= 3 mining bases) -> Hive -> +2 (Lair) -> +3 (Hive). Branch differences: safe = parent (Lair after 4 Roaches + 26 drones; Evo at 30 drones; Glial at 6 Roaches; research paused while army_need > 8 or unfavorable home fight); greedy/post_push = gen3 (Lair at 26 drones from 3:30, +4 Roaches under aggression; Evo at 28; Glial at 4 Roaches+Ravagers; research paused only for an unfavorable home fight, or threat_need > 8 before 9:00).",
+      "RETAINED (parent): research IDs GLIALRECONSTITUTION 2 (Warren 97, ability 216), missile 59/60/61 (Evo 90, 1192/1193/1194), carapace 56/57/58 (1189/1190/1191), EVOLVEGROOVEDSPINES 134 (Den 91, 1282), EVOLVEMUSCULARAUGMENTS 135 (1283), OVERLORDSPEED 62 (townhall, 1223). ADOPTED (gen3): ZERGLINGMOVEMENTSPEED 66 (Pool 89, 1253) only from 10:00 with >= 8 Zerglings counted (or from 15:00); +2 at 40/42 drones, +3 at 50; weapon/armor drone minimum waived from 12:00.",
+      "RETAINED (parent): unaffordable Glial/+1/+2 rows reserve their gas (scoped reservation). Production continues during research; research spends what is left after overlords, queens and structures.",
+      "RETAINED (parent): conditional tech: Spire when Brood Lords/Greater Spire are seen or >= 8 Mutalisks remembered (Corruptors follow); spores when air or lurkers are seen; overseers once Lair is ready (1 at >= 16 army supply, 2 with lurkers, >= 80 army supply or late game).",
+      "Opportunity cost: the greedy branch pays ~3 Roaches at 4:15-5:00 for an earlier Lair/Evo and +1/Glial (decisive in the mirror); against an inferred one-base aggression that payment delayed the first push 50 s, so the safe branch keeps the parent order until the push launches. Information that changes the path: early aggression by 3:00 -> safe; air -> Den/spores earlier, hydra share 0.60; Brood Lords -> Spire + Corruptors; Ultralisks -> ravager share 0.20."
+    ],
+    "army_composition": [
+      "RETAINED (parent): Early (no Lair): Roaches as frontline and damage; Zerglings only as scouts/early emergency; Ravagers from 4:40 at 1 per 5 Roaches (max 4 in early_game) for bile.",
+      "RETAINED (parent): supply shares chosen by largest deficit among tech-ready types: mid Roach 0.50 / Hydra 0.35 (+Ravager 15%); late Roach 0.40 / Hydra 0.47 (+Ravager 13%); air (>= 6 Mutas or Brood Lords) Roach 0.30 / Hydra 0.60 (+10%); swarm (>= 16 lings and 3x roaches) Roach 0.70 / Hydra 0.15 (+15%); ultra Roach 0.35 / Hydra 0.45 (+20% Ravagers).",
+      "RETAINED (parent): Corruptors max(8, 2 per Brood Lord) when a Spire exists and Brood Lords or >= 8 Mutas are seen; Overseers 1-2 for detection; Queens defend at home, inject, creep and transfuse.",
+      "ADOPTED (gen3, greedy/post_push): Zerglings are also the gas-free mineral sink and get Metabolic Boost after 10:00; they are not in the share table.",
+      "RETAINED (parent): strength uses per-type weights scaled by health, never raw counts. Deliberate omissions: Lurkers, Infestors, Vipers, Swarm Hosts, Banelings, Brood Lords and burrow need casting/positioning logic that cannot be validated offline; deferred."
+    ],
+    "scouting": [
+      "RETAINED (parent): starting overlord 9 tiles in front of the enemy natural until 3:30, then a watch post 24 tiles toward the map centre; the natural hatchery start time is inferred from build_progress (start = now - 71 s x progress); a start after 2:05 or an empty natural seen at 2:30-3:30 flags late_natural (inferred, not confirmed).",
+      "RETAINED (parent): other overlords: our natural front, then every expansion by distance from our start (enemy main/natural excluded); damaged overlords flee home and their post is blocked 120 s; overlords flee air attackers within 10.",
+      "RETAINED (parent): ling scout pair: enemy natural -> 12 tiles in front of the enemy main -> toward the centre -> centre; flees threats within 8; replaced 45 s after death, re-sent 30 s after a completed route; not after 15:00.",
+      "RETAINED (parent): memory: enemy structures by tag until an own unit within 6 sees the spot empty; mobile units 60 s or until the spot is seen empty after 2 s. Confirmed sightings (seen_types, structures) are separate from inferred flags (late_natural, aggression_at, air, lurker, ultra, swarm, muta/brood counts).",
+      "ADOPTED (gen3): decaying enemy army estimate {value, at}: value = max(current 60 s memory, previous x (1 - dt/180)); inference only, used by the late attack gate.",
+      "NEW (gen4): opening classification from the inferred aggression time: aggression_at <= 180 s (late natural, Warren seen before 3:00, >= 4 Roaches / >= 10 lings, or enemy value > 1.3x ours + 4) -> safe branch. Observed calibration: Harder one-base builds and league rush opponents 144-150 s; mirror 205-219 s or never. The classification is an inference, logged as state.opening_branch."
+    ],
+    "micro": [
+      "RETAINED (parent): groups: main army (role army), reinforcements (role reinforce, rally at staging, join in groups of >= 8 supply, >= 4 after 20 s, or at >= 185 supply), raid (6 Roaches), end-game hunt group, ling scout, home queens. Staging = 8 tiles in front of the resource base nearest the enemy start.",
+      "RETAINED (parent): army states defend / gather / attack / retreat. Launch: army supply >= 34 before 7:00, 48 before 10:00, 64 after (28 versus >= 3 enemy townhalls without aggression before 7:00), own strength >= 1.2x remembered enemy (1.4x for 60 s after a retreat), not before 5:15, >= 15 s after a retreat, enough anti-air versus remembered air; cohesion wait 12 s (60% at staging). Counterattack after a defense when remembered enemy < 40% of ours (>= 16 supply, defend peak >= 6, after 4:30).",
+      "NEW (gen4, replaces gen3's gate): late attack gate from 12:00 or after 2 retreats: own strength >= required x max(remembered enemy, 0.6 x decaying estimate); required drops to 0.9 after 120 s in gather; the supply requirement is the normal threshold (64), not 80. Maxed (>= 180 supply) or banked (>= 165 supply with >= 2000 minerals) armies attack with >= 50 army supply. Evidence: gen3 game 06 kept a 67-81 supply army home from 650 s to 1700 s although remembered enemy strength was 0.6-30.",
+      "ADOPTED (gen3): home recall: gather/retreat or an army within 30 of the threat always defends; an attacking army farther away defends only if the threat beats home defense and is >= 35% of the army strength; smaller threats are left to queens, static defense and reinforcements.",
+      "RETAINED (parent): retreat from attack when the local ratio (allies vs visible + 3 s remembered enemies within 14) < 0.7 (0.55 when supply >= 175 with > 1000 minerals) for 1.5 s after the first 10 s, or < 0.45 at any time, or army supply < 45% of launch with ratio < 1; retreat ends at 60% supply near staging or after 20 s.",
+      "RETAINED (parent): targets: remembered townhalls nearest the army, other remembered structures, then unsearched public expansions from the enemy start outward (searched entries expire after 240 s); no progress for 25 s switches target; units > 6 ahead of the median or > 14 from the centre regroup on the centre.",
+      "RETAINED (parent): focus fire by priority (Banelings; Lurkers/Infestors/Vipers; Ravagers/Hydras/Mutas/Brood Lords/Swarm Hosts; Queens/Roaches/Ultralisks; Zerglings; static defense and workers; structures) then lowest health within range+1; assigned damage capped at 1.3x target health; remembered units are never unit targets; Zerglings attack-move.",
+      "RETAINED (parent): splash: Hydras, Zerglings and Queens within 3.5 of a Baneling step 4 away; Zerglings never engage within 5 of Banelings; Queens below 30% health near threats retreat to another townhall.",
+      "RETAINED (parent): raid at >= 70 army supply (6 healthy Roaches to the remembered townhall farthest from the enemy army, workers first; abort below ratio 1.0, on completion or after 120 s; 60 s cooldown). End-game hunt: half the army sweeps unsearched expansions in end_game attack mode with no remembered structure.",
+      "Capability-limited (stated, not implemented): no kiting/stutter-step and no explicit surround, because weapon cooldowns and pathing are not observable; splash avoidance is the Baneling step-away rule."
+    ],
+    "abilities": [
+      "RETAINED (parent): Inject (251): assigned queen, townhall ready without buff 11, energy >= 25, move within 5 then cast; 3 s per-hatchery retry lock.",
+      "RETAINED (parent): Transfuse (1664): energy >= 50, own army unit or queen within 7 below 45% health and missing >= 75, enemies within 12; 3 s per-target lock; highest queen priority.",
+      "RETAINED (parent): Queen creep tumor (1694): extra queens at 25 energy, inject queens at 50, not during a home threat; 6-9 tiles toward staging; success = new tumor within 3; 3 failures -> 60 s backoff; max 6 per hatchery; never within 6 of an expansion location.",
+      "RETAINED (parent): Tumor spread (1733): each burrowed tumor within 40 of a townhall spreads 8 tiles toward staging (then the enemy start), retried at 5 tiles, max 3 tries; candidates with a tumor within 4 or blocking an expansion are skipped.",
+      "RETAINED (parent): Corrosive Bile (2338): range 9, 7.5 s per-ravager timer; static defense, then burrowed lurkers/swarm hosts, stationary units (>= 1 s still), structures, then clusters of >= 3 within 2.",
+      "RETAINED (parent): Overseer morph (train 129 from a healthy overlord near staging, Lair) follows 3 tiles behind the army centre, flees air attackers within 8; the second stays at the main mineral line during attacks. Ravager morph (train 688) from a healthy Roach with no enemy within 10.",
+      "RETAINED (parent): Cancel (314) for dying foundations; Metabolic Boost research (1253) via the research intent. Burrow, Fungal/Neural/Abduct and Lurker abilities are not used (no such units)."
+    ],
+    "adaptation": [
+      "NEW (gen4): early aggression inferred by 3:00 -> safe branch (parent army-first economy and overlord margins) until the first push is resolved or 15:00; later aggression keeps the greedy branch with gen3's aggression adjustments (2 extractors, [300,125] band before 5:30, Lair after 4 Roaches).",
+      "RETAINED (parent): inferred early aggression: Roach floor/threat need drives Roach production, natural spine (2 with >= 6 Roaches remembered) before 7:00, drones capped at max(22, current) until army need is met (hold ends at 5:30), third hatch and Lair/Evo wait for the hold.",
+      "RETAINED (parent): enemy economic play (>= 3 enemy townhalls remembered, no aggression, before 7:00): first attack threshold 28 supply.",
+      "RETAINED (parent): mid-game enemy attack: defend at home with army, queens, spines and creep; counterattack when remembered enemy value is < 40% of ours.",
+      "RETAINED (parent): tech switches: air -> spores (2 with >= 8 Mutas) at every mining base, hydra share 0.60, +1 queen; Brood Lords/Greater Spire -> Spire and Corruptors; Lurkers -> 2 overseers and spores; Ultralisks -> ravager share 0.20.",
+      "NEW (gen4): economic collapse (drones < 75% of target after 9:00): rebuild drones on every second larva between home fights; expansions wait until the open mineral slots are filled; gas workers thinned at > 400 gas.",
+      "NEW (gen4): failed attacks: after 2 retreats the late gate compares against the decaying estimate (0.6 share) but never requires more than the normal 64 supply, so the army keeps trading instead of waiting for a size it never reaches.",
+      "RETAINED (parent): incomplete scouting: time floors guarantee a minimum army and targets fall back to public start/expansion locations, so the army never waits for scouting; enemy building memory (targets) is separate from immediate home threats (defend)."
+    ],
+    "phases": [
+      {
+        "phase": "opening",
+        "entry": "game start",
+        "objective": "Hatch-first economy to 19-20 drones with pool, gas, 2 queens and first scouting.",
+        "priorities": [
+          "RETAINED (parent): BO1-BO8; natural hatchery exact",
+          "ADOPTED (gen3): overlord margin 4",
+          "RETAINED (parent): overlord at the enemy natural by ~2:20 to date the enemy natural"
+        ],
+        "transition": "Spawning Pool complete (~2:10-2:40)",
+        "fallback": "RETAINED (parent): lings before the pool -> pool immediately; drones fight <= 8 lings when no army is near (before 6:00)."
+      },
+      {
+        "phase": "early_game",
+        "entry": "Spawning Pool complete",
+        "objective": "Classify the opponent (BO10), hold the 4-5 minute timing and reach 3 hatcheries with 32-44 drones.",
+        "priorities": [
+          "NEW (gen4): opening branch safe/greedy from aggression_at <= 180 s",
+          "RETAINED (parent): Warren, Roach floor, queens to 3, spines under aggression",
+          "Branch rules for gas, Lair, Evo and research (economy/technology)"
+        ],
+        "transition": "Lair ready or 6:00",
+        "fallback": "RETAINED (parent): natural lost -> defend the main, drones capped at 22, rebuild the natural when safe."
+      },
+      {
+        "phase": "mid_game",
+        "entry": "Lair ready or 6:00",
+        "objective": "First Roach/Ravager push at ~8:30 (>= 48 supply) and follow-up waves at >= 64, reinforced, while droning to 50-60 on 3-4 bases with +1/+1, Glial and Hydras.",
+        "priorities": [
+          "RETAINED (parent): attack thresholds 48/64, counterattacks, raids at 70 supply",
+          "NEW (gen4): the safe branch ends when the first push is resolved (or 15:00); post_push uses greedy economy and research rules",
+          "ADOPTED (gen3): research gate, second Evo by 10:00, gas-blocked larvae -> drones (post_push)",
+          "NEW (gen4): saturation-gated late expansions once late_game is reached (60 drones on 3 bases can trigger it around 8:40)"
+        ],
+        "transition": "Hive counted, or >= 60 drones with >= 3 mining bases, or 12:00 (late_game is sticky)",
+        "fallback": "RETAINED (parent): repelled push -> retreat to staging, caution 1.4x for 60 s; NEW: after 2 retreats the revised late gate applies."
+      },
+      {
+        "phase": "late_game",
+        "entry": "Hive, 60 drones on 3 mining bases, or 12:00",
+        "objective": "Max on 5+ saturated bases with 8-10 live extractors and +2/+3; attack whenever clearly stronger than remembered/estimated enemy, remax and repeat.",
+        "priorities": [
+          "NEW (gen4): late gate without the 80-supply floor (0.6 x estimate, 0.9 after 120 s gather)",
+          "NEW (gen4): saturation-gated expansions, one under construction at a time unless minerals > 1200",
+          "NEW (gen4): drone recovery from 12:00 between fights; gas band [400,200]",
+          "ADOPTED (gen3): live extractor replacement, research waiver, home recall share, mineral sink, Metabolic Boost",
+          "RETAINED (parent): Infestation Pit -> Hive, raids, macro hatcheries, spines at >= 185 supply"
+        ],
+        "transition": "no remembered enemy structure after searching (>= 12:00), no mining base after 15:00, or 25:00",
+        "fallback": "A lost fight leaves larvae and bank to remax at staging; drones are rebuilt between fights; mined-out bases are replaced once drones fill open slots."
+      },
+      {
+        "phase": "end_game",
+        "entry": "end-game trigger above (returns to late_game when a structure is seen before 25:00)",
+        "objective": "Finish the game: hunt every expansion, keep producing, replace mined-out bases and keep trading efficiently.",
+        "priorities": [
+          "RETAINED (parent): split hunt over unsearched sites",
+          "RETAINED (parent): overlords spread to expansions",
+          "ADOPTED (gen3): extractor replacement and mineral sink keep production running",
+          "RETAINED (parent): counterattack and maxed attacks continue"
+        ],
+        "transition": "game end",
+        "fallback": "RETAINED (parent): new enemy structures -> late_game targeting; with fewer than 2 townhalls and >= 14 drones the expansion rule re-triggers; a lone hatchery keeps making drones first."
+      }
+    ],
+    "capability_gaps": [
+      {
+        "gap": "No pathing/creep grid or placement query.",
+        "fallback": "Adapter near placement for buildings; tumors judged by a new tumor appearing; offsets near hatcheries."
+      },
+      {
+        "gap": "No weapon cooldown/range fields; no true kiting or surround.",
+        "fallback": "Static range table for target choice, overkill cap, Baneling step-away, cohesion regroup."
+      },
+      {
+        "gap": "No ability availability/cooldown query (bile, tumors, inject).",
+        "fallback": "Per-caster timers in state and success inference from buffs/orders/new units with bounded retries."
+      },
+      {
+        "gap": "No enemy supply or enemy build label; the opponent build is unknown.",
+        "fallback": "Inferred aggression time (late natural, early Warren, early army counts) classifies the opening; the decaying estimate covers unseen armies late."
+      },
+      {
+        "gap": "No adapter receipt in the next observation.",
+        "fallback": "Orders, eggs and a 1.2 s recent-train record prevent double spending."
+      },
+      {
+        "gap": "No income rate or carried-resource field.",
+        "fallback": "Bank-level hysteresis bands and observed assigned/ideal harvesters; values are calibration values checked through vespene/minerals at 300/600 s."
+      }
+    ]
+  },
+  "changes": [
+    {
+      "id": "C1",
+      "area": "scouting/adaptation: opening branch",
+      "parent": "changed",
+      "requirements": "New constants EARLY_AGGRESSION_CUTOFF = 180, SAFE_PUSH_RESOLVE_AFTER = 480, SAFE_BRANCH_END = 900, GREEDY_LABEL_END = 600. New update_opening_branch(state) in plan_strategy (after select_phase) keeps the scalar state.opening_branch (initial 'undecided'): 'safe' when flags.aggression_at is not None and <= 180 s; 'greedy' at >= 180 s otherwise. A safe game becomes 'post_push' once its first push is resolved (scalar state.safe_push_seen is set when the army is in attack mode at >= 480 s; resolved when it then leaves attack mode) or at 900 s; an earlier counterattack after a defense does not end it. Greedy/undecided games are relabelled 'post_push' (same rules) after the first launch or 600 s. safe_branch(state) returns opening_branch == 'safe'; undecided uses greedy rules; post_push never reverts.",
+      "evidence": "aggression_at 143.9-150.4 s in Harder seeds 5-7 and league rush games vs 205-219 s or None in self-play; gen3 lost exactly the two early-aggression seeds it did not win by the push."
+    },
+    {
+      "id": "C2",
+      "area": "economy/technology: safe branch = parent rules",
+      "parent": "retained (restored inside the branch)",
+      "requirements": "While safe_branch: gas_target uses the parent schedule (2 at Warren+21 drones; 4 at 30 drones with Lair; 6/8/10 shared; no new extractor above 600 gas); update_gas_staffing uses the parent hysteresis (2 at gas > 600 and minerals < 300; 3 at gas < 300, minerals > 1000 or when coming from a greedy value below 2); supply_margin uses the parent margins 3/4/6/10/16; lair_due uses the parent rule (Warren ready, no Lair, Roaches counted >= 4, drones >= 26, no hold); evo1 needs 30 drones; research_blocked = home_unfavorable or army_need > 8; Glial needs 6 Roaches counted; manage_larva does not apply gas_blocked_surplus or mineral_dump_ok.",
+      "evidence": "Parent 3/3 wins in early-aggression Harder seeds with launches at 505-525 s; gen3 41 vs 48.5 army supply at 505 s in game 06. Replaying the parent's games 04-06 showed gen3's supply margin (4 at 20-30 used, 8/12 above) alone turning the 3:05 overlord into Zerglings and later Roach minerals into overlords."
+    },
+    {
+      "id": "C3",
+      "area": "economy/technology: greedy branch = gen3 rules",
+      "parent": "changed (adopted from gen3)",
+      "requirements": "When not safe_branch (greedy, undecided, post_push): gen3 gas_target (second extractor with Lair, aggression or 30 drones; 4 at 34 with Lair; no new extractor above 400 gas), gas_bank_band/update_gas_staffing hysteresis, lair_due (26 drones, >= 210 s, +4 Roaches/Ravagers under aggression), evo1 at 28 drones, research_blocked (unfavorable home fight; threat_need > 8 before 540 s), Glial at 4 Roaches+Ravagers, gas_blocked_surplus and mineral_dump_ok in manage_larva.",
+      "evidence": "gen3 8-0 against the parent in self-play and 6/6 in the non-lost Harder seeds; completed_upgrades_at_600 +1.125."
+    },
+    {
+      "id": "C4",
+      "area": "all branches: gen3 general fixes",
+      "parent": "changed (adopted from gen3)",
+      "requirements": "Keep gen3 live_extractors/extractor_count/free_geyser_count and gas target 10 at 64 drones with 5 mining bases, scoped affordable(), supply_margin 4/4/8/12/16 outside the safe branch (C2 keeps the parent margins inside it), sticky late_game in select_phase, home_recall_needed with HOME_RECALL_SHARE 0.35, update_enemy_estimate, Metabolic Boost row 66, combat-upgrade drone waiver from 720 s, +2/+3 drone minimums 40/42/50/50, evo2 at 40 drones with Den or from 600 s.",
+      "evidence": "gen2 game 06 dry extractors counted (8 counted / 4 live); research gas reservation blocked drones on 9-108 ticks; one-Zergling recall at 499 s (game 00 gen2)."
+    },
+    {
+      "id": "C5",
+      "area": "army control: late attack gate",
+      "parent": "changed (replaces gen3 C8)",
+      "requirements": "late_attack_gate(obs,state,ctx,own,enemy_mem,required): active from 720 s or after 2 retreats; benchmark = max(enemy_mem, LATE_GATE_ESTIMATE_SHARE 0.6 x enemy_est.value); factor = required, min(factor, 0.9) after STALE_GATHER_SECONDS 120 s in gather; ok = own >= factor x benchmark. No army-supply floor beyond attack_threshold (64 after 10:00). Maxed (>= 180) or banked (>= 165 supply, >= 2000 minerals) armies still bypass the gate with >= 50 army supply.",
+      "evidence": "gen3 game 06 730 s: 73.5 army supply, own 77.7 vs memory 0.6 / estimate 24.7, blocked only by the 80-supply floor; no launch from 650 s to 1700 s."
+    },
+    {
+      "id": "C6",
+      "area": "economy: late expansion gate",
+      "parent": "changed",
+      "requirements": "New late_expansion_due(obs,state,ctx,resource_towns,phase,expand,gas_short) replaces the late expand clause in structure_plan: requires resource_towns >= 4 and < 9, late/end phase, no threat_point, not already expanding. minerals > 1200 -> True. Otherwise False while a resource hatchery is under construction (ctx bases resource and not ready) or open mineral slots on ready mining bases (sum max(0, ideal - assigned)) > 16; else True for a ready resource base with ideal <= 8, fewer than 4 mining bases, or gas_short. ctx.notes.late_expand_reason records the reason.",
+      "evidence": "gen3 game 06: 9 townhalls, 118-130 ideal slots, 32-43 drones, 91-141 idle larvae, minerals 15-375; game 05: 12 hatcheries started, 29 failed builds."
+    },
+    {
+      "id": "C7",
+      "area": "economy: drone recovery",
+      "parent": "changed",
+      "requirements": "New economy_recovery_due(obs,state,ctx,drones,target): now >= DRONE_RECOVERY_AT 720, phase late/end, army_mode gather or retreat (never during a push or a home fight), no threat_point, not home_unfavorable, not aggression_hold, supply_used < 190, drones < DRONE_RECOVERY_SHARE 0.75 x target. In manage_larva, when recovery is due the army/drone choice alternates across ticks through the scalar state.recovery_turn (0 -> drone next, 1 -> army next; flipped after each successful train), so a mineral trickle affording one unit per tick still yields both; otherwise the parent floor-only alternation applies. ctx.notes.drone_recovery is set.",
+      "evidence": "gen3 games 05/06: 18-46 drones from 10:00 against 68-75 AI workers while 90-140 larvae idled and every larva went to army because remembered enemy strength exceeded ours."
+    },
+    {
+      "id": "C8",
+      "area": "economy: late gas band",
+      "parent": "changed",
+      "requirements": "gas_bank_band returns [400,200] whenever a Lair or Hive is counted, regardless of game time (gen3 used [700,350] from Hive or 780 s).",
+      "evidence": "gen3 game 06 780-1500 s: gas 246-802 with minerals 15-375; gas_per returned to 3 whenever gas fell under 350."
+    },
+    {
+      "id": "C9",
+      "area": "retention, naming and state hygiene",
+      "parent": "retained",
+      "requirements": "Everything else stays as in the parent: opening BO1-BO9 and BO11, expansion site choice, construction/retry, queens/injects/creep, scouting/memory, composition tables and floors, early launch thresholds, retreat, raids, hunt, micro, abilities, pruning and UNIT_TYPES. root.json keeps the 7-leaf parallel tree with name stage1-league1-gen4. New state: scalars opening_branch, safe_push_seen and recovery_turn (plus gen3's scalar record enemy_est); no new tag-keyed collections.",
+      "evidence": "parent 8/8 vs Harder and 16/16 league, rejected_intents 0, state <= 17.8 KB, p95 <= 3.9 ms."
+    }
+  ],
+  "feedback_response": [],
+  "priorities": [
+    {
+      "id": "P1",
+      "problem": "The greedy economy delays the first push against early-aggression builds and loses Harder games the parent wins",
+      "evidence": [
+        "gen3 lost seeds 700400006/7 (aggression_at 144/150 s), gen2 lost seed 700400007",
+        "game 06: 41 vs 48.5 army supply at 505 s; launch 555 s vs 505 s; first_twelve_army_in_enemy_half 563/564 vs 515/538 s"
+      ],
+      "expected_win_impact": "high: decided 2 of 8 Harder games and the computer gate",
+      "confidence": "medium: the branch restores parent rules that won these seeds, but outcomes vary per game",
+      "reason": "A computer regression vetoes the candidate whatever the self-play result."
+    },
+    {
+      "id": "P2",
+      "problem": "The parent loses the mirror to the greedy economy",
+      "evidence": [
+        "gen3 8-0 vs parent; Lair 5:51 vs 6:07-6:42; upgrades by 10:00 4-6 vs 3-5"
+      ],
+      "expected_win_impact": "high: decides the self-play track",
+      "confidence": "high: 8 self-play games, consistent across both slots",
+      "reason": "Keeping the greedy economy for non-aggressive openings keeps that advantage (mirror aggression_at 205-219 s or none)."
+    },
+    {
+      "id": "P3",
+      "problem": "Long games collapse: passive late gate, hatchery spam without drones, no drone rebuilding, gas over-staffed",
+      "evidence": [
+        "game 06 gen3: no launch 650-1700 s with 67-81 supply",
+        "9 townhalls / 32-43 drones / 91-141 idle larvae",
+        "AI 68-75 workers vs our 18-46"
+      ],
+      "expected_win_impact": "medium: matters only when the first pushes do not end the game",
+      "confidence": "medium: causes traced in code and traces; thresholds are calibration values",
+      "reason": "Turns a failed push from a slow certain loss into a recoverable game."
+    }
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "Any Harder loss rejects the candidate; restoring the parent's proven army-first opening exactly where it was lost is the highest-value, best-evidenced change, and it is compatible with keeping the mirror-winning greedy economy elsewhere.",
+  "success_criteria": [
+    {
+      "metric": "completed_upgrades_at_600",
+      "direction": "increase",
+      "min_delta": 0.5
+    },
+    {
+      "metric": "vespene_at_600",
+      "direction": "decrease",
+      "min_delta": 50
+    }
+  ],
+  "measurable_predictions": [
+    "Harder seeds: 8/8 wins. Games with aggression_at <= 180 s log opening_branch 'safe' from ~2:25-3:00, keep 2 extractors until the Lair, start the Lair only after 4 Roaches, and launch the first attack at 500-540 s (parent 505-525 s); first_twelve_army_in_enemy_half <= ~545 s in those games.",
+    "Games without early aggression log 'greedy' at 3:00: Lair started ~5:00-6:30 and >= 4 completed upgrades at 600 s, as gen3.",
+    "Safe games log opening_branch 'post_push' only after their first push leaves attack mode (or 15:00); in parent-like games where the first push wins, the branch stays 'safe' to the end. Greedy games log 'post_push' after the first launch or 10:00. The branch never returns to 'safe'.",
+    "Self-play against the parent >= 5/8; league score rate >= 0.5.",
+    "Games past 12:00: no more than one resource hatchery under construction while minerals < 1200; no expansion while ready bases have > 16 open mineral slots; drones climb back toward >= 75% of the target within ~3 minutes of a quiet period; launches happen at >= 64 army supply whenever own strength >= 1.2x remembered enemy (no 80-supply wait).",
+    "completed_upgrades_at_600 paired mean >= +0.5 vs parent; vespene_at_600 paired mean <= -50; rejected_intents 0; policy_tick_ms_p95 <= ~5 ms; final_policy_state_bytes < 40 KB."
+  ],
+  "regression_risks": [
+    "The aggression classification is an inference; a Harder opening flagged after 180 s gets the greedy economy (gen3 won seed 5 that way, but not tested for every build).",
+    "A mirror game flagged before 180 s plays the parent rules until the push (a coin flip against the parent instead of a favored game).",
+    "Removing the 80-supply floor can bring back gen2's attack->retreat cycles; the 0.6 x estimate benchmark, 1.4x caution after a retreat and the 15 s retreat lock limit it.",
+    "Drone recovery spends larvae on drones while the enemy is stronger; it is off whenever a home threat or unfavorable home fight exists.",
+    "The saturation gate delays replacement bases when drones are low; minerals > 1200 still expand."
+  ],
+  "falsification": "The plan is wrong if any Harder seed is lost or tied, if safe-branch games still launch later than ~545 s or have < 46 army supply at 8:30, if self-play against the parent is <= 4/8, or if long games still show >= 2 resource hatcheries building at once with < 1200 minerals, drones under 50% of target for minutes with > 50 idle larvae, or a >= 64-supply army waiting at home with own strength >= 1.2x remembered enemy. Survival, more units or a lower bank alone is not success.",
+  "boundaries": [
+    "Only API.md observation fields and intent kinds; no hidden information; no hard-coded coordinates.",
+    "New state: scalars opening_branch, safe_push_seen and recovery_turn (gen3 enemy_est retained); no new tag-keyed collections.",
+    "Deferred: muster-before-engage home defense, lurkers/infestors/vipers/burrow, kiting, a dedicated anti-muta response; listed for later rounds.",
+    "Candidate name frozen to request.json candidate_id stage1-league1-gen4; editing parent stage1-league1-gen1; gen3 code is adopted only where C3/C4 justify it.",
+    "All checks are offline (replayed traces and synthetic fixtures); no SC2 game was launched."
+  ]
+}

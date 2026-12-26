@@ -1,0 +1,48 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "rewrite6-gen1",
+  "editing_parent_id": "stage2-run1-gen5",
+  "evidence": [
+    "Parent vs CheatInsane Zerg: 8 wins, 7 defeats, 1 time limit. Games flagged for aggression at 163-209 s (02,04,07,08,09,12,13,14): 1 win, 1 time limit, 6 defeats. Unflagged or late-flagged games (01,03,05,06,10,11,15,16): 7 wins.",
+    "replay_report builds: flagged games made 0-16 Drones in 5:00-10:00 vs 36-49 in the other games; ready_drones_at_600 22-28 vs 43-52.",
+    "Parent policy replayed on the seed-08 trace: threat_need < 0 from 480 s, yet army_need 26-41 from the time-based ARMY_FLOOR; manage_larva stops on the unaffordable Roach, leaving 10-16 Larvae idle; 600-730 gas banked.",
+    "Seed 02/13 replays: counterattack_after_defense at own strength 14.1/15.9 vs decayed enemy estimate 29.5/30.6; those counters lost 9-11 Roaches."
+  ],
+  "primary_hypothesis": "After an early wave, capping the time-based army floor by army supply per Drone, letting larvae fall through to Drones, ending the hold once the wave is beaten, and blocking counterattacks that are weaker than the decaying enemy estimate will give flagged games a normal macro economy (>= 38 Drones at 10:00, Lair by ~7:30). That economy is the one the parent wins with.",
+  "predicted_observable_change": "Only in games flagged for aggression by 240 s: Drones made 5:00-10:00 rise from 0-16 to >= 25; ready_drones_at_600 rises from 22-28 to >= 38; Lair by ~7:30 with >= 1 upgrade by 10:00; 2 natural Spines when Banelings are seen; no counterattack_after_defense before 9:00 below the decaying enemy estimate (counts.counters_blocked, notes.counter_blocked); wave 2 is still held at home. Games without an early flag give identical intents to the parent: verified by differential replay of all 8 such traces, 0 differing ticks.",
+  "possible_regressions": [
+    "A smaller standing army in flagged games could lose wave 2 (6:10-7:20) or wave 3 (7:15-8:00) at the natural or third.",
+    "The third base, unblocked right after wave 1, may be the target of wave 2.",
+    "Blocking early counters loses a seed-04-like winning counter (own/estimate 0.84).",
+    "Gas thinned to 0-1 workers per extractor while banked may briefly delay Roach eggs until the 75/125 refill mark."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads; root tree equal to the parent except the name; UNIT_TYPES equal to the parent's 42 IDs.",
+    "Differential replay of all 16 recorded traces (parent vs candidate on identical observations): no exceptions; 0 differing ticks in 01,03,05,06,10,11,15,16; differences start at 175-209 s only in the flagged games 02,04,07,08,09,12,13,14; candidate mean tick 0.8-3.2 ms, worst 17.6 ms; final state 10.5-32 KB, about the parent's size.",
+    "state_growth.py --match seed-700900007 --policy output (6721 ticks): total state 6-36 KB, tracking own units; no key grows with elapsed time; mean 2.8 ms, worst 13.4 ms.",
+    "Seed-08 observation at 540 s with 600 minerals: candidate trains 5 Drones and 0 Roaches (have 24.5 >= cap 17.1); the parent on the same observation trains 2 Roaches and 1 Drone.",
+    "Army removed (have 8 < cap 17.1): Roaches first (army_save). At 60 minerals: no Drone (saving). At 600 minerals and 0 gas: 3 Drones (gas-blocked fall-through). At 200 minerals and 0 gas: a Queen (150) is queued first and no Drone is made.",
+    "guard_larva_priority table (army_save / alternate / drone / threat_point) asserted. With 60 remembered enemy weight injected: the alternate band trains Roaches and a Drone in the same tick.",
+    "eco_guard_active is false in seed 10 (flag 257.5 s) and seed 01 (no flag).",
+    "S2: wave_cleared_at = 247.9 s in the seed-13 replay; aggression_hold is true before and false after; note_wave_cleared rejects < 180 s and peak < 6.",
+    "S3: counterattack_allowed blocks own 15 vs estimate 30 at 400 s and increments counters_blocked; allows own 33 / supply 32; parent rule without a flag and after 540 s. The seed-13 replay to 470 s launches no counterattack_after_defense (1 blocked).",
+    "S4: guard gas_target 1 without Lair (seed 08 at 420 s); gas_per drops to 0 with 500 gas and 100 minerals (band [175,75]); research_blocked is false for floor-only army_need and true for threat_need 12; seed 13 at 420 s with 800 minerals has 'lair' in the structure plan.",
+    "S5: bane_spines_wanted = 2 at the natural with Banelings seen before 480 s, 0 without Banelings, 0 after 480 s.",
+    "Multi-tick: seed-08 observations 480-560 s (225 ticks) with 400 minerals: 424 Drone intents and 0 duplicate actor tags per tick.",
+    "Not run: live SC2 games (forbidden in this call); win-rate effects are unverified."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "S1", "functions": ["eco_guard_active", "guard_cap", "compute_army_need", "guard_larva_priority", "manage_larva_guard", "manage_larva"], "checks": ["S1_guard_drones_when_army_above_cap", "S1_parent_differs_same_obs", "S1_army_save_below_cap_trains_army_first", "S1_army_save_unaffordable_saves_minerals", "S1_gas_blocked_falls_through_to_drone", "S1_gas_blocked_keeps_unit_minerals", "S1_priority_table", "S1_alternate_mixes_army_and_drones", "S1_guard_inactive_late_flag", "S1_guard_inactive_no_flag", "S1_multitick_drones_and_unique_actors", "differential replay 16 traces"]},
+    {"change_id": "S2", "functions": ["note_wave_cleared", "aggression_hold", "update_army_mode"], "checks": ["S2_wave_cleared_recorded", "S2_hold_lifts_after_wave", "S2_note_wave_cleared_thresholds"]},
+    {"change_id": "S3", "functions": ["counterattack_allowed", "update_army_mode"], "checks": ["S3_counter_gate", "S3_seed13_no_early_counter"]},
+    {"change_id": "S4", "functions": ["guard_gas_schedule", "gas_target", "update_gas_staffing", "lair_due", "research_blocked", "manage_larva_guard"], "checks": ["S4_guard_gas_target_one_without_lair", "S4_guard_gas_staffing_thins_banked_gas", "S4_research_gate_uses_threat_need", "S4_structure_plan_after_wave", "S1_gas_blocked_falls_through_to_drone"]},
+    {"change_id": "S5", "functions": ["banelings_seen", "bane_spines_wanted", "static_wanted"], "checks": ["S5_bane_spines"]},
+    {"change_id": "S6", "functions": ["initial_state"], "checks": ["loader load + root/UNIT_TYPES comparison", "differential replay 16 traces", "state_growth seed-700900007"]}
+  ],
+  "unresolved_limitations": [
+    "GUARD_RATIO, GUARD_THREAT_FACTOR, GUARD_FLAG_BY and the counter gate are calibrated from 16 parent games and have not been tried in live play.",
+    "The replays use the parent's recorded world, so they verify decisions, not the resulting game trajectory."
+  ]
+}

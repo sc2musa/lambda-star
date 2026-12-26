@@ -1,0 +1,192 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage2-run1-gen1",
+ "editing_parent_id": "stage1-league1-gen5",
+ "evidence": [
+  "Parent 1-7 against CheatInsane Zerg. In seeds 1 and 3 the policy state shows counts.attacks = 0 for the whole game; elsewhere the first attack came at 410-530 s into a 3,100-6,250 value AI army (DIGEST.md, policy_state traces).",
+  "The AI's army is 1,250-1,750 value at 4:30-5:30 and 2,900-9,475 from 6:00 (replay timelines seeds 1, 3, 6, 7). The only parent win (seed 8) came from an early counterattack at 415 s.",
+  "Parent pool 2:02-2:04 in 8/8 games; 14-16 idle Zerglings at 3:07-3:22 (ready_zerglings_at_300); 215-527 unspent gas at 5:00 (vespene_at_300); seed 4 held at 18 drones until 7:00."
+ ],
+ "primary_hypothesis": "A faster opening (pool after the natural, Warren at pool completion, 32 drones, then Roach-only) and a launch decided by own supply and the clock (24 supply from 4:30, 14 from 5:15) put a Roach/Ravager army on the enemy natural while CheatInsane's army is still small. Forward regrouping and continuous reinforcement keep that pressure up instead of waiting at home for a maxed opponent.",
+ "predicted_observable_change": "Replays should show SpawningPool at 1:10-1:30, Roach Warren at 2:10-2:40, about 30-33 drones at 4:00 with no more than 4 Zerglings before 4:00, and the first Roaches before 4:00. Policy state should show stage 'timing' and army_mode 'attack' between 270 and 330 s, and first_twelve_army_in_enemy_half_seconds <= 360 s in most games. The first fight in the enemy half should come before 6:00, and timing-stage bad fights should show 'regroup' followed by 're_engage' rather than retreats home. Lair, Glial and +1 missile should start during the timing, with a third base from 6:00. The stage becomes 'sustain' by 8:30-10:00 or when the army is spent. Every plan change T1-T8 maps to the functions in implementation_map.",
+ "possible_regressions": [
+  "The army may be lost at 5:00-6:00 against a stronger-than-expected defence, so the game ends before the parent's 10:00-12:00 losses; seed 2-style long games may be less likely.",
+  "32-drone cap: a weaker sustain-stage economy if the timing does no damage.",
+  "Regroup/re-engage cycles (max 3 consecutive) may bleed units against Spines/Queens if the 0.6 ratio threshold is miscalibrated.",
+  "Base trades: the AI may hit our base while the army is away; the recall rule (35% of army strength) is unchanged from the parent.",
+  "The anti-air hold may delay the launch if the AI opens Mutalisks early (rare in the evidence: Spires at 6:44-8:51)."
+ ],
+ "offline_checks": [
+  "Loader: code_policy.PolicyInstance.from_directory(output) loads policy.py and root.json. Name stage2-run1-gen1, 41 UNIT_TYPES (parent list retained), 7 registered leaves, bundle_sha256 757c3d227100e30f4680efb5c74657e74325824621bc8366926afb6802cef931.",
+  "Static name check: every global name referenced by every function resolves to a module function, constant or allowed builtin (0 missing). The removed helpers (mirror branch, deny_enemy_scouts, queen_anti_scout, front_base) have no remaining references.",
+  "Open-loop replay of all 8 recorded parent games (19,999 ticks) through PolicyInstance.tick: no exceptions. Every emitted intent passed validate_intent. Mean tick 0.95-2.54 ms, max 16.1 ms. Stages build -> timing (315-340 s) -> sustain (510-600 s) in every game.",
+  "state_growth.py --match seed-700800002 --policy output (5,275 ticks, 31 min): total state 6-39 KB with no top-level key rising with time; mean 2.6 ms, worst 13.9 ms.",
+  "Closed-loop simulator S1 (passive enemy with 4 Roaches + 2 Queens), 14/14 pass: natural 64 s, pool 93 s, Warren 146 s, 30 drones/0 lings at 240 s, 2 Queens by 240 s, launch 304 s with stage timing, 23 units in the enemy half, enemy natural killed by 420 s, Lair, Ravagers, 0 rejected intents, state 10.9 KB.",
+  "Closed-loop S2 (26 leashed Roaches + 2 Spines + 3 Queens at the enemy natural), 6/6 pass: attack -> regroup (345.7 s) -> re_engage (369.3 s) -> regroup -> re_engage, the rally record is cleared on leaving regroup, 15 Bile casts, the stage only moves forward.",
+  "Closed-loop S3 (8-Zergling rush at 170 s), 4/4 pass: defend at 172.5 s, rush repelled, drones 22 at 300 s and 32 at 360 s, timing launch at 394.6 s.",
+  "Closed-loop S4 (1,100 s, 14 enemy waves, 102 own deaths), 7/7 pass: roles and last_cmd stay at or below live own units, regroup is None or one record, max state 29.9 KB, stage build -> timing -> sustain, 0 rejected intents.",
+  "Direct unit checks 27/27 pass. Stage never moves backward. The first attack sets stage timing with a launch record. Leaving regroup clears the rally. Timing larvae become Roaches; a gas-blocked Roach becomes a Drone below target; 60 minerals are saved for a Roach. Build-stage larvae become Drones below 32 and Roaches at 32. Enemy Roaches seen at their natural add no build-stage threat_need. Launch rules hold (24 supply at 280 s yes, 16 no, 14 at 320 s yes), including launch with 20 remembered enemy Roaches. Launch is held on the anti-air shortfall against Mutalisks. The rally is 22 back and never past staging. timing -> sustain fires when the army is spent, and timing is kept while attacking past 510 s. army_center follows the larger group. Pool/no-pool/third-base structure plan cases hold, and the drone deficit alternates Roach/Drone. Sustain launch: a stale gather (100 s, 30 supply) launches against a larger remembered enemy, 30 supply after 20 s waits, and 52 supply at a 0.8 ratio launches.",
+  "Not run: no live SC2 game (forbidden in this call). The simulator is a rough economy/combat approximation, so its timings support the logic checks but are not game predictions."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "T1",
+   "functions": [
+    "structure_plan",
+    "third_base_due",
+    "timing_gas_schedule",
+    "gas_target",
+    "army_floor",
+    "scout_lings_needed"
+   ],
+   "checks": [
+    "S1 pool 93 s / Warren 146 s / natural 64 s / <= 4 lings at 240 s",
+    "U20 pool after natural",
+    "U21 no pool at 13 drones/40 s",
+    "U22 no third base in build",
+    "U23 third base in timing >= 360 s with bank"
+   ]
+  },
+  {
+   "change_id": "T2",
+   "functions": [
+    "stage_of",
+    "set_stage",
+    "update_stage",
+    "enter_mode",
+    "total_army_supply",
+    "plan_strategy"
+   ],
+   "checks": [
+    "U1 forward-only stage",
+    "U2 first attack -> timing",
+    "U17 timing -> sustain when army spent",
+    "U18 timing kept while attacking",
+    "S4 build -> timing -> sustain",
+    "open-loop 8 games stage sequence"
+   ]
+  },
+  {
+   "change_id": "T3",
+   "functions": [
+    "drone_target",
+    "manage_larva",
+    "timing_larva",
+    "compute_army_need",
+    "enemy_strength_in_half",
+    "queen_target",
+    "supply_margin",
+    "gas_bank_band",
+    "update_gas_staffing"
+   ],
+   "checks": [
+    "U4 timing Roaches",
+    "U5 gas-blocked Drone",
+    "U6 minerals saved for Roach",
+    "U7 build Drones below 32",
+    "U8 build Roaches at 32",
+    "U9 enemy-half threat filter",
+    "U24 drone deficit alternation",
+    "S1 30 drones at 240 s",
+    "S3 economy recovery"
+   ]
+  },
+  {
+   "change_id": "T4",
+   "functions": [
+    "update_army_mode",
+    "gather_mode",
+    "timing_launch_ready",
+    "attack_mode",
+    "start_regroup",
+    "regroup_point",
+    "regroup_mode",
+    "regroup_control",
+    "defend_mode",
+    "assign_army_roles",
+    "control_army",
+    "army_center",
+    "army_supply_of"
+   ],
+   "checks": [
+    "U10-U13 launch rules without enemy-ratio gate",
+    "U15-U16 rally point",
+    "U19 densest-group centre",
+    "S1 launch 304 s",
+    "S2 regroup/re_engage cycle",
+    "S3 defend then launch"
+   ]
+  },
+  {
+   "change_id": "T5",
+   "functions": [
+    "sustain_launch_ready",
+    "attack_threshold",
+    "late_attack_gate",
+    "attack_mode"
+   ],
+   "checks": [
+    "U25 stale-gather launch",
+    "U26 small army waits",
+    "U27 threshold+ratio launch",
+    "S4 sustain-stage counterattacks recorded",
+    "open-loop seed 2: 10 attacks, 8 regroups, 7 retreats with no exceptions"
+   ]
+  },
+  {
+   "change_id": "T6",
+   "functions": [
+    "lair_due",
+    "structure_plan",
+    "research_ready",
+    "manage_morphs",
+    "composition_key",
+    "ravager_bile",
+    "gather_mode"
+   ],
+   "checks": [
+    "S1 Lair started, Glial researched (upgrade 2), Evo built, Ravagers morphed at 281.8 s",
+    "S2 15 Bile casts",
+    "U14 anti-air launch hold"
+   ]
+  },
+  {
+   "change_id": "T7",
+   "functions": [
+    "static_wanted",
+    "queen_actions",
+    "army_actions",
+    "research_ready"
+   ],
+   "checks": [
+    "static name check: removed mirror/anti-scout helpers have no references",
+    "loader passes",
+    "open-loop 8 games without exceptions"
+   ]
+  },
+  {
+   "change_id": "T8",
+   "functions": [
+    "initial_state",
+    "enter_mode",
+    "prune_state",
+    "regroup_mode"
+   ],
+   "checks": [
+    "S4 roles/last_cmd bounded by live units over 1,100 s with 102 deaths",
+    "state_growth.py seed-700800002 6-39 KB, no rising key",
+    "U3 regroup cleared"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "Calibration values (32 drones, launch 24/14 supply at 270/315 s, regroup ratios 0.6/0.4, rally 22, stage ends 480/510/600 s) are reasoned from replays and the simulator, not tuned in live games.",
+  "No pathing query: rally/staging points are straight-line points and may sit on unpathable ground. The parent's target-progress stall detector (25 s) is the fallback.",
+  "Bile has no cooldown/availability field; the per-Ravager 7.5 s timestamp is the fallback."
+ ]
+}

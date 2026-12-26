@@ -1,0 +1,48 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "crossrace-run2-gen2",
+ "editing_parent_id": "crossrace-run2-gen1",
+ "evidence": [
+  "Parent crossrace-run2-gen1 went 10/20 vs CheatInsane on Acropolis (T 3W4L+1 time limit, P 5W3L, Z 2W1L+1 time limit); 5 of 8 losses and both time limits are late attrition games.",
+  "Late replay workers 82-85 vs drone target 70/75: trace 07 at 15:00 has 76 visible Drones + 10 working Extractors (Drones inside an Extractor are absent from own_units).",
+  "Game 10: maxed attack at 630 s fell from 52 to 11 units by 665 s (lost 7950 vs 2125); the parent retreated only at 664.3 s via unfavorable_local_force.",
+  "Game 02: 4 Banshees from ~4:53; Queens' fight anchor (15 around home/post) never reached them; Lurker Den placed/cancelled 12 times at (42,134) between 356 and 384 s."
+ ],
+ "primary_hypothesis": "Keeping the proven opening/mid game while (C1) counting Extractor-hidden Drones in the late target from 12:00, (C2) withdrawing from clearly losing attacks and (C3) answering air harass with Queens/Hydralisks plus a 30 s tech rebuild block wins more long Terran/Protoss games and Banshee-harass games.",
+ "predicted_observable_change": "Identical intents to the parent before 600 s (verified on 3 games). From 12:00 the visible Drone target is 70 minus 4-10 hidden gas workers, so late replay workers fall from 82-85 to <=76 and army supply at max rises ~10. Attacks that lose >=35% of local weight in 10 s while the visible enemy keeps >=75% of our weight and loses <=0.3x our loss retreat with mode_reason losing_trade (counts.bleed_retreats). Queens within 26 attack air-to-ground units within 12 of our structures; a cancelled tech structure is not re-placed for 30 s and the next site is shifted (counts.tech_cancels).",
+ "possible_regressions": [
+  "C1: ~10 fewer late Drones lowers late income and slows rebuilding after a large loss.",
+  "C2: a fight misjudged by unit weights could be abandoned; on recorded won games 03/05/09/13 the rule fired at 12:00-24:00 (1-6 times, inflated because recorded units keep fighting after the retreat order). Each retreat adds 60 s caution before the next launch.",
+  "C3: Queens leave inject duty to chase air near structures; a blocked tech structure is delayed up to 30 s, and a 'danger' block persists while an enemy stands within 9 of the spot.",
+  "C3: the gather-mode Hydralisk hunt covers only harassers 10-12 from an outlying structure; closer ones are handled by the parent's defend recall, so air_hunts stayed 0 on all 20 recorded games."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output): loads, name crossrace-run2-gen2, code_sha256 1d7b5cf8..., 42 UNIT_TYPES (after fixing an initial 'Unsupported policy syntax: While' rejection in losing_trade).",
+  "Full replay of the candidate on all 20 recorded parent games (crossrace-run2-gen1 00-19, 1715-6721 ticks each): every tick status SUCCESS, no exceptions, avg 0.9-6.7 ms/tick, worst 28.0 ms; attack_trace <= 10 entries, tech_block <= 2, tech_shift <= 2 keys; final state 11-45 KB.",
+  "C2 game 10 (0-680 s, parent vs candidate on identical observations): parent attack 630.0 -> retreat 664.3 unfavorable_local_force; candidate attack 630.0 -> retreat 656.8 losing_trade, counts.bleed_retreats=1.",
+  "C2 no false trigger in the fast wins 08, 11, 12, 18 (full games): attack modes identical to parent, bleed_retreats 0.",
+  "C2 fires on long games inspected (03, 05, 09, 13, 07, 00): each trace window shows 25-40% own weight loss in ~10 s with enemy weight held or rising (listed in response.md); recorded as regression risk.",
+  "C3 game 02 (280-420 s): candidate emits the Lurker Den build once (356.1 s), cancels at 360.7 s and emits no rebuild while tech_block['504'] is active (parent re-emitted build 504 after each cancel, 11 times); tech_shift stays 1 across repeated cancels after the idempotence fix; Queens issue attack intents toward Banshee positions 338-395 s.",
+  "C3 synthetic fixture on game 12 at 515 s (gather, 8 Hydras): (a) Banshee 6 from a structure -> defend/home_threat, 8 Hydras + 3 Queens attack it; (b) synthetic outlying Spine Crawler with Banshee 11 beyond it -> mode stays gather, exactly min(6, 7)=6 Hydras attack, air_hunts 0->1, no duplicate unit commands, next tick without the Banshee SUCCESS. PASS.",
+  "C1 games 07, 12, 15 (parent vs candidate): 0 of 1680 ticks before 600 s differ in intents; from 720 s target = 70 - hidden (hidden 4-10, e.g. 07@840 s target 60 with 10 hidden, 71 visible); Drone train intents after 720 s parent 64/21/52 vs candidate 7/0/0 (the 7 in game 07 rebuild after the 30:00 worker collapse with target back to 70).",
+  "input/state_growth.py --match 00-crossrace-run2-gen1 --policy output: 6721 ticks, mean 2.9 ms, worst 19.6 ms; total state 1-42 KB tracking own_units (22-409); no key grows with elapsed ticks.",
+  "plan.json structure check: all strategy fields present, phases opening..end_game, build_order step fields nonempty, priority levels valid, success metric peak_army_in_enemy_half present in strategy_context metric_definitions.",
+  "Not run: live SC2 games (forbidden in this call); all behaviour checks replay recorded observations, so the effect of retreat/air-defense orders on later observations is not simulated."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "C1",
+   "functions": ["hidden_gas_workers", "late_drone_target", "drone_target"],
+   "checks": ["C1 games 07/12/15 target = 70 - hidden from 720 s, identical intents before 600 s, late Drone train intents 64/21/52 -> 7/0/0", "full 20-game replay without errors"]},
+  {"change_id": "C2",
+   "functions": ["losing_trade", "trade_enemy_weight", "update_army_mode", "enter_mode", "initial_state"],
+   "checks": ["game 10 retreat 656.8 s losing_trade vs parent 664.3 s", "no fire in wins 08/11/12/18", "long-game fire windows inspected", "attack_trace <= 10 in all 20 games"]},
+  {"change_id": "C3",
+   "functions": ["air_harassers", "queen_air_defense", "queen_actions", "hydra_air_defense", "army_actions", "cancel_dying_structures", "note_cancelled_structure", "spot_in_danger", "request_tech_building", "prune_state"],
+   "checks": ["game 02 Lurker Den block and Queen attack intents", "synthetic Banshee fixtures (a) defend path and (b) gather-mode Hydra hunt", "tech_block/tech_shift <= 2 keys in all 20 games"]},
+  {"change_id": "C4",
+   "functions": ["initial_state", "prune_state", "enter_mode"],
+   "checks": ["code_policy load with name crossrace-run2-gen2", "state_growth.py on match 00", "full 20-game replay state size 11-45 KB"]}
+ ]
+}

@@ -1,0 +1,42 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run1-gen3",
+  "evidence": [
+    "Parent scratch1-run1-gen1: 18/18 wins vs Medium..CheatVision, 0/6 vs CheatMoney/CheatInsane (evidence/DIGEST.md). gen2's home-hold posture was not selected and died earlier in 15 (12:52 vs 29:01).",
+    "Offline replay of the parent over its own recorded observations (15): after 15:00, 1998 ticks with an unused larva and spendable budget (>= 100 minerals, >= 1 supply). The candidate on the same observations: 342.",
+    "Parent replay: larvae idle under a negative gas budget (43 ticks in 06, 113 in 15); 03 at 354 s: 16-17 idle larvae with 150 minerals while an upgrade reservation held gas.",
+    "Trace analysis: cheat waves of power 53-77 hit forward bases (74,138)/(58,112) at 8:29-9:40; the parent's Spine sits at the back natural; 18-40 drones die per lost home fight; 23 kept 16-20 drones until 7:00 after holding a bust; every game is supply-blocked at 32/32 around 209-223 s."
+  ],
+  "primary_hypothesis": "Keeping the parent's opening and 7:00 attack/retreat cycle, which wins every non-cheat game, while removing production stalls (gas-budget blocking, dead-extractor gas goal, no mineral sink) and adding a mineral-only forward defense (Spines, two Queens per base) with drone evacuation and bust recovery, will turn at least 2 of the 6 CheatMoney/CheatInsane seeds into wins or 40-minute time limits without losing a non-cheat seed.",
+  "predicted_observable_change": "Non-cheat games: same 7:00 attack (first_twelve_army_in_enemy_half 420-480 s) and similar win times, slightly more drones/units from C1, no 3:30 supply block (supply_blocked_seconds_at_300 from ~24.6 to <= 15). From 7:30: 2 then 3 Spines at the forward hall (4 plus 2 at the second forward hall after a >= 35-power sighting), 6-8 Queens (ready_queens_at_600 +2 or more). Cheat games: drones leave a hall the defenders cannot hold, so fewer drones die in home fights. Long games: Zerglings/Roaches/Queens/Spines are produced from a mineral bank when gas is short (also with Banelings flagged), live extractors are replaced up to min(2 x bases, 12), and larvae no longer pile up at 30-80 with thousands of minerals. Bust games (23): drones recover to 30+ by ~6:30.",
+  "possible_regressions": [
+    "Spines and extra Queens from 7:30 slow the 8:20 re-attack slightly in non-cheat games.",
+    "C8 saves for Overlords earlier (20-69 supply), which can delay a Zergling pair or a building by a few seconds (seen at 194 s in the 03 replay).",
+    "Late mass Zerglings trade poorly into Banelings/Infestors; acceptable against idle larvae.",
+    "Evacuation can oscillate drones between bases if danger flickers; balance_saturation returns them at most 8 per pass.",
+    "'near' Spine placement may land behind a hall or on a path; repeated failures shift it toward our start.",
+    "C1 changes early decisions in every game where a gas reservation was active (more Drones/Zerglings in those ticks); intended, but it is a behavior change in won games."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads; name scratch1-run1-gen3; 21 UNIT_TYPES retained from the parent; root.json leaves all registered.",
+    "Open-loop replay of the candidate over all 48 recorded games (24 parent + 24 gen2 traces): 0 exceptions, 0 intents with a non-own actor, invisible unit target or off-map point, 0 duplicate actors per tick; p95 tick 0.58-1.82 ms, max 3.77 ms; final state 3.0-10.8 KB.",
+    "state_growth.py --match 22-scratch1-run1-gen1 (5182 ticks) and 15-scratch1-run1-gen1 (4876 ticks): total state peaks at 8 KB and 12 KB and follows visible enemies / own units; no collection grows with elapsed ticks.",
+    "Behavior checks on trace observations (40/40 PASS): C1 budget (Drone/Overlord/Queen affordable at gas budget -40, Roach blocked, Overlord affordable at supply budget -3, mineral reservation still blocks); C4 no forward Spine before 450 s, Spine site within 8 of forward hall on the enemy side, construction emits build 98 'near' at 460 s with minerals, no Spine at an anchor with 3 Roaches at the hall, big_army wants 4 + 2, B17 dump anchors for every active base, cap 16 stops Spines; C2 depleted extractors not live (2 of 8 at 1300 s in 15), late goal 10 with an extractor item, drone target counts live extractors; C3 Zerglings from 1500 minerals with 0 gas and Banelings (the parent made none in the same state), Roach fallback for a gas-blocked Hydralisk, no forced Zerglings below 400 minerals with Banelings; C5 no extra Queens before 450 s, 6 Queens for 3 halls after 450 s, +2 sink Queens, creep spots within 35 of a hall; C6 hall (74,138) with danger 47.1 marked threatened at 530 s in 06 and its 8 drones sent to minerals > 20 away, no evacuation with 30 Roaches defending; C7 economy_behind fires in 23 at 330 s (17 drones), floor 8.8 vs parent 17.6, larva -> Drone where the parent made none, does not fire in 03 at 300 s (21 drones); C8 Overlord at 24/30 with 2 halls (parent no); C9 2nd Evolution Chamber requested at 7:05.",
+    "Parent vs candidate macro-intent divergence before 7:00 (open loop): 00: 16 ticks, 06: 4 ticks, 03: 55 ticks (C1 unblocking Drones at 354 s; C8 Overlord reservation at 194 s), 23: 76 ticks (C7 recovery).",
+    "Not run: live SC2 games (not permitted in this call); open-loop replay cannot show closed-loop outcomes."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["can_spend"], "checks": ["C1 budget checks (6 assertions)", "03 replay divergence at 354 s (Drones under negative gas budget)", "15 late replay idle-larva ticks 1998 -> 342"]},
+    {"change_id": "C2", "functions": ["live_extractors", "extractor_goal", "structure_wishlist", "drone_target"], "checks": ["C2 depleted extractors are not live", "C2 late goal and extractor item", "C2 drone target counts live extractors"]},
+    {"change_id": "C3", "functions": ["gas_blocked_fallback", "choose_army_unit", "queen_target", "spine_anchors"], "checks": ["C3 Zerglings from bank with Banelings flagged", "C3 Roach fallback", "C3 no forced Zerglings below 400 minerals", "C3 sink Queens +2", "B17 dump anchors"]},
+    {"change_id": "C4", "functions": ["update_flags", "forward_halls", "spine_anchors", "spine_site", "spine_point", "structure_point", "structure_wishlist", "execute_structure_item"], "checks": ["C4 no forward Spines before 450 s", "C4 spine site near forward hall on enemy side", "C4 construction issues build 98 near", "C4 enemy at anchor blocks Spine", "C4 big_army 4 + 2", "C4 cap 16"]},
+    {"change_id": "C5", "functions": ["queen_target", "creep_candidate"], "checks": ["C5 no extra Queens before 450 s", "C5 two Queens per ready hall from 7:30", "C5 creep spots within 35 of a hall"]},
+    {"change_id": "C6", "functions": ["compute_threat", "record_hall_danger", "threatened_halls", "safe_base_rows", "evacuate_threatened_bases", "worker_management", "assign_idle_drones", "balance_saturation", "reassign_orphan_drones", "assign_gas_workers"], "checks": ["C6 hall under wave threatened (06, 530 s)", "C6 drones sent to far minerals", "C6 no evacuation with strong defenders", "48-game replay: 0 duplicate actors"]},
+    {"change_id": "C7", "functions": ["economy_behind", "army_floor"], "checks": ["C7 fires in 23 at 330 s", "C7 floor halved vs parent", "C7 larva -> Drone", "C7 does not fire in 03 at 300 s"]},
+    {"change_id": "C8", "functions": ["needs_overlord"], "checks": ["C8 Overlord at 24/30 with 2 halls (parent no)"]},
+    {"change_id": "C9", "functions": ["structure_wishlist"], "checks": ["C9 2nd Evolution Chamber requested at 7:05"]},
+    {"change_id": "C10", "functions": ["update_flags", "build_index", "threatened_halls", "spine_site"], "checks": ["state_growth.py on 15 and 22", "48-game replay final state <= 10.8 KB"]}
+  ]
+}

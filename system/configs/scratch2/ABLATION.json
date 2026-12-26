@@ -1,0 +1,68 @@
+{
+ "start_policy": "../policies/scratch-mid",
+ "difficulty": "CheatInsane",
+ "seeds": [
+  701200001,
+  701200002,
+  701200003,
+  701200004,
+  701200005,
+  701200006,
+  701200007,
+  701200008,
+  701200009,
+  701200010,
+  701200011,
+  701200012,
+  701200013,
+  701200014,
+  701200015,
+  701200016,
+  701200017,
+  701200018,
+  701200019,
+  701200020,
+  701200021,
+  701200022,
+  701200023,
+  701200024
+ ],
+ "game_version": "5.0.16",
+ "generations": 10,
+ "selection": {
+  "single_agent": "time_limit_tie (0.5), min 4 computer pairs, improved - regressed >= 2 (net_improvement)",
+  "single_agent_b": "same as single_agent (replicate)"
+ },
+ "round": {
+  "model": "claude-opus-5-5",
+  "reasoning": "high",
+  "timeout": 21600,
+  "max_repairs": 3,
+  "max_call_retries": 2,
+  "backend": "claude",
+  "net_improvement": true
+ },
+ "protocol": {
+  "review_gate": "high_only",
+  "lenient_empty_lists": true,
+  "game_time_limit_seconds": 2400,
+  "retain_parent": true
+ },
+ "arms": {
+  "single_agent": {},
+  "single_agent_b": {
+   "ablation": "single_agent",
+   "prefix": "single-agent-b"
+  }
+ },
+ "map_path": "<StarCraft II folder>/Maps/Ladder2019Season3/AcropolisLE.SC2Map",
+ "sc2path": "<StarCraft II folder>",
+ "name_prefix": "scratch2-",
+ "heldout": {
+  "seed_starts": [
+   900100000,
+   900100010
+  ],
+  "eval_dir": "runs/scratch2/eval"
+ }
+}

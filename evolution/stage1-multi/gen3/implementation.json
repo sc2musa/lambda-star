@@ -1,0 +1,70 @@
+{
+  "agent_name": "coding_agent",
+  "candidate_id": "stage1-multi-gen3",
+  "editing_parent_id": "stage1-multi-gen1",
+  "task": "repair",
+  "revision": 1,
+  "decision": "candidate",
+  "evidence": [
+    "Repair base: input/candidate/policy.py (sha256 ebb6e950...). Output policy.py sha256 46cd2cab49fa73d0a29d7364f3fcaa294eca80a8cd6ebedabad29e75be5aac6d; root.json unchanged (sha256 adb978a50c0c6b535e433acd09a29f2ef699d7b04a20b1df960dd983fa1e834b). Only update_defense_concentration, concentrated_defense_actions, expansion_actions and manage_expansion changed, plus 5 new helpers. The other C1-C9 code is byte-identical to the reviewed draft.",
+    "CR-8 reproduced before the fix. Method: replay the candidate on 06-stage1-multi-gen1 up to 853.6 s, then run a kinematic multi-tick fixture. Own units move toward their last commanded point at 1.125 tiles/tick; attack-moving units stop within 5 tiles of an enemy; enemies are frozen. Unrepaired candidate: 0/20 defenders within 6 tiles of an enemy, and units alternate move-to-rally (74.5,41.8) and attack every 2 ticks. Unrepaired candidate in the base-switch variant (enemy moved to Hatchery (117.5,60.5) at tick 20): 0/20 reached; Hydra 4412932098 logged 43 move/attack flips in 100 ticks.",
+    "After the repair, same fixture (frozen enemy 22-30 tiles away): 18/20 within 6 tiles by tick 33 (requirement: >=70% within 40 ticks). Order changes before M11 contact (within 10 tiles): at most 2 per unit. Up to 6 tiles: max 4, including fight_micro target fire inside weapon range. The 2 Hydras that had not reached the enemy by tick 60 were far reinforcements: they went to the rally first and were released on arrival at ticks 49/51.",
+    "Base switch at tick 20: the rally re-anchored to base 4358144003, rally (118.1,59.0), 1 reanchor. 20/20 defenders within 6 tiles by tick 62, which is 42 ticks after the shift (requirement: >=70% within 60 ticks).",
+    "Pre-engagement gather is preserved (fresh record, defenders placed ~35 tiles away): every point order to non-contact defenders targets the rally until engagement. Engagement came at tick 21 with gathered_70_percent (32 of 40 supply), then 20/20 reached the enemy.",
+    "Reinforcements and lifecycle: Roaches added at the main after engagement (ticks 25 and 32) first go to the rally, are each released on arrival (ticks 79/80) and reach the enemy (ticks 105/106). The first arrival did not hold back the second. A released unit removed at tick 35 is gone from conc.released on the next tick, and no tick lists a dead tag. Removing the enemies makes defend mode end; defense_concentration is cleared at tick 57 (mode gather).",
+    "Congestion (0.35 tiles/tick): 18/20 reach the enemy and none is recalled to the rally after its attack order. Stuck units (positions frozen from tick 18 to 45 with accepted orders): 0 re-orders and 0 rally recalls for released units.",
+    "Replay of all 16 evidence traces with the final policy: 0 exceptions, 0 intents with a non-own actor, invisible unit target or off-map point, and 0 ticks with two non-queued intents for one actor. Mean tick 3.6-17.4 ms, worst 56.2 ms (07-1); final state 78-136 KB. Ticks where the rally base differed from home_threat.base: 0 (06-1), 4 (03-2), 11 (05-2), 0 (07-1), 0 (01-2), 0 (06-2). The critic measured 949/621/1226/258/38/39 for the unrepaired candidate. released never held a dead tag.",
+    "state_growth.py with ../output: 05-stage1-multi-gen2 6721 ticks, mean 10.6 ms, worst 39.9 ms, total state peaks 177 KB and ends 108 KB. 07-stage1-multi-gen1 6013 ticks, mean 17.3 ms, worst 46.8 ms, peaks 183 KB. defense_concentration is not among the largest keys. The only steadily rising key is the parent's enemy_buildings, which is bounded by enemy structures seen (as the critic assessed).",
+    "CR-9: the natural is now due once the Pool is placed. Before BO5 the Drone leaves on the parent rule and nothing is reserved; the C4 reservation applies from BO5. Replays of 00-1/04-1/06-1/07-1: the departure time is unchanged from the candidate (89.6-96.1 s vs the parent's 70.7-72.1 s). The parent's earlier departure counted the 200 minerals already set aside for the Pool before the Pool was placed. After the Pool, the recorded bank does not reach the departure condition before BO5. Opening Drone train intents before 120 s match the candidate (12-19), and 0 ticks reserved for the natural before BO5."
+  ],
+  "primary_hypothesis": "Unchanged strategic hypothesis from the reviewed draft (C1-C9). The repair makes M11/C7 concentrated defense do what the plan says: gather at a rally near the currently threatened base, then engage as one group that keeps advancing on the live threat. Units are no longer held at a stale rally. Home defenses governed by AD12/M11 should therefore actually fight the attackers instead of hovering 20-30 tiles away while a base is attacked.",
+  "predicted_observable_change": "In defend episodes with defense_concentration active, traces should show these records: conc.released growing after engaged_at; conc.reanchors > 0 when the enemy switches bases; rally base equal to home_threat.base. Our units should reach within ~6 tiles of the home attackers within roughly the travel time after engagement, with no repeated move-to-rally/attack alternation for the same unit. The natural Drone may leave earlier than BO5 when minerals allow, never by reserving minerals before BO5.",
+  "possible_regressions": [
+    "Engagement is now committal. After engaged_at, released units chase the threat until contact or until the enemy leaves the 25-tile home radius. Against a superior army that the 15 s timeout forced into combat, this can trade worse than holding near Spines. The plan's engage conditions are unchanged.",
+    "A unit is also released when it is within 20 tiles of the released group. A reinforcement walking past the fight joins directly instead of visiting the rally.",
+    "CR-10 (planner-owned, not changed): AD12 'behind' still forces M11 in every defend episode, including small threats.",
+    "CR-9: an earlier natural departure, when it happens, can leave the Drone idle at the site until 300 minerals are available (parent behaviour)."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads; name stage1-multi-gen3 = request.json candidate_id; 42 UNIT_TYPES; 265 functions.",
+    "AST check of all module functions: no undefined names, no call-arity mismatches.",
+    "Kinematic CR-8 fixtures on the 06-1 853.6 s snapshot (tmp_checks, 15 assertions, all pass on the final sha 46cd2cab): a_70pct_within_6_by_tick_40, a_at_most_2_order_changes_before_contact, a_total_order_changes_small, b_70pct_within_6_within_60_ticks_of_shift, b_rally_reanchored_to_new_base, c_gather_targets_rally_before_engage, c_engage_only_after_70pct_or_15s, c_engaged_army_reaches_enemy, d_reinforcement_goes_to_rally_first, d_reinforcements_each_released_on_arrival, d_reinforcements_reach_enemy, e_dead_released_tag_pruned, f_record_cleared_after_defend_ends, g_congested_progress_no_recall, h_stuck_released_units_not_recalled_or_spammed.",
+    "Same fixture on the unrepaired candidate: a_70pct_within_6_by_tick_40 fails (0/20) and the base-switch run reaches 0/20, confirming the checks detect CR-8. The parent reaches 18/20 by tick 17 in fixture (a).",
+    "16-trace replay with intent validity, duplicate-actor, timing, state-size and concentration statistics (see evidence).",
+    "state_growth.py on 05-stage1-multi-gen2 and 07-stage1-multi-gen1.",
+    "CR-9 opening replay of 00-1/04-1/06-1/07-1 (first 150 s) for parent, candidate and output: departure time, opening Drone train intents and natural reservation before BO5."
+  ],
+  "changed_files": ["policy.py", "proposal.json", "response.md", "tool_journal.json", "static_validation.json"],
+  "resolved_issues": [
+    {"id": "CR-8", "resolution": "The rally re-anchors when home_threat.base changes or the nearest home enemy is >15 tiles from it, with 'since' kept (reanchor_defense_rally). Engaged defenders are released per unit (release_defenders) and keep one attack order toward the nearest enemy cluster until contact (engage_goal, advance_on_threat). Only units that have not joined walk to the rally. Verified with fixtures a/b/c plus reinforcement, death, congestion and stuck cases."},
+    {"id": "CR-9", "resolution": "The natural is due once the Pool is placed; before BO5 there is no reservation (parent rule), and the C4 reservation applies after BO5. The replayed departure is unchanged because the parent's earlier departure relied on the Pool's minerals. Live games should check that the natural starts by 1:51."}
+  ],
+  "unresolved_issues": [
+    {"id": "CR-10", "owner": "planner_agent", "note": "Not changed by Coding: whether AD12 should force M11 for threats below 16 WEIGHTS is a Planner calibration decision. Code still follows plan C7 (AD12 -> M11 in every defend episode)."}
+  ],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["launch_readiness", "launch_army"],
+     "checks": ["16-trace replay (final policy): 0 exceptions/invalid intents; parent launch kinds unchanged from the reviewed draft (functions byte-identical)"]},
+    {"change_id": "C2", "functions": ["high_ledger_active", "opening_priority", "execute_opening", "high_threat_ledger", "ledger_hold_allowed", "ledger_fund_unit", "update_soft_clear", "roach_floor", "natural_spine_goal", "natural_spines", "worker_target", "gas_demand", "update_gas_pull", "selected_gas_targets", "extractor_cancel_due", "recovery_actions", "lair_allowed", "army_production"],
+     "checks": ["Unchanged from the reviewed draft (byte-identical functions); revision-0 fixtures recorded in input/candidate/proposal.json; 16-trace replay of the final policy without errors"]},
+    {"change_id": "C3", "functions": ["symmetric_launch_units", "symmetric_strength", "evaluate_post_hold_counter", "clear_threat", "post_hold_clear_time", "post_hold_window_ready", "release_home_units", "start_hold_rescout", "hold_rescout_actions", "record_enemy_memory"],
+     "checks": ["Unchanged from the reviewed draft (byte-identical functions); 16-trace replay of the final policy without errors"]},
+    {"change_id": "C4", "functions": ["manage_expansion", "expansion_actions", "close_departure_wait", "high_hold_third_due", "desired_resource_bases"],
+     "checks": ["CR-9 opening replay 00-1/04-1/06-1/07-1: natural due from Pool placement, 0 ticks reserved for the natural before BO5, opening Drone train intents equal to the reviewed draft, C4 reservation from BO5 (06-1: reserve at 84.6 s, travel 89.6 s)", "16-trace replay without errors"]},
+    {"change_id": "C5", "functions": ["next_technology", "hive_path_item", "lair_unit_for_hive", "ultra_cavern_due", "preemptive_spire_due", "research_eligible", "research_actors", "production_actor"],
+     "checks": ["Unchanged from the reviewed draft (byte-identical functions); 16-trace replay of the final policy without errors"]},
+    {"change_id": "C6", "functions": ["gas_demand", "worker_target", "manage_gas", "mineral_filler", "filler_spore", "record_filler_packet", "melee_upgrades_wanted", "queen_cap", "queen_target", "base_queen_coverage", "assign_roles"],
+     "checks": ["Unchanged from the reviewed draft (byte-identical functions); 16-trace replay of the final policy without errors"]},
+    {"change_id": "C7", "functions": ["update_defense_concentration", "reanchor_defense_rally", "release_defenders", "defense_contact", "engage_goal", "advance_on_threat", "concentrated_defense_actions", "defense_rally_point", "local_defense_ratio", "move_to_rally", "update_behind", "static_goal", "defend_actions"],
+     "checks": ["a_70pct_within_6_by_tick_40 (18/20 by tick 33)", "a_at_most_2_order_changes_before_contact", "b_70pct_within_6_within_60_ticks_of_shift (20/20, 42 ticks after shift) and b_rally_reanchored_to_new_base", "c_gather_targets_rally_before_engage and c_engage_only_after_70pct_or_15s", "d_reinforcement_goes_to_rally_first / d_reinforcements_each_released_on_arrival / d_reinforcements_reach_enemy", "e_dead_released_tag_pruned", "f_record_cleared_after_defend_ends", "g_congested_progress_no_recall", "h_stuck_released_units_not_recalled_or_spammed", "16-trace replay: rally/threat base mismatch ticks 0-11 per game (critic: up to 1226), no dead tags in released"]},
+    {"change_id": "C8", "functions": ["detection_gate", "launch_readiness", "overseer_target", "next_technology", "update_intel", "detector_control"],
+     "checks": ["Unchanged from the reviewed draft (byte-identical functions); 16-trace replay of the final policy without errors"]},
+    {"change_id": "C9", "functions": ["initial_state", "prune_time_windows", "record_enemy_memory", "track_casualties", "update_gas_pull", "release_defenders"],
+     "checks": ["Loader: name stage1-multi-gen3", "state_growth.py on 05-2 and 07-1: bounded state (<=183 KB), no new rising key", "e_dead_released_tag_pruned: conc.released pruned to live defenders every tick; record cleared when defend ends (f)"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run (not permitted). The movement fixtures use straight-line kinematics with no pathing, collision or combat damage. Trace replays do not execute our own commands.",
+    "CR-9: replays cannot show an earlier natural departure, because the recorded bank reflects the parent's spending. The effect on the natural's start time is unmeasured until live games.",
+    "CR-10 remains a Planner calibration question (AD12 forcing M11 for small threats)."
+  ]
+}

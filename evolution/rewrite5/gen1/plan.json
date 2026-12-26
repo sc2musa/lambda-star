@@ -1,0 +1,442 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "rewrite5-gen1",
+ "editing_parent": "stage2-run1-gen5",
+ "evidence": [
+  "evidence/DIGEST.md: parent 8 wins, 7 losses, 1 time limit vs CheatInsane Zerg (game default builds). 6 of 7 losses end at 10:42-14:24; seed 006 is a late loss at 38:21.",
+  "Policy-state traces (opening_branch): safe branch (aggression inferred at 163-175 s; enemy BanelingNest 2:24 or late natural) in seeds 002/004/007/008/013/014 -> 1 win, 4 losses, 1 time limit. Greedy branch with aggression flagged at 209 s (enemy RoachWarren 1:46) in 009/012 -> 2 losses. Greedy without early aggression (001/003/005/011/015/016) -> 6/6 wins; 006/010 (flag at 253-257 s) -> 1 win, 1 late loss.",
+  "Replay of the parent on its own recorded observations (seed 008): 14-16 drones from 3:00 to 11:40 with 10-18 idle larvae, minerals 0-95, gas 440-760 banked, gas_per 2-3; manage_larva tried an army unit first and broke when it was unaffordable with army_need > 6 (time floor 50-70 supply), so drones were never trained.",
+  "Same replay for seeds 002/014 (safe) and 009 (greedy, threat_need > 0): drones 16-25 from 3:00 to 8:00 with 5-21 idle larvae; at 600 s parent drones were 14-27 in the safe/aggressed losses vs 43-55 in greedy wins (trace observations at 600 s).",
+  "Gas at 300 s: safe games 442-643 banked (008/013/014/002/007) vs 105-355 elsewhere; parent update_safe_gas_staffing kept 2-3 workers per extractor while minerals were below 100.",
+  "Counterattacks after a won defence at 6:28-6:44 (army mode transitions replayed): own strength 14.0/15.8 (seeds 002/013) lost 9-11 Roaches for 350-800 value; 25.6/30.7/33.0 (004/014/007) killed hatcheries in 004 and 007.",
+  "Threshold attacks at 8:50-9:37 with 48-50 army supply after the 180-s estimate decayed to 14-18: own strength fell 48.9->22.8 (002), 49.1->38.6 (013), 48.7->15.9 (014) within 30 s; in greedy wins the same 8:50 attack revealed an enemy estimate of 84-92 weight (001/003/016).",
+  "Engine replay army value of CheatInsane: ~1700-3000 at 6:00, 2100-5800 at 8:00, 4000-7700 at 10:00, 7000-10000 at 12:00; enemy workers 42-53 at 8:00 in the losses.",
+  "Greedy wins: parent reached 20 drones at 3:00, 27-28 at 5:00, 34-38 at 6:00, 48-52 at 8:00 and won by defending with Lurker/Hydra/Roach plus Queens at home and pushing once the AI army traded away (P2 army value drops at 15-20 min).",
+  "Late games 006/007: our Hydra/Roach/Lurker plus Zergling army lost to Ultralisk/Viper/Infestor armies after 25:00 (seed 006 bases 8->0 from 30:00); recorded as a deferred priority."
+ ],
+ "hypothesis": "The parent's macro Lurker/Hydra/Roach defence wins when its economy grows (6/6 greedy games without early aggression). Against CheatInsane's early ling/bane or early Roach builds, it loses because the larva loop and the safe-branch gas/supply rules freeze the economy at 14-25 drones, and premature attacks feed units into a larger enemy army. With a drone floor that keeps drones growing behind Queens, spines and Roaches, shared gas thinning and an attack gate sized to the enemy's real growth, those games should reach the same 40-55 drone mid game that the parent wins with, without changing the games it already wins.",
+ "changes": [
+  {
+   "id": "E1",
+   "title": "Drone schedule floor and larva priority allocator",
+   "area": [
+    "economy_and_expansion",
+    "army_composition"
+   ],
+   "requirements": [
+    "Add DRONE_SCHEDULE [[0,12],[120,17],[180,20],[240,23],[300,27],[360,31],[420,36],[480,41],[540,46],[600,50],[720,58]] and SAFE_DRONE_SCHEDULE (used after early aggression, i.e. safe branch or aggression_at set) [[0,12],[120,17],[180,19],[240,21],[300,24],[360,28],[420,33],[480,38],[540,43],[600,48],[720,56]] (calibration).",
+    "drone_floor = min(drone_target, schedule(now)) before DRONE_FLOOR_UNTIL=720 s, else 0; stored in ctx notes each tick.",
+    "manage_larva: while drones (incl. eggs and fresh intents) < floor and no emergency (home_unfavorable after 150 s): drones only when threat_need <= 0; with threat_need > 0 alternate 1:1, drone first, using a persistent token state['larva_turn'] in 0..5 that advances only when the picked unit was trained. An unaffordable pick stops larva spending for the tick (its minerals accumulate); a gas-blocked army pick with spare minerals may become a drone.",
+    "At or above the floor, and in emergencies, the parent larva rules run unchanged (army-first on threat, 1:1 floor-only alternation, recovery alternation after 12:00, maxed army when drones >= target).",
+    "drone_target: the early-aggression hold never caps drones below the safe schedule; the home-unfavorable cap (max(22, current)) is retained."
+   ]
+  },
+  {
+   "id": "E2",
+   "title": "Shared gas, supply, research and mineral-sink rules in the safe branch",
+   "area": [
+    "economy_and_expansion",
+    "technology",
+    "construction"
+   ],
+   "requirements": [
+    "gas_target uses greedy_gas_schedule in every branch; extra extractors blocked above 400 banked gas (parent safe: 600). Remove safe_gas_schedule.",
+    "update_gas_staffing uses gas_bank_band hysteresis in every branch ([300,125] under early aggression before 5:30, [175,75] before Lair, [400,200] after); remove update_safe_gas_staffing.",
+    "supply_margin uses 4/4/8/12/16 margins in every branch (parent safe 3/4/6/10/16).",
+    "research_blocked uses the shared rule (home_unfavorable, then threat_need > 8 before 9:00) instead of army_need > 8.",
+    "manage_larva applies the gas-blocked drone substitution and the Zergling mineral sink in every branch."
+   ]
+  },
+  {
+   "id": "E3",
+   "title": "Third base timing under early aggression",
+   "area": [
+    "economy_and_expansion",
+    "construction"
+   ],
+   "requirements": [
+    "third_base_due: without early aggression keep the parent rule (24 drones, >=165 s, no hold). After early aggression require SAFE_THIRD_DRONES=30 drones, SAFE_THIRD_QUIET_SECONDS=20 s since the last home threat and no current threat point."
+   ]
+  },
+  {
+   "id": "E4",
+   "title": "Queen count under early aggression",
+   "area": [
+    "army_composition",
+    "abilities"
+   ],
+   "requirements": [
+    "queen_target: the parent cap min(target,3) while army_need > 0 before 5:00 applies only without early aggression; with early aggression Queens follow towns+2 from 200 s (+1 with air, max 8). Queens keep parent inject, transfuse, creep and fight rules."
+   ]
+  },
+  {
+   "id": "A1",
+   "title": "Attack gate with a CheatInsane army prior before 12:00",
+   "area": [
+    "micro",
+    "phases",
+    "adaptation"
+   ],
+   "requirements": [
+    "ENEMY_PRIOR [[0,0],[240,12],[360,32],[480,55],[600,85],[720,115]] weight units (calibration; an assumption about the unseen army, not an observation).",
+    "prior_attack_ok: before ENEMY_PRIOR_UNTIL=720 s a threshold attack also needs own army weight >= 0.8 x prior; maxed (>=180 supply), banked (>=165 supply with 2000 minerals) and stale-gather forced attacks are unchanged.",
+    "counterattack_allowed: parent rule (>=4:30, >=16 supply, remembered enemy < 0.4 x own, defence peak >= 6) plus, before 12:00, >=20 army supply and own >= 0.6 x prior.",
+    "Record prior_benchmark in ctx notes for traces."
+   ]
+  }
+ ],
+ "strategy": {
+  "win_condition": "Survive CheatInsane's early ling/bane or Roach pressure with Queens, spines and Roaches, keeping drone growth on schedule. Reach 3-4 saturated bases with a Lurker/Hydra/Roach/Ravager army by 10:00-12:00. Win the AI's attacks into our creep, Lurker line and static defence, then push when maxed, banked or after a won defence, and hunt remaining bases. This is the parent's proven path (6/6 greedy wins), now also reachable after early aggression.",
+  "economic_military_tradeoff": "CheatInsane out-mines us. The tradeoff is spent on drones up to the schedule floor, with only the army that local threats require until the floor is met. Above the floor, army need (time floor plus observed threat) gets larvae first. Attacks before 12:00 need size relative to the expected enemy army, so the army is not traded away before the economy pays off.",
+  "parent_retention": [
+   "Opening build order: retained (works in all 16 games; no opening was lost before 3:50).",
+   "Economy: changed (E1/E2/E3) because the safe/aggressed economy froze (seeds 002/008/009/012/013/014).",
+   "Construction and tech: retained apart from E3's third-base timing and E2's gas schedule.",
+   "Army composition and micro: retained (Lurker share, Ravager bile, splash avoidance, focus fire, defence batching); E4 changes only the Queen count.",
+   "Attack doctrine: changed only before 12:00 (A1). Late gate, stale force, maxed attack, raid and hunt are retained, so the army still leaves home (parent 71-100% of army in enemy half after 190 supply).",
+   "Scouting: retained (overlord posts, ling scout, enemy natural dating)."
+  ],
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "game start, 12 drones",
+    "action": "Train drones from every larva to 13; overlord when supply_left < 4 (cap 12->20)",
+    "prerequisites": [],
+    "completion": "13 drones and 1 overlord egg observed",
+    "recovery": "If minerals are short the drone waits (no army before Pool); a lost overlord is replaced by manage_supply next tick."
+   },
+   {
+    "id": "B2",
+    "trigger": "14 drones counted (~0:50-1:05)",
+    "action": "Expand to the natural (nearest base location to start) with the nearest free drone; reserve 300 minerals while it walks",
+    "prerequisites": [
+     "B1"
+    ],
+    "completion": "A new Hatchery (build_progress < 1) at the natural site is observed (expected ~1:10)",
+    "recovery": "If not placed within 50-70 s or the drone dies, the record fails, back off 2 s (30 s after 3 failures) and retry; after 3 failures the site is blocked 60 s and the next free site is chosen."
+   },
+   {
+    "id": "B3",
+    "trigger": "2 townhalls counted or 120 s",
+    "action": "Extractor at the main geyser nearest the main",
+    "prerequisites": [
+     "B2"
+    ],
+    "completion": "Extractor under construction observed (~1:14)",
+    "recovery": "Retry on failure; skip a geyser after 4 failures."
+   },
+   {
+    "id": "B4",
+    "trigger": "2 townhalls placed and 16 drones, or 105 s, or enemy Zerglings near our start",
+    "action": "Spawning Pool near the main behind the mineral line (find_placement near)",
+    "prerequisites": [
+     "B2"
+    ],
+    "completion": "Pool under construction (~1:45-2:05)",
+    "recovery": "Lateral placement offsets on failure; the Pool is never skipped."
+   },
+   {
+    "id": "B5",
+    "trigger": "Pool ready",
+    "action": "2 Queens (one per townhall, protected spend); 2 scout Zerglings; 6 response Zerglings if enemy Zerglings were seen near our base before 4:00 (not for a 2-ling hatch-first scout)",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Queens/Zerglings observed",
+    "recovery": "Queens are retrained while below queen_target."
+   },
+   {
+    "id": "B6",
+    "trigger": "Pool ready and (20 drones, early aggression or 170 s)",
+    "action": "Roach Warren",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Warren under construction (~2:55)",
+    "recovery": "Retry with lateral offsets; rebuild if destroyed (count_of drops)."
+   },
+   {
+    "id": "B7",
+    "trigger": "Early aggression inferred (enemy natural late, Warren before 3:00, >=10 lings/>=4 Roaches before 4:30, or a large enemy army)",
+    "action": "Safe branch: 1-2 spines at the natural before 7:00, Queens to towns+2 (E4), Roaches by army need; drones keep the SAFE_DRONE_SCHEDULE (E1); gas thinned by band (E2)",
+    "prerequisites": [
+     "B6"
+    ],
+    "completion": "Spine(s) and 4 Queens observed by ~4:00; drones >= 24 at 5:00 and >= 38 at 8:00",
+    "recovery": "An unfavorable home fight switches larvae to army (emergency) and pulls up to 3 drones per Zergling against <=8 lings; dying unfinished structures are cancelled."
+   },
+   {
+    "id": "B8",
+    "trigger": "No early aggression: 24 drones and >=2:45; early aggression: 30 drones, 20 s without home threat (E3)",
+    "action": "Third base at the free expansion closest to our towns and farther from the enemy",
+    "prerequisites": [
+     "B5"
+    ],
+    "completion": "Third Hatchery observed (expected 4:15-4:30 greedy, ~5:30-6:30 safe)",
+    "recovery": "Sites with enemy ground units seen within 10 s are skipped; failed placements rotate sites."
+   },
+   {
+    "id": "B9",
+    "trigger": "Warren ready and 26 drones (safe: also 4 Roaches; greedy: after 3:30)",
+    "action": "Lair",
+    "prerequisites": [
+     "B6"
+    ],
+    "completion": "Lair morph order on the main Hatchery observed",
+    "recovery": "Re-issued when no Lair/morph is counted (a morph is not counted as a lost base)."
+   },
+   {
+    "id": "B10",
+    "trigger": "Lair counted and 28 drones (30 safe)",
+    "action": "Evolution Chamber; then Hydralisk Den at Lair + (32 drones, enemy air or 6:00); Lurker Den once the Den is ready and 30 drones",
+    "prerequisites": [
+     "B9"
+    ],
+    "completion": "Structures under construction",
+    "recovery": "Retry; rebuild when destroyed."
+   },
+   {
+    "id": "B11",
+    "trigger": "Transition out of the opening",
+    "action": "Mid game: 4th base at 46 drones with 3 towns; 2nd Evolution Chamber at 40 drones; Infestation Pit at 55 drones on 3 mining bases after the Lurker Den; Hive after the Pit",
+    "prerequisites": [
+     "B10"
+    ],
+    "completion": "4 bases and Lurkers by ~9:00-10:00",
+    "recovery": "Late expansions replace depleting bases; macro hatchery when larva-starved with >800 minerals for 20 s."
+   }
+  ],
+  "economy_and_expansion": [
+   "Drone schedule floor (E1): 20 at 3:00, 27 at 5:00, 36 at 7:00, 46 at 9:00, 50 at 10:00 (safe: 19/24/33/43/48). It is capped by the drone target and mining slots, applies until 12:00, and is overridden by an unfavorable home fight.",
+   "Drone targets (parent): opening 20; early 32 (44 with 3 towns); mid 50 (60 on 3 mining bases); late 70 (75 on 5+ bases with <300 minerals). Mining-slot cap = ideal harvesters + 3 per live extractor + 8 + 10 per base in progress.",
+   "Larva priority: overlords first, then scout/response lings, then drones below the floor (1:1 with army when the remembered enemy out-sizes us), then the parent army/drone rules above the floor.",
+   "Gas: 1 extractor at the natural/17 drones; 2nd at Warren with Lair, 30 drones or early aggression; 4 at 34 drones with Lair; 6 at 44 drones on 3 bases; 8 at 58; 10 at 64 on 5 bases; 5+ once the Lurker Den is up with 40 drones. Staffing hysteresis by bank band (E2) drops to 1 or 0 workers per extractor while gas is banked and minerals are short, and refills when gas is below the low mark or minerals exceed 900.",
+   "Worker transfers: idle drones go to the nearest safe base with open slots; up to 4 oversaturated drones every 2 s move to bases with deficits; drones leave bases whose threat exceeds 1.2x local defence and return 8 s later.",
+   "Expansion safety: free sites exclude known enemy structures and sites with enemy ground attackers seen within 10 s; failed sites are blocked 60 s after 3 failures.",
+   "Depleted-base replacement (parent C6): in late/end game expand when minerals > 1200, a base has <= 8 ideal slots, fewer than 4 mining bases or gas is short, but not while >16 mineral slots are open.",
+   "Macro Hatchery (larva only, not a resource base): when >800 minerals and no larvae for 20 s, at most 2, 60 s apart. It is never counted as a resource base."
+  ],
+  "construction": [
+   "Tech structures are placed 'near' a point 7 behind the main townhall away from its mineral line, with lateral offsets after failures. The Hatchery goes exactly on public expansion locations. Extractors target a visible geyser unit.",
+   "Build records track issued -> ordered -> placed; failures back off 2 s (30 s after 3) and are retried; builder roles are cleared on failure.",
+   "Spines: 1 at the natural under early aggression before 7:00 (2 with >= 6 enemy Roaches), 1 at any base whose threat exceeds its defence before 10:00, and 2 per resource base when maxed with >1500 minerals. Spores: 1 per mining base when air or Lurkers are seen, 2 at >= 8 Mutalisks.",
+   "Unfinished structures under attack at <25% HP and still losing HP are cancelled when defenders are weaker than attackers.",
+   "Lost key structures (Pool, Warren, Den, Lurker Den, Evolution Chamber) are re-requested because counts come from observed units; a Lair/Hive morph is counted through the morph order and is never mistaken for a lost base."
+  ],
+  "technology": [
+   "Path (retained): Roach Warren -> Lair -> Evolution Chamber -> Hydralisk Den -> Lurker Den -> 2nd Evolution Chamber -> Infestation Pit -> Hive; Spire only on Brood Lords or >= 8 Mutalisks.",
+   "Upgrades (retained): Glial Reconstitution (6 Roaches in the safe branch, otherwise 4 Roach+Ravager); Missile +1/+2/+3 and Ground Carapace +1/+2/+3 (drone minimums waived from 12:00); Muscular Augments and Grooved Spines at 4 Hydras; Adaptive Talons and Seismic Spines; Overlord speed with 3 towns; Metabolic Boost only after 10:00 with 8+ Zerglings.",
+   "Research continues during production: it pauses only for an unfavorable home fight, or when threat_need > 8 before 9:00 (E2 applies this to the safe branch too). Gas is reserved only for Glial and the +1/+2 upgrades.",
+   "Information that changes tech: enemy air (Mutalisk >= 6 or Brood Lords) -> spores, extra Queen, Hydra share 75%, Spire/Corruptors for Brood Lords; Lurkers seen -> 2 Overseers; Ultralisks -> 'ultra' composition (35/65)."
+  ],
+  "army_composition": [
+   "Early (opening/early_game): Roaches with up to 4 Ravagers (1 per 5 Roaches). Zerglings only for scouting, response and the mineral sink. Queens: towns+2 (E4) as larva-free defence against ling/bane.",
+   "Mid: Roach/Ravager 45%, Hydralisk+Lurker 55% of army supply; Lurkers 30% of army supply (min 4) morphed from healthy Hydras away from enemies; Ravagers 15%.",
+   "Late: 35/65 with Lurkers 30%. Swarm (lings >= 16 and >= 3x Roaches): 50/50 with Lurkers 40%. Air: 25/75 with Lurkers 10% and 2 Hydras kept for anti-air; Corruptors (>= 8) against Brood Lords.",
+   "Detection: 1 Overseer at 16 army supply, 2 with enemy Lurkers, 80 army supply or late game.",
+   "Deliberate omissions: Banelings, Mutalisks and Swarm Hosts are not built. The AI's Roach/Hydra/Infestor armies punish them, and the Lurker line covers anti-ling splash. Ultralisks/Brood Lords are deferred (P3).",
+   "Replenishment: the army floor (2 at 2:30 -> 50 at 8:00 -> 90 at 15:00) and observed threat (1.25x remembered enemy before 10:00, 1.1x after) drive army larvae once the drone floor is met."
+  ],
+  "scouting": [
+   "Overlords: enemy natural before 3:30 (dates the enemy hatchery from build progress; a late natural implies aggression; a start <= 85 s implies hatch-first). After that an enemy watch post 24 toward the centre, a natural front post, then every expansion site nearest first. Damaged overlords retreat and the post is blocked for 120 s.",
+   "Zergling scout: 2 lings run enemy natural -> enemy main edge -> middle -> map centre, flee threats within 8, and are replaced 30-45 s after death or completion until 15:00.",
+   "Memory: enemy structures are kept until their location is seen empty; enemy units for 60 s (removed when the spot is seen empty after 2 s); a 180-s decaying peak estimate; and (A1) a time prior for the unseen CheatInsane army before 12:00. Confirmed facts (seen units/structures) are kept separate from the inferred opening branch and the prior.",
+   "Information sought: enemy natural timing, early Warren/BanelingNest inference via aggression, army composition (lings/roaches/air/Lurkers/Ultralisks), enemy towns for targets, and remaining bases in the end game (unsearched expansion sweep).",
+   "Recovery after losing scouts: new lings after 45 s, posts reassigned to surviving overlords, Overseers with the army."
+  ],
+  "micro": [
+   "Modes: gather (spread formation at staging 8 ahead of the front base, Lurker arc in front), defend (batch far reinforcements at a rally 18 back until 8 supply / 12 s / engaged 1.1x; brace at the natural when a third-base fight is < 0.5x), attack, retreat (local force ratio < 0.7 for 1.5 s, < 0.45, or collapse) and regroup at staging.",
+   "Attack conditions: supply >= 34 (48 from 7:00, 64 from 10:00), own >= 1.2x remembered enemy, the late gate vs 0.6x decaying estimate, and (A1, before 12:00) own >= 0.8x prior; or maxed/banked. A stale gather of 150 s from 10:30 with >= 110 supply forces an attack. Counterattacks after a won defence need A1 size before 12:00.",
+   "Targets: nearest remembered enemy townhall, then other structures, then unsearched expansion sites from the enemy start. Progress is checked every 25 s; stale targets switch.",
+   "Unit control: focus fire by priority (Banelings, Lurkers/Infestors/Vipers, Ravagers/Hydras/Mutas, Queens/Roaches...), an overkill budget of 1.3x target HP, Overseers prioritised while we field Lurkers, Hydras/Queens/Zerglings stepping away from Banelings within 3.5, and Zerglings not engaging Banelings within 5.",
+   "Reinforcements wait at staging and join in batches of 8 supply (4 after 20 s); a 6-Roach raid hits a townhall far from the enemy army at >= 70 supply and leaves at local ratio < 1.0 or 120 s.",
+   "Home recall: an attacking army returns only when the threat beats home defenders and is >= 35% of the army."
+  ],
+  "abilities": [
+   "Queen Inject Larva (251) on its home townhall when energy >= 25 and no inject buff; transfuse (1664) at >= 50 energy on a unit below 45% HP missing >= 75 HP with enemies within 12; creep tumors (1694) toward staging, up to 6 per base, with tumor spread (1733).",
+   "Ravager Corrosive Bile (2338) every 7.5 s at range 9, in priority order: spines/spores, burrowed Lurkers/Siege Tanks, stationary units, structures, clusters of 3+.",
+   "Lurker burrow (2108) and unburrow (2110): burrow when enemies are within 8.5 or structures within 7; unburrow 2.5 s after the area goes quiet when the goal is more than 6 away (10 in defence); never re-cast within 2 s.",
+   "Morphs: Ravager (from healthy Roaches), Lurker (from healthy Hydras), Overseer (from Overlords), Lair/Hive. Each is counted through cocoons and the 1.2-s recent ledger, so it is not double-ordered.",
+   "Cancel (314) for dying unfinished structures."
+  ],
+  "adaptation": [
+   "Early ling/bane or early Roach aggression -> safe schedule (E1), spines, Queens towns+2 (E4), Roach production by threat, third base after 30 drones and quiet (E3), no small counterattack (A1).",
+   "No aggression by 3:00 -> greedy economy (parent), third base at 24 drones; a hatch-first opponent -> mirror branch hold (parent Z1-Z6).",
+   "Enemy army stronger than ours (threat_need > 0) -> army-first above the drone floor, 1:1 below it; an unfavorable home fight -> army only and drones evacuate.",
+   "Air -> spores, Queens +1, Hydra-heavy composition; Brood Lords -> Spire and Corruptors; Lurkers seen -> Overseers and spores; Ultralisks -> 'ultra' shares.",
+   "No oscillation: branch labels only move forward; the late phase is sticky; attack -> retreat sets 60 s of caution (1.4x requirement) and a 15-s relaunch delay."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "game start",
+    "objective": "Hatchery-first into Pool with 20 drones and correct scouting of the enemy natural",
+    "priorities": [
+     "drones and overlords",
+     "natural Hatchery at 14 drones",
+     "gas and Pool",
+     "overlord to the enemy natural"
+    ],
+    "transition": "Pool ready -> early_game",
+    "fallback": "Early enemy lings near our start pull the Pool forward and 6 response lings; drones defend against <= 8 lings."
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready (before Lair and 6:00)",
+    "objective": "Hold early pressure with Queens/spines/Roaches while drones follow the schedule",
+    "priorities": [
+     "drone floor (E1)",
+     "Queens to towns+2 under aggression (E4)",
+     "Roach Warren and Roaches by threat",
+     "third base (E3)",
+     "Lair at 26 drones"
+    ],
+    "transition": "Lair counted or 6:00 -> mid_game",
+    "fallback": "Unfavorable home fight -> army-only larvae and drone evacuation; failed third base -> retry another free site after quiet."
+   },
+   {
+    "phase": "mid_game",
+    "entry": "Lair or 6:00",
+    "objective": "Reach 46-50 drones on 3-4 bases and build a Lurker/Hydra/Roach army that wins home fights",
+    "priorities": [
+     "Hydra Den, Lurker Den, upgrades",
+     "army floor and threat production",
+     "4th base at 46 drones",
+     "attack only when A1 and the gates allow"
+    ],
+    "transition": "Hive, 60 drones on 3 mining bases or 12:00 -> late_game",
+    "fallback": "If an attack retreats: regroup at staging with 60 s caution. If drones are lost: the floor (until 12:00) and recovery rule rebuild them."
+   },
+   {
+    "phase": "late_game",
+    "entry": "12:00, Hive or 60 drones on 3 bases (sticky)",
+    "objective": "Max out, trade efficiently and push with maxed/banked armies; take replacement bases",
+    "priorities": [
+     "70-75 drones on 5+ bases",
+     "Hive upgrades",
+     "attack at maxed/banked or late gate; stale force after 150 s",
+     "raids with 6 Roaches"
+    ],
+    "transition": "No remembered enemy structures with searched sites, no mining bases after 15:00, or 25:00 -> end_game",
+    "fallback": "Drone recovery alternates larvae while below 75% of target; static defence at maxed bank."
+   },
+   {
+    "phase": "end_game",
+    "entry": "Enemy structures unknown after searching, 25:00, or no mining bases",
+    "objective": "Find and destroy every remaining enemy base; finish stalled games",
+    "priorities": [
+     "hunt group sweeps unsearched expansions",
+     "main army attacks remembered or unsearched sites",
+     "keep producing from remaining bases"
+    ],
+    "transition": "A new enemy structure seen -> late_game targeting",
+    "fallback": "Searched sites reset when exhausted so the sweep repeats; the Zergling mineral sink uses minerals when gas is depleted."
+   }
+  ],
+  "capability_gaps": [
+   {
+    "gap": "No enemy death events or kill confirmation in observations",
+    "fallback": "Remembered units are removed when their last position is seen empty; a decaying estimate plus the A1 time prior stand in for unseen enemy strength."
+   },
+   {
+    "gap": "No hidden enemy army or production information (CheatInsane may see more than we do)",
+    "fallback": "Time-based prior (calibrated from engine replays, marked as an assumption) gates attacks before 12:00."
+   },
+   {
+    "gap": "No pathing, creep or placement queries inside the policy",
+    "fallback": "Placement uses the adapter's 'near' find_placement with lateral retries. Tumors use offset candidates and are checked by observing tumor units."
+   },
+   {
+    "gap": "Intent SUCCESS is not engine acceptance",
+    "fallback": "Builds, morphs and training are reconciled from observed orders, eggs, cocoons and new structures, with timeouts and backoff."
+   }
+  ]
+ },
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Economy freezes after early aggression or high remembered threat: 14-25 drones until 8:00-11:40 with idle larvae and banked gas",
+   "evidence": [
+    "seed 008 replay: 14-16 drones 3:00-11:40, 10-18 larvae, gas 440-760",
+    "seeds 002/013/014: 16-27 drones at 600 s; 009/012: 22-25 drones 4:00-7:30",
+    "safe branch 1/6 wins; aggressed greedy 0/2"
+   ],
+   "expected_win_impact": "high: 7 of 8 non-wins are early-aggression games that died at 10:42-14:24 on 14-40 drones",
+   "confidence": "high: the larva-loop break and gas staffing are reproduced deterministically by replaying the parent on its recorded observations",
+   "reason": "Fixes the shared root cause of the early losses and keeps the code paths that win untouched (T4)."
+  },
+  {
+   "id": "P2",
+   "problem": "Attacks before 12:00 sized against a decayed estimate feed units into a larger CheatInsane army",
+   "evidence": [
+    "counterattacks with 14-16 strength lost 9-11 Roaches (002/013)",
+    "8:50-9:37 attacks lost 26-67% of 48-50 supply (002/013/014)",
+    "greedy 8:50 attacks revealed 84-92 enemy weight"
+   ],
+   "expected_win_impact": "medium: the losses compound P1 in 4 of the losses",
+   "confidence": "medium: prior calibrated from 16 replays; counterfactual outcome untested",
+   "reason": "Preserves army for the home fights that decide these games while keeping maxed/stale attacks."
+  },
+  {
+   "id": "P3",
+   "problem": "Late-game army loses to Ultralisk/Viper/Infestor after 25:00",
+   "evidence": [
+    "seed 006 defeat 38:21 after bases 8->0",
+    "seed 007 time limit with bases 3 vs 10"
+   ],
+   "expected_win_impact": "low: 2 of 16 games, both after 25:00",
+   "confidence": "low: composition causes not isolated",
+   "reason": "Deferred: a composition redesign without isolating evidence risks the 8 wins; revisit after P1 games."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "P1 explains the most non-wins with the highest confidence. Its fix (E1/E2, with E3/E4 supporting) leaves the winning greedy path's intents identical until the A1 gate (T4). P2 (A1) is included because the premature attacks are part of the same early-aggression failure chain. P3 is deferred.",
+ "success_criteria": [
+  {
+   "metric": "ready_drones_at_600",
+   "direction": "increase",
+   "min_delta": 5
+  },
+  {
+   "metric": "vespene_at_300",
+   "direction": "decrease",
+   "min_delta": 60
+  },
+  {
+   "metric": "ready_drones_at_300",
+   "direction": "increase",
+   "min_delta": 1.5
+  }
+ ],
+ "measurable_predictions": [
+  "Games with early aggression (safe branch or aggression_at set): ready drones at 5:00 >= 22 (parent 16-24) and at 10:00 >= 38 (parent 14-43). Drones never stay below the schedule floor for > 60 s outside an unfavorable home fight.",
+  "Safe-branch gas bank at 5:00-8:00 <= 350 on most samples (parent 440-760); gas_per drops to 0-1 while gas > 300 and minerals < 500.",
+  "Greedy games without aggression keep the parent's opening and economy: drones 27-28 at 5:00 and 48-52 at 8:00; the first divergence from parent intents is an A1 attack block.",
+  "No threshold attack before 12:00 with own army weight < 0.8x ENEMY_PRIOR (prior_benchmark in notes); no counterattack before 12:00 below 20 supply or 0.6x prior.",
+  "Third base in early-aggression games starts at >= 30 drones (expected 5:30-6:30), not into an active home threat.",
+  "Win rate in early-aggression games rises from 1/8 to >= 3/8, with games lasting past 15:00 more often; greedy no-aggression games stay >= 5/6.",
+  "Army still leaves home: after 190 supply, >= 50% of army samples are in the enemy half in won games (parent 71-100%), and attacks on enemy structures are recorded."
+ ],
+ "regression_risks": [
+  "Drone-first below the floor could lose a well-timed bane bust around 3:50-4:30 or 6:10-7:15. Watch our losses in those windows. The emergency override switches to army only once the threat is at our structures, and eggs take 19-27 s.",
+  "A1 may hold the army home during 9:00-12:00 when an attack would have worked (e.g. seed 001 11:06 parent attack blocked at 78.4 vs 81.3). Watch for stale bank or idle army before 12:00.",
+  "Shared gas thinning may delay Lair/Roach gas in safe games. Watch for a gas bank below 25 with Roach orders failing.",
+  "Larger supply margins in the safe branch spend more early minerals on Overlords.",
+  "More Queens under aggression spend 150 minerals each before 5:00."
+ ],
+ "boundaries": [
+  "Opponent: built-in Zerg CheatInsane on AcropolisLE, game default builds. Historical builds are evidence of possible openings, not the next game's build.",
+  "The policy uses only legal observations and intents in API.md. ENEMY_PRIOR is an assumption, not hidden information.",
+  "Late-game composition (P3) is unchanged and deferred.",
+  "All schedule and prior numbers are calibration values from the 16 parent replays.",
+  "Offline checks replay recorded observations. They verify decisions and state hygiene, not game outcomes."
+ ],
+ "deferred": [
+  {
+   "id": "P3",
+   "reason": "Late-game Ultralisk/Viper answer needs isolated evidence; revisit with candidate games."
+  }
+ ]
+}

@@ -1,0 +1,42 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run1-gen8",
+  "editing_parent_id": "scratch2-run1-gen6",
+  "evidence": [
+    "Parent gen6: 14 wins / 10 losses vs CheatInsane on AcropolisLE; every loss has a crisis; the rebuild-crisis state (non-fortress, or begun before 700 s) and the bane/ling-flood signature occur only in losses.",
+    "Loss traces: concentrated drone evacuation (game 01: 43 of 53 drones died in one base), idle larvae and no rebuilding during the crisis, the last bases falling with no backup base.",
+    "gen7 (punish doctrine, reinforced anchor, earlier crisis) converted no loss, so those ideas were not reused."
+  ],
+  "primary_hypothesis": "Inside an early or non-fortress crisis, spreading/fleeing drones, rebuilding drones and bases during calm, and keeping a backup hatchery, plus two guard queens against early banelings or a ling flood, can convert >= 2 parent losses (wins or 0.5 time-limit results). The 14 recorded wins are not affected because their games never reach these states.",
+  "predicted_observable_change": "The 14 parent-win seeds replay intent-identically. In losses the first difference is at the crisis start (00@589, 01@547, 02@695, 05@767, 06@580, 15@554 s offline) or ~211 s for guard queens (08/12/22); seed 07 is unchanged. In crises, drones are spread over the safe bases farthest from the threat, or wait at one refuge point; drones are trained every second larva after 20 s calm; a hatchery is started when only one unsafe base is left.",
+  "possible_regressions": [
+    "A live win seed that strays from its recorded game into a rebuild crisis or the bane signature.",
+    "Calm-crisis drones (R2) weaken the anchor if the enemy comes back quickly.",
+    "Backup/retake reservations (300 minerals) delay crisis units.",
+    "Flee points are chosen by straight-line distance and the drones' path may cross enemies.",
+    "Guard queens cost about 6 drones of economy in 08/12/22."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output') loads policy.py + root.json (236 callables).",
+    "Replay harness sanity: the parent policy over win 03 trace gives 0 intent differences.",
+    "Candidate replayed over all 14 parent-win traces (03,04,09,10,11,13,14,16,17,18,19,20,21,23): 0 intent differences each; mean tick 1.0-1.9 ms, worst 19.7 ms, final state 10-18 KB.",
+    "Candidate replayed over the 10 loss traces: no exceptions; first divergence 00@588.9, 01@547.1, 02@695.0, 05@766.8, 06@579.6, 07 none, 08@212.5, 12@211.4, 15@553.6, 22@211.4.",
+    "state_growth.py --match 21-scratch2-run1-gen6 (5874 ticks) and 05-scratch2-run1-gen6: total state 4-20 KB, every key bounded (enemy_army/structures <= 4 KB, tumors <= 5 KB) while own units grow.",
+    "Fixtures (synthetic edits of real trace states), R4: backup hatchery ordered at (29.5,53.5) far from the threat; no duplicate while an order is pending; 60 s cooldown after a lost order; reserves when unaffordable; in a game-22 state with only the main left a backup is ordered once and not repeated the next tick. All PASS.",
+    "Fixtures R1: evacuees go only to safe bases, ideal+6 cap respected, farthest base first (game 00 t=589, three safe bases); with no safe base (game 01 t=701) 6 drones move to one point (128.5,143.5) >= 25 from the threat, 111 from the enemy start and 80 from enemy structures; the point stays the same when the threat moves slightly; drones that arrived get no order back. All PASS. One older fixture (fixtures.py 'R1 flee fixture reached') FAILED to find a qualifying tick and was replaced by the game-01 fixture above.",
+    "Fixtures R2: a calm crisis in game 06 alternates drone and army trains [104,110,104,107,104,107]; with 6 enemy roaches injected at a hall, no rebuild drones are made. PASS.",
+    "Fixtures R3 (game 06 t=652, crisis kept active by a strong remembered enemy): one hatchery after 50 s calm at (58.5,111.5), 115 from the enemy start; not re-issued 10 s later; none after only 10 s calm; none with 120 minerals. 7/7 PASS. No recorded loss trace reaches calm >= 45 s inside a rebuild crisis.",
+    "Fixtures R5: game 08 at 212 s trains a Queen at an idle hall; game 22 at 250 s under pressure trains none. PASS."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "R0", "functions": ["rebuild_crisis", "bane_guard", "crisis_calm_seconds", "threat_focus"], "checks": ["14-win identity replay 0 diffs", "loss replays diverge only at crisis start / 211 s"]},
+    {"change_id": "R1", "functions": ["evacuate_drones", "evacuate_drones_spread", "evacuee_drones", "flee_point", "refuge_score", "update_crisis"], "checks": ["R1 spread fixtures (game 00)", "R1 flee/sticky/arrived/refuge fixtures (game 01)"]},
+    {"change_id": "R2", "functions": ["crisis_larva_choice", "crisis_rebuild_drone_turn", "safe_mining_capacity"], "checks": ["R2 alternation fixture (game 06)", "R2 no drones with enemies at bases"]},
+    {"change_id": "R3", "functions": ["expansion_construction", "crisis_retake_intents", "build_hatchery_at", "hatchery_order_pending"], "checks": ["fixtures3 R3 retake/cooldown/calm/minerals (7/7)"]},
+    {"change_id": "R4", "functions": ["expansion_construction", "backup_hatchery_intents", "backup_site", "refuge_score", "build_hatchery_at"], "checks": ["R4 backup ordered/away/no duplicate/cooldown/reserve fixtures", "game-22 backup state fixture"]},
+    {"change_id": "R5", "functions": ["queen_target", "emergency_defense", "bane_guard_queens"], "checks": ["R5 guard queen at 08@212", "R5 none under pressure 22@250"]},
+    {"change_id": "R6", "functions": ["initial_state", "update_crisis"], "checks": ["root.json name check", "state_growth.py on matches 21 and 05"]}
+  ]
+}

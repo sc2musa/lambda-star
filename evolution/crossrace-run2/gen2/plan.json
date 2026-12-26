@@ -1,0 +1,522 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "crossrace-run2-gen2",
+ "editing_parent_id": "crossrace-run2-gen1",
+ "evidence": [
+  "DIGEST.md: parent crossrace-run2-gen1 won 10/20 (Terran 3W 4L 1 time limit, Protoss 5W 3L, Zerg 2W 1L 1 time limit) versus 6/20 for stage3-run1-gen4 on the same seeds; its opening/economy reached 190 supply by 9:03-11:33 in 14 games and is retained.",
+  "Loss classes: early (01 P 10:12, 02 T 10:27, 04 Z 10:58) and late attrition after maxing (06 P 23:08, 07 T 34:36, 10 T 20:04, 16 P 22:59, 17 T 36:15; time limits 00 T and 14 Z). Late losses had the AI banking 30-57k minerals while supply-capped, so trades and army supply decide them.",
+  "Worker count: replay workers 82-85 from 15:00 in games 06, 07, 10, 14, 15, 16, 17 while the late drone target is 70/75. Trace 07 at 900 s: 76 visible Drones, 10 working Extractors (27 assigned, 10 visible gas Drones), replay 85 workers; at 1080 s 75 visible, 12 Extractors. Drones inside Extractors are missing from own_units, so drone_count undercounts by about one per working Extractor.",
+  "Army supply at max: game 07 at 15:00 had 85 workers + 8 Queens (16 supply) -> ~89 army supply versus AI 69 workers and ~123 army supply; game 06 at 17:00 defended with 22-35 army units at 167-182 supply and lost 16950 vs 5475 to an Immortal/Stalker push.",
+  "Game 10 (T): maxed launch at 630 s (198/212 supply, army value 9450 vs AI 6725 at 10:00); 52 units reached the AI natural at 650 s and fell to 11 by 665 s (fight 10:52-11:14 lost 7950 vs 2125). Parent replay: local_ratio 3.1-5.6 while losing (radius 14 misses tanks/bio at 15-20; at radius 18-22 still 1.0-2.2). Retreat fired only at 665 s via the 45% collapse rule.",
+  "Offline trade-rate rule (own weight -35% in <=10 s, enemy >=0.75x own, enemy loss <=0.3x ours) replayed on parent traces: fires at 657 s in game 10 and 663/668 s in 07 (lost 6625 vs 3125), never in wins 08, 11, 12, 18; with a 25% threshold it fired 5-12 times in long games including won trades (05 at 855 s, 13), so the stricter 35% version is used.",
+  "Game 02 (T): 4 Banshees from 4:53; Queens ignored them because queen_fight anchors require the enemy within 15 of the home hatchery (Banshees at 17-20); 12 Lurker Dens were placed and cancelled at (42,134) between 6:00 and 6:24 (trace: build 504 / cast 314 alternating every ~1 s); Hatchery 5:31 and Warren lost; 31 workers at 8:00; lost 10:27.",
+  "Game 07 30:53: 64 Drones died at the last base (128,143) after every other base fell; game 16 21:18 and 10 17:13 similar late collapses - consequences of lost armies, not separate worker-safety bugs (not changed).",
+  "Game 01 (P): 10 Adepts plus 2 Zealots at 4:00-5:30 kept home_unfavorable/threat need active; 8 Roaches 4:00-5:00, workers 26 at 4:00-5:00 and 31 at 6:00, then a High Templar/Archon wave at 7:41 won 6325 vs 1900. Not addressed this round (deferred: no rule isolated that would hold the 7:41 wave).",
+  "Diagnostics of the parent are healthy: rejected_intents 0, policy tick p95 1-5 ms, final state 8-27 KB; retained."
+ ],
+ "hypothesis": "The parent's opening, economy and first-wave defence work (10/20, 14 games reached 190 supply), but its late game loses attrition against a supply-capped CheatInsane AI with a huge bank: Extractor-hidden Drones push real workers to 82-85 and shrink the maxed army by 10-15 supply, and attacks that are clearly losing are fought to near-annihilation because unit weights under-rate stimmed bio and sieged tanks. Correcting the late worker count, withdrawing from decisive collapses, and shooting air harass with Queens/Hydralisks (no tech rebuild loop) will win more of the long Terran/Protoss games and the Banshee-harass type of game without changing the proven opening.",
+ "strategy": {
+  "win_condition": "Retained from the parent (10/20 wins): out-economy the CheatInsane AI early (three Hatcheries, ~66 Drones by ~8:00 versus Terran/Protoss), crush its first big wave (7:05-10:00) on our own creep with Roach/Ravager/Hydralisk/Lurker plus Queens, then counterattack and keep attacking enemy bases until every structure is destroyed. New in this candidate: the late-game maxed army is larger (Drone count corrected for workers hidden inside Extractors, late target 70/72 real workers instead of the observed 82-85), an attack that is clearly losing (>=35% of our local army weight gone within 10 s while the visible enemy keeps >=75% of our weight and loses little) withdraws before the army is wiped, and Terran/Protoss air harass is shot by Queens and Hydralisks instead of feeding a structure cancel/rebuild loop. Zerg games keep the parent's mirror/rush/greedy plan (only the Queen/Hydralisk answer to Mutalisks near our structures is new).",
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "Game start (12 supply, 1 Hatchery, 3 larvae).",
+    "action": "Train Drones from every larva up to 13 supply; one Overlord at 13 supply (supply_margin 4 at cap 14).",
+    "prerequisites": [],
+    "completion": "13-14 Drones counted (units+eggs) and one Overlord egg.",
+    "recovery": "If minerals are short the larva waits; the Overlord request is protected and retried each tick."
+   },
+   {
+    "id": "B2",
+    "trigger": ">=14 Drones counted and fewer than 2 townhalls (typically ~1:05).",
+    "action": "Send the nearest mining Drone to the natural (map.expansions nearest the start) and build a Hatchery with placement exact; reserve 300 minerals while it walks.",
+    "prerequisites": [
+     "B1"
+    ],
+    "completion": "A Hatchery with build_progress<1 appears within 5 of the site (reconcile_builds clears the record).",
+    "recovery": "Worker death or no order after 1.6 s -> retry after 2 s backoff (30 s after 3 failures, site blocked 60 s every 3 failures, next-best site)."
+   },
+   {
+    "id": "B3",
+    "trigger": "2 townhalls placed and >=15 Drones, or 1:45 (or enemy Zerglings within 60 of our start).",
+    "action": "Spawning Pool near the main (tech_placement behind the mineral line), then one Extractor at the main geyser; 3 Drones per Extractor.",
+    "prerequisites": [
+     "B2"
+    ],
+    "completion": "Pool and Extractor appear as own structures (build_progress<1).",
+    "recovery": "Placement failure -> next lateral offset (LATERALS); missing builder -> retried next tick."
+   },
+   {
+    "id": "B4",
+    "trigger": "Pool ready (~2:25).",
+    "action": "One Queen at each ready Hatchery (protected); two Zerglings for the ling scout; infer enemy race from every seen enemy type (C1).",
+    "prerequisites": [
+     "B3"
+    ],
+    "completion": "2 Queens counted (units + train orders); 2 Zerglings or eggs; enemy_race set or still None.",
+    "recovery": "A lost Queen is replaced while queen_target exceeds the count; a dead scout re-enables ling scouting after 45 s."
+   },
+   {
+    "id": "B5",
+    "trigger": "Race Terran/Protoss inferred, or no Zerg evidence at 180 s (opening_branch='macro').",
+    "action": "Third Hatchery at the next free base when 2 towns, >=21 Drones counted and >=2:20; no army floor before 5:00 (MACRO_FLOOR 0); larvae make Drones; Queens to towns+2 from 4:00 (cap 8; +1 with enemy air).",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Three townhalls placed by ~2:50; 36+ Drones at 4:00 (diagnostic).",
+    "recovery": "If the site is dangerous (enemy ground unit within 15 in the last 10 s) the next site is used; an enemy force near our bases (local threat) still produces army through threat_need even in macro."
+   },
+   {
+    "id": "B6",
+    "trigger": "macro branch, Pool ready and (>=30 Drones counted, or >=4:00, or a local enemy threat/threat_need>0).",
+    "action": "Roach Warren near the main.",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Roach Warren structure seen.",
+    "recovery": "Destroyed or cancelled Warren -> count_of drops to 0 and it is requested again."
+   },
+   {
+    "id": "B7",
+    "trigger": "Roach Warren ready, >=26 Drones, >=3:30 (macro: no 6-Roach condition).",
+    "action": "Lair morph on the main Hatchery (150/100); second Extractor at the Warren with Lair or 30 Drones, 4 Extractors at 34 Drones + Lair, 6 at 44 Drones on 3 bases, 8 at 58 Drones.",
+    "prerequisites": [
+     "B6"
+    ],
+    "completion": "Lair order on a Hatchery, then Lair unit.",
+    "recovery": "The order is re-issued when the Hatchery is idle and the Lair count is 0; gas banked >400 pauses new Extractors."
+   },
+   {
+    "id": "B8",
+    "trigger": "Lair counted and >=28 Drones.",
+    "action": "Evolution Chamber; +1 missile when >=30 Drones; Glial Reconstitution after 4 Roaches; Hydralisk Den when Lair ready and (32 Drones, enemy air or 6:00); Lurker Den once the Den is ready and >=30 Drones.",
+    "prerequisites": [
+     "B7"
+    ],
+    "completion": "Structures/research appear in observation (units, orders, upgrades).",
+    "recovery": "Research pauses only for an incoming attack or an unfavourable home fight. A tech structure that is cancelled while dying (C3) is not requested again for 30 s, the next placement uses the next lateral offset, and no Drone is sent while a visible enemy combat unit (ground or air-to-ground) is within 9 of the placement point; a structure lost after completion is rebuilt because count_of returns 0."
+   },
+   {
+    "id": "B9",
+    "trigger": "macro branch from 5:00 (MACRO_FLOOR) and from 5:30 (global threat need).",
+    "action": "Army supply floor 4 at 5:30, 14 at 6:30, 34 at 7:30, 48 at 8:00, 64 at 8:40, 80 at 9:20, 92 later; larvae split by army_share (0.6-0.65 while Drones are below target, 0.85 during the pre-wave window 7:35-10:30, 1.0 when Drones reached 66 or an attack is incoming).",
+    "prerequisites": [
+     "B6"
+    ],
+    "completion": "Army supply reaches the floor; first big wave met (wave_met).",
+    "recovery": "If the wave hits earlier (incoming), every larva makes army (share 1.0) and Drones are capped at the current count while the home fight is unfavourable."
+   },
+   {
+    "id": "B10",
+    "trigger": "Race Zerg (Hatchery/Drone/Overlord/Zergling seen).",
+    "action": "Retain the parent opening: Warren right after the Pool, mirror branch for a hatch-first opponent (MIRROR_FLOOR, front spines), rush branch for early Zergling/Roach aggression (RUSH_FLOOR), greedy otherwise.",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Parent branch selected (mirror/rush/greedy) and handed to post_push by 10:00-12:00.",
+    "recovery": "Parent recovery rules (drone pull vs Zerglings, rush floor, Queen guard)."
+   }
+  ],
+  "economy_and_expansion": [
+   "Worker targets (drone_target): opening 20; early_game 32 with 2 towns / 44 with 3 (macro: 36 / 50); mid_game 50 / 60 with 3 mining bases (macro: 52 / 66) - opening to mid_game retained exactly (parent held the first wave in most T/P games). C1 late_game/end_game from 12:00 (LATE_DRONE_CORRECTION_AT=720 s; late_game can begin ~8:30 and keeps the parent's 70/75 visible target until 12:00 so the first maxed wave is unchanged): 70 real workers (72 with >=5 mining bases and <300 minerals; parent 70/75) where real = visible Drones + one hidden Drone per ready Extractor with gas left and >=2 assigned harvesters (a Drone inside an Extractor is absent from the observation: trace 07 at 15:00 shows 76 visible Drones, 10 working Extractors, replay 85 workers). Always capped by mineral+gas slots + 8 + 10 per base under construction.",
+   "Before the first wave is beaten Drones are capped at 58 (macro: 66 = three saturated bases incl. 6 Extractors) and no fourth base is started between 5:00 and the wave (parent evidence: fourth bases started 60 s before the wave were lost).",
+   "Larva split: army_share decides the mineral share of larvae spent on army; Drones are bought with the rest until the target. Macro branch: no army share before 5:00 unless a local threat or incoming attack exists.",
+   "Threat need: macro branch before 5:30 counts only enemy units seen in the last 20 s within 48 of our townhalls (the AI's army at its own base is not a reason to stop droning); from 5:30 and in all other branches the parent rule (1.25 x remembered enemy army, 1.1 after 10:00) applies with corrected Terran/Protoss weights.",
+   "Gas: 1 Extractor at the second Hatchery; then the parent schedule (2/4/6/8, 10 on 5 bases, 12 when minerals pile up late); workers per Extractor 0-3 by bank hysteresis ([175,75] before Lair, [400,200] after).",
+   "Expansion site: nearest free public expansion to our towns, biased away from the enemy start; sites with enemy ground units seen within 15 in the last 10 s are skipped; failed sites blocked 60 s. Late expansions on depletion, open-slot shortage, bank >1200 or gas shortage (parent rule retained). A macro Hatchery (not a base) only when >800 minerals and no larvae for 20 s.",
+   "Worker safety: Drones leave a base whose threat exceeds 1.2x its defence and return 8 s after it is safe; Drones pull only against Zerglings before 8:00 (parent T5). Lost Drones are rebuilt through the drone target; from 12:00 drone recovery uses 40% of larvae when below 75% of target between fights.",
+   "Queens: towns+1 from Pool (parent: +1 at 200 s, +2 at 430 s); macro branch towns+2 from 4:00; +1 with enemy air; +2 with a mineral surplus before the wave; cap 8. They inject, place tumors (2 per base before 7:35, 6 later), transfuse and guard the front base.",
+   "C1 supply allocation: at 200 supply the corrected count frees ~10-15 supply for army versus the parent (85 workers + 8 Queens left 89 army supply in game 07 at 15:00 against the AI's ~123). Lost Drones are still rebuilt through the same target (drone recovery below 75% of it from 12:00)."
+  ],
+  "construction": [
+   "Hatcheries: natural at 14 Drones, third at 21 Drones/2:20 (macro) or 24 Drones/2:45 (other branches), fourth only after the wave (46 Drones), late bases by the late_expansion_due rule; up to 9 resource bases.",
+   "Tech structures are placed 7 behind the main Hatchery away from its minerals (tech_placement) with placement 'near' and lateral offsets on failure; Extractors on visible geysers by unit target.",
+   "Static defence: Spores (75 minerals + Drone) one per mining base when enemy air-to-ground units or cloaked units were seen in the last 90 s (Banshee 55, Oracle 495, Liberator 689/734, Void Ray 80, Carrier 79, Tempest 496, Battlecruiser 57, Mothership 10, Mutalisk 108, Brood Lord 114, Dark Templar 76, burrowed Widow Mine 500) or a cloak tech structure was seen (Dark Shrine 69); two per base for >=6 such air units; these Spores are requested even during the pre-wave spending hold. Parent rules retained: two spines per base at 185 supply with >1500 minerals, mirror front spines vs Zerg.",
+   "Construction records: issued -> ordered -> structure seen; failure after 1.6 s without an order or 50 s ordered; retries with backoff; a morph (Lair/Hive) is counted from the town's order and never treated as a lost base; dying unfinished structures (<25% hp, losing hp, outnumbered) are cancelled.",
+   "C3 tech rebuild guard: when cancel_dying_structures cancels an unfinished structure, its type is blocked for TECH_REBUILD_BLOCK=30 s (state tech_block, one entry per structure type, expired entries removed) and its placement shift increments (state tech_shift, at most one integer per structure type) so the next attempt uses another lateral offset; request_tech_building also waits ('danger') while a visible enemy combat unit is within 9 of the spot. Game 02: 4 Banshees caused 12 Lurker Den place/cancel cycles at (42,134) from 6:00 to 6:24 and the Den was finished only after."
+  ],
+  "technology": [
+   "Path: Pool -> Roach Warren -> Lair -> Evolution Chamber(s) -> Hydralisk Den -> Lurker Den -> Infestation Pit (55 Drones, 3 mining bases, after the wave) -> Hive -> +3 upgrades. Spire only against >=4 Brood Lords seen (Corruptors).",
+   "Upgrades: Glial (after 4 Roaches), +1/+2/+3 missile, +1/+2/+3 carapace, Hydra range/speed (4 Hydras), Lurker range (293) and adaptive talons (127), Overlord speed after the wave, Metabolic Boost only late with many Zerglings. +2 carapace, +2 missile and Overlord speed are deferred during the pre-wave window.",
+   "Production continues during tech: research uses reservations that block only the reserved resource; it pauses only for an incoming attack or an unfavourable home fight (before 9:00 also when threat_need > 14).",
+   "Information that changes tech: enemy air-to-ground or cloak seen -> Hydralisk Den is due immediately (with Lair), Lair is prioritised if absent, Overseers >=2, Spores; Brood Lords -> Spire/Corruptors (parent).",
+   "Retained without change: tech path, upgrade order and research gating (parent completed 8-11 upgrades by 15:00 in long games; the AI's higher count includes Terran/Protoss-only upgrade lines and is not isolated as a loss cause). Deferred: earlier +2/+3 timings, because no game separates their effect."
+  ],
+  "army_composition": [
+   "Early (before Lair): Roaches only (plus Ravagers 16% of army supply, at most 4 and one per 5 Roaches) and scouting/sink Zerglings.",
+   "Mid: 45% Roach/Ravager supply, 55% Hydralisk bucket of which Lurkers are 30% of army supply (min 4). Late: 35/65 with Lurkers 30%. Air (>=6 Mutalisks, >=2 Brood Lords or >=6 Terran/Protoss air-to-ground units in 45 s): 25/75 Hydra-heavy, Lurkers 10%. Swarm vs mass Zerglings: 50/50 with Lurkers 40%.",
+   "Anti-air: Hydralisks and Queens; two Hydralisks are never morphed into Lurkers once enemy air was seen; Spores at mining bases against harass; Corruptors only vs Brood Lords.",
+   "Detection: 1 Overseer at 16 army supply with Lair, 2 when enemy Lurkers or cloaked units are known or at 80 army supply/late game; one stays with the army, the second covers the home mineral line while the army attacks or while cloak is known.",
+   "Replenishment: larvae follow the share gap of the composition (choose_army_unit); a Hydralisk waiting for gas becomes a Roach when minerals are free; mineral banks become Zerglings when gas is short.",
+   "Retained shares; C1 changes the supply available to them: late army supply at 200 rises by ~10-15 (fewer surplus Drones). Deliberate omissions retained: no Ultralisk/Brood Lord/Viper tech (no evidence in these games that they would trade better against bio-tank or Immortal/Colossus, and each needs untested control); Corruptors only vs >=4 Brood Lords."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "Game start until the Spawning Pool is ready.",
+    "objective": "Hatch-first economy, natural Hatchery, Pool and gas on time, first overlord to the enemy natural for race and opening information.",
+    "priorities": [
+     "Drones to 20",
+     "Natural Hatchery at 14 Drones",
+     "Pool + Extractor",
+     "Overlord scouting toward the enemy natural"
+    ],
+    "transition": "Pool ready -> early_game.",
+    "fallback": "Enemy Zerglings near our start before the Pool: the Pool is requested immediately and Drones pull against Zerglings (parent T5)."
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready, before Lair/6:00.",
+    "objective": "Versus Terran/Protoss: third base and maximum Drones under Queen cover; versus Zerg: parent rush/mirror/greedy defence.",
+    "priorities": [
+     "Infer race and set branch (macro/rush/mirror/greedy)",
+     "Queens 1 per town then towns+2 (macro)",
+     "Third Hatchery",
+     "Roach Warren at 30 Drones/4:00/threat (macro) or right after the Pool (Zerg)",
+     "React to local threats with army share and Queens"
+    ],
+    "transition": "Lair counted or 6:00 -> mid_game.",
+    "fallback": "An attack near our bases: threat_need/incoming make larvae army (share up to 1.0), Queens fight and transfuse, Drones evacuate unsafe bases."
+   },
+   {
+    "phase": "mid_game",
+    "entry": "Lair counted or 6:00.",
+    "objective": "Saturate three bases (66 Drones macro), then build the wave-defence army from 5:30-7:30 and hold the first big wave on creep; counterattack within the window after it.",
+    "priorities": [
+     "MACRO_FLOOR army ramp and pre-wave 85% army share",
+     "Hydra Den, Lurker Den, +1 missile, Glial",
+     "Queens on posts at the front base with Transfuse energy",
+     "Counterattack window after a won defence"
+    ],
+    "transition": "Hive, 12:00 or 60 Drones on 3 mining bases -> late_game.",
+    "fallback": "Wave arrives early or the defence is unfavourable: every larva to army, Drones capped, research paused, braced defence at the natural for an outlying base. The first maxed attack (~10:30) withdraws on a decisive collapse (C2) instead of losing the whole army (game 10: 52 units -> 11 in 15 s)."
+   },
+   {
+    "phase": "late_game",
+    "entry": "Hive counted, 12:00, or 60 Drones on 3 mining bases.",
+    "objective": "Max out, trade efficiently, keep attacking enemy bases (threshold 84 supply from 11:30, maxed launch at 180 supply, stale-force launch every 150 s from 13:00), regroup defence for outlying bases, replace depleted bases.",
+    "priorities": [
+     "Drone target 70 real workers (72 on >=5 mining bases) counting Extractor-hidden Drones from 12:00 (C1); late expansions retained",
+     "+2/+3 upgrades, Lurker upgrades",
+     "Attack gates with corrected enemy weights; collapse retreat when an attack is losing decisively (C2)",
+     "Raids of 6 Roaches only while the main attack has lasted 60 s",
+     "Queens and gathering Hydralisks shoot air harass near our structures (C3)"
+    ],
+    "transition": "No enemy structure remembered after 12:00 with searched sites, or 25:00 -> end_game.",
+    "fallback": "After two retreats the decaying enemy estimate gates attacks; a collapse retreat (C2) sets a 60 s caution (launch ratio 1.4) but the maxed and stale-force launches still send the army again (no permanent home hold); drones are rebuilt between fights when below 75% of target."
+   },
+   {
+    "phase": "end_game",
+    "entry": "No remembered enemy structure after a search from 12:00, 25:00, or no mining base after 15:00.",
+    "objective": "Finish the game: hunt unexplored expansion sites with two groups, kill flying Terran buildings with Hydralisks/Queens, keep producing.",
+    "priorities": [
+     "Main army to remembered structures, then unsearched sites",
+     "Hunt group of half the army sweeps other sites",
+     "Keep Hydralisks in the army for lifted buildings"
+    ],
+    "transition": "A newly seen enemy structure returns to late_game rules.",
+    "fallback": "If every site was searched the searched set is cleared and the sweep restarts from the enemy start."
+   }
+  ],
+  "scouting": [
+   "Overlord 1 to 9 short of the enemy natural (until 3:30), then to an enemy-watch post 24 toward the map centre; further overlords to our natural front and to every expansion site nearest-first; an overlord that loses health flees and its post is blocked 120 s; with corrected tables overlords also flee Marines, Stalkers, Vikings, Phoenixes and other anti-air.",
+   "Two Zerglings scout after the Pool along enemy natural -> 12 inside the enemy main -> forward watch -> map centre, re-sent 30-45 s after finishing or dying (until 15:00).",
+   "Information sought: enemy race (C1), natural timing (Zerg hatch-first), early aggression (Zerglings before 3:05, Roaches before 3:38), air/cloak tech and units (Starport units, Stargate, Dark Shrine), army composition and approach (60 s memory + decaying 180 s estimate), structure memory for attack targets.",
+   "Facts vs inference: seen types and structure positions are facts; race, 'hatch_first', 'rush', 'macro' and enemy army estimates are inferences recorded in state and never treated as seen units.",
+   "Recovery after losing scouts: blocked posts are reassigned to other overlords; ling scouts are rebuilt (2 Zerglings) when none exists; the army's target falls back to unsearched expansion sites when no structure is remembered.",
+   "Retained: no scouting change; the collapse rule (C2) reads only visible enemies and 3-s memory near the army, so it never acts on remembered positions of units that are out of sight."
+  ],
+  "micro": [
+   "Army grouping: gather in a formation at the staging point in front of the front base (Lurkers in an arc ahead, others in rows); reinforcements batch at staging (8 supply or 20 s) before joining an attack.",
+   "Engagement assessment (retained): local force ratio within 14 of the army centre = own weight / (enemy ground + enemy air + uncovered air-to-ground); retreat after 1.5 s below 0.7 (0.55 maxed), immediately below 0.45, or when the army collapsed below 45% of its launch supply; caution 60 s. C2 adds a trade-rate check because the weights under-rate stimmed bio with sieged tanks (game 10: ratio 1.5-5.6 while 51 units fell to 19 in 11 s): attack_trace keeps one [time, own main-army weight, visible enemy weight within 20 of the centre incl. static defence] sample per >=1 s for the last 10 s; with >=4 s of samples, if own weight fell >=35% from the window maximum, the enemy weight now is >=75% of ours and the enemy lost <=0.3x our loss fraction, the army retreats (reason losing_trade, caution 60 s). Offline on the parent traces this fires at 657 s in game 10 (own 134->82, enemy 90->87) and 668 s in game 07, never in wins 08/11/12/18.",
+   "Defence: batch defenders 18 behind the threat until 8 supply are staged or the engaged force outweighs the threat 1.1:1; brace at the natural for an outlying base when total defence < 0.5 of the threat; from 14:00 regroup at a safe base before fighting for an outlying one.",
+   "Target selection: priority by type (Banelings, Lurkers, Infestors, High Templar, Ghosts, sieged Tanks, Disruptors, Liberators in AG mode, Banshees first; workers and structures last), lowest health next, with an overkill budget of 1.3x remaining hp per target.",
+   "Splash: Hydralisks, Zerglings and Queens step away from Banelings within 3.5; all non-Lurker army units step away from a Disruptor purification nova (733) within 4.5.",
+   "Ravager Corrosive Bile priorities: enemy static defence (spine/spore/cannon/bunker/planetary fortress/turret), burrowed Lurkers/Swarm Hosts, sieged Tanks/Liberators in AG mode/Disruptors/High Templar (stationary casters), stationary units, structures, clusters of 3.",
+   "Lurkers burrow within 8.5 of enemy ground units or 7 of structures, stay burrowed while enemies are within 9, unburrow 2.5 s after the area is quiet to follow; in defence they stay burrowed near the defence goal.",
+   "Queens: transfuse in fights (<50% hp, >=70 missing) and between fights (Queens/Lurkers), fight within 15 of their anchors, fall back to the mineral line when outnumbered before 5:00, hold posts at the front base 6:40-18:00.",
+   "C3 air-harass response: Queens (after Transfuse/self-preservation, before ground fights and duties) attack an enemy air-to-ground unit (Banshee, Oracle, Liberator AG, Void Ray, Battlecruiser, Carrier, Tempest, Mothership, Mutalisk, Brood Lord, Viper) that is within 12 of any own structure and within 26 of the Queen; unit target when within 9, else attack-move to it. In gather mode up to 6 Hydralisks within 40 do the same (claimed for the tick, released when the air unit leaves). Not while an incoming ground wave is due at the Queen's post."
+  ],
+  "abilities": [
+   {
+    "ability": "Inject Larva (251)",
+    "caster": "Queen with home Hatchery",
+    "requirements": "energy >= 25 + transfuse reserve, Hatchery ready and not already injected (buff 11)",
+    "trigger": "Fewer than 12 larvae (8 for a posted Queen), or <3 larvae emergency",
+    "priority": "After Transfuse/fighting, before creep",
+    "confirmation": "inject_at per town; not repeated within 3 s; buff 11 observed"
+   },
+   {
+    "ability": "Transfuse (1664)",
+    "caster": "Queen",
+    "requirements": "energy >= 50, target within 7 (fighting) or 10",
+    "trigger": "Mobile ally or Queen <50% hp missing >=70 in a fight; Queen/Lurker missing >=90 between fights",
+    "priority": "Highest Queen action",
+    "confirmation": "transfuse_lock per target for 3 s"
+   },
+   {
+    "ability": "Creep tumor (Queen 1694, tumor spread 1733)",
+    "caster": "Queen / burrowed tumor",
+    "requirements": "Queen energy >= 25 + reserve; tumor within 40 of a town",
+    "trigger": "2 tumors per base before 7:35, 6 after, spreading toward the staging point",
+    "priority": "After inject",
+    "confirmation": "Tumor seen near the requested point within 12 s, else failure count and 60 s pause after 3"
+   },
+   {
+    "ability": "Corrosive Bile (2338)",
+    "caster": "Ravager",
+    "requirements": "7.5 s since last bile, target point within 9",
+    "trigger": "Bile priority list (static defence, burrowed units, sieged tanks/casters, stationary, clusters)",
+    "priority": "Before normal attack",
+    "confirmation": "bile_at per Ravager"
+   },
+   {
+    "ability": "Burrow/Unburrow Lurker (2108/2110)",
+    "caster": "Lurker",
+    "requirements": "Lurker Den; not re-sent within 2 s",
+    "trigger": "Enemy ground within 8.5 / quiet 2.5 s",
+    "priority": "Lurker leaf claims every Lurker",
+    "confirmation": "unit type 503/502 observed; recast after 2 s"
+   },
+   {
+    "ability": "Morphs: Ravager (688 from Roach), Lurker (502 from Hydralisk), Overseer (129 from Overlord), Lair/Hive",
+    "caster": "Roach/Hydralisk/Overlord/Hatchery",
+    "requirements": "unit_data cost, Warren/Lurker Den/Lair/Infestation Pit ready",
+    "trigger": "Composition shares, Overseer want (1-2), tech plan",
+    "priority": "manage_morphs before research and larvae",
+    "confirmation": "count_of includes cocoons/eggs and the 1.2 s recent ledger"
+   },
+   {
+    "ability": "Cancel build (314)",
+    "caster": "Unfinished own structure",
+    "requirements": "<25% hp and losing hp with stronger enemies nearby",
+    "trigger": "Dying structure",
+    "priority": "macro leaf",
+    "confirmation": "Structure disappears; record cleared; C3: its type is blocked for 30 s and the next placement shifts laterally."
+   }
+  ],
+  "adaptation": [
+   "Race inference (C1): Zerg if any Zerg type is seen; Terran/Protoss likewise. Zerg-only opening inferences (late natural, hatch-first natural dating, rush aggression from army comparison) require race Zerg; without Zerg evidence at 3:00 the macro branch is chosen. A later Zerg sighting with Zerglings before 3:05 or Roaches before 3:38 can still select the rush branch until 3:42.",
+   "Early pressure vs Terran/Protoss (Reapers, Hellions, Adepts, proxy units): handled by Queens, threat_need from local units (army share 0.6-0.65, 1.0 when incoming or home fight unfavourable), Warren pulled forward by a local threat; never by a time-based floor.",
+   "Economic AI play (no army near us): continue droning to the macro target; army from 5:00-5:30.",
+   "Timing attack: incoming (>= max(6, half our strength) within 48 of a townhall) -> all larvae army, research paused, Queens to posts, gather at the approached base.",
+   "Air/cloak tech switch: Spores in every mining base, Hydralisk Den due, Lair prioritised if missing, 2 Overseers (one at home), air composition at >=6 air-to-ground units, two Hydras never morphed.",
+   "Brood Lords >=4: Spire + up to 8 Corruptors (parent).",
+   "After a won home defence (peak >=20 weight) vs Terran/Protoss: counterattack window of 45 s in which gather launches with >=60 army supply when remembered enemy army < 0.5 of ours (corrected weights).",
+   "C3 Terran/Protoss air harass (Banshee/Oracle/Liberator/Void Ray...) near our structures: Queens and gathering Hydralisks hunt it, Spores per mining base (parent C5), Overseers when cloak is known; tech structures are not re-placed under it.",
+   "C2 losing trade during an attack: retreat to staging and gather; the next launch needs ratio 1.4 for 60 s, the maxed/stale-force launches remain, so the army attacks again rather than staying home."
+  ],
+  "capability_gaps": [
+   {
+    "gap": "Observation has no cloak/detection state and no effect list (Psionic Storm, Disruptor ball shown only as unit 733 when visible).",
+    "fallback": "Infer cloak from seen types (Dark Templar 76, Banshee 55, burrowed Widow Mine 500, Dark Shrine 69); respond with Spores and 2 Overseers. Storm is not dodged; Disruptor balls are dodged only when visible as 733."
+   },
+   {
+    "gap": "No ability availability, cooldown or energy query beyond Queen energy; cast intents are unchecked.",
+    "fallback": "Local timers (bile 7.5 s, lurker recast 2 s, inject 3 s, transfuse lock 3 s) and energy thresholds from the observation."
+   },
+   {
+    "gap": "Enemy race is not given in the observation.",
+    "fallback": "Infer from seen enemy types; until then the opening is identical for all races and the macro branch is chosen at 3:00 without Zerg evidence."
+   },
+   {
+    "gap": "No pathing/creep grid; placement only via find_placement 'near'.",
+    "fallback": "Lateral retry offsets and site blocking after 3 failures (parent)."
+   },
+   {
+    "gap": "Workers inside an Extractor are absent from own_units; no direct gas-worker count per Drone.",
+    "fallback": "C1: one hidden worker per ready Extractor with gas and >=2 assigned_harvesters (assigned_harvesters is observed); used only for the late Drone target."
+   },
+   {
+    "gap": "No observed enemy upgrades, Stim/Medivac healing or kill feed, so unit weights cannot be calibrated per fight.",
+    "fallback": "C2: judge an ongoing attack by the observed decline of our own army weight against the visible enemy weight near it."
+   }
+  ]
+ },
+ "changes": [
+  {
+   "id": "C1",
+   "title": "Late-game Drone target counts Extractor-hidden workers",
+   "area": [
+    "economy_and_expansion",
+    "army_composition",
+    "phases"
+   ],
+   "requirements": "Add hidden_gas_workers(ctx): number of ready own Extractors (88) with vespene_contents > 0 and assigned_harvesters >= 2. In drone_target for phase late_game/end_game, from game_seconds >= LATE_DRONE_CORRECTION_AT = 720 only (before that the parent's 70/75 visible target is kept): effective target LATE_DRONES = 70, or LATE_DRONES_FIVE_BASES = 72 with >= 5 mining bases and minerals < 300 (parent 70/75); return target - hidden_gas_workers so that visible Drones + hidden reach the effective target. Opening/early/mid targets, the slot cap, fourth_base_hold and the home-unfavorable cap are unchanged. Note hidden count in ctx notes. No new state.",
+   "parent_behavior": "changed from 12:00 only: late target 70/72 real workers (parent effectively 80-85); identical intents before that."
+  },
+  {
+   "id": "C2",
+   "title": "Collapse (losing-trade) retreat during attacks",
+   "area": [
+    "micro",
+    "phases"
+   ],
+   "requirements": "State attack_trace: list of [t, own_w, enemy_w]. In update_army_mode attack branch: own_w = weight sum of the main army (role army); enemy_w = weight sum of local_enemies(obs,state,center,20) excluding non-defensive structures; append when >= 1.0 s since the last sample; drop samples older than 10 s. When the oldest sample is >= 4 s old: own_max/enemy_max = window maxima; own_loss = (own_max - own_w)/own_max; enemy_loss = (enemy_max - enemy_w)/enemy_max; if own_loss >= 0.35 and enemy_w >= 0.75*own_w and enemy_loss <= 0.3*own_loss: caution_until = now + 60, counts.bleed_retreats += 1, enter_mode('retreat','losing_trade'). enter_mode clears attack_trace on every mode change (bounded to <= 11 entries). Parent ratio/collapse rules unchanged.",
+   "parent_behavior": "changed: one extra retreat trigger; all other attack/launch rules retained."
+  },
+  {
+   "id": "C3",
+   "title": "Air-harass response and tech rebuild guard",
+   "area": [
+    "micro",
+    "construction",
+    "adaptation",
+    "abilities"
+   ],
+   "requirements": "(a) queen_air_defense(obs,state,ctx,out,queen): if not incoming ground wave, pick visible enemy flying units in A2G_AIR within QUEEN_AIR_REACH=26 of the Queen and within AIR_HARASS_STRUCTURE_RADIUS=12 of any own structure; target lowest (health+shield) among those within 9 (unit attack), else attack-move to the nearest; called in queen_actions after Transfuse and low-hp flight, before queen_outnumbered/queen_fight. (b) hydra_air_defense in army_actions (gather mode only): for each such harasser, up to HYDRA_AIR_HUNTERS=6 free Hydralisks within 40 attack it (unit target within 7, else attack-move); claimed via ctx used. (c) cancel_dying_structures: after casting CANCEL_BUILD on a non-townhall structure of type T, state tech_block[str(T)] = now + TECH_REBUILD_BLOCK (30) and tech_shift[str(T)] += 1. request_tech_building returns 'blocked' while tech_block is active, uses attempt = build_fail n + tech_shift for tech_placement, and returns 'danger' (no Drone sent) while a visible enemy combat unit that attacks ground (or an A2G air unit) is within 9 of the spot. tech_block entries are removed when expired; tech_shift has at most one key per structure type.",
+   "parent_behavior": "changed: Queens only fought within 15 of their home/post anchors; cancelled structures were re-placed on the next tick."
+  },
+  {
+   "id": "C4",
+   "title": "Identity, retained behaviour and state hygiene",
+   "area": [
+    "robustness"
+   ],
+   "requirements": "root.json name = crossrace-run2-gen2; docstring lists C1-C4; parent UNIT_TYPES retained; new state attack_trace (<= 11 entries, cleared on mode change), tech_block (expired keys removed each tick), tech_shift (<= one key per structure type); counts.bleed_retreats scalar. Verify with code_policy loading, multi-tick fixtures (opening, harass, attack collapse, late workers) and state_growth.py on a long match.",
+   "parent_behavior": "retained: all parent pruning and behaviour outside C1-C3."
+  }
+ ],
+ "area_retention": [
+  {
+   "area": "build_order",
+   "decision": "retained (C3 adds only the rebuild guard for cancelled tech)",
+   "evidence": "opening reached 3 bases by 3:10-3:46 and 190 supply by 9:03-11:33 in 14 of 20 games"
+  },
+  {
+   "area": "economy_and_expansion",
+   "decision": "retained until late_game; late Drone target corrected (C1)",
+   "evidence": "replay workers 82-85 vs target 70/75; trace 07 hidden gas workers"
+  },
+  {
+   "area": "construction",
+   "decision": "retained plus tech rebuild guard (C3)",
+   "evidence": "game 02 12 Lurker Den cancel/re-place cycles"
+  },
+  {
+   "area": "technology",
+   "decision": "retained",
+   "evidence": "no loss isolated to tech order or upgrade timing"
+  },
+  {
+   "area": "army_composition",
+   "decision": "retained shares; more late army supply via C1",
+   "evidence": "games 06/07 army supply 76-89 at max vs AI ~123"
+  },
+  {
+   "area": "scouting",
+   "decision": "retained",
+   "evidence": "first sightings and race inference worked (no T/P game entered the rush branch)"
+  },
+  {
+   "area": "micro",
+   "decision": "retained plus collapse retreat (C2) and anti-air harass response (C3)",
+   "evidence": "game 10 attack collapse; game 02 Banshees untouched by Queens"
+  },
+  {
+   "area": "abilities",
+   "decision": "retained (inject, transfuse, tumors, bile, lurker burrow, morphs, cancel)",
+   "evidence": "0 rejected intents in 20 games"
+  },
+  {
+   "area": "phases",
+   "decision": "retained; late fallback adds collapse retreat",
+   "evidence": "attacks launched in every game reaching 9:30"
+  },
+  {
+   "area": "robustness",
+   "decision": "retained; new state bounded",
+   "evidence": "state 8-27 KB, p95 <= 5 ms"
+  }
+ ],
+ "measurable_predictions": [
+  {
+   "metric": "late worker count",
+   "prediction": "Terran/Protoss games still running at 15:00/18:00: replay workers <= 76 (parent 82-85), with army supply at 190+ supply about 10 higher than the parent's in the same seed.",
+   "check": "replay_report timeline workers and army value at 15:00-21:00"
+  },
+  {
+   "metric": "collapse retreats",
+   "prediction": "counts.bleed_retreats appears in attacks where the army loses >=35% within 10 s while the visible enemy holds; on recorded game 10 observations the candidate retreats at 656.8 s instead of the parent's 664.3 s (losing_trade vs unfavorable_local_force). It does not fire in attacks that kill more than they lose.",
+   "check": "policy_state counts.bleed_retreats, mode_reason losing_trade, replay fights around the retreat"
+  },
+  {
+   "metric": "air harass",
+   "prediction": "When Banshees/Oracles/Liberators hit our structures, Queens within 26 issue attack intents on them within 1 s; no tech structure is placed more than twice within 60 s at the same spot.",
+   "check": "attack intents from queen_actions with flying targets; build intents for 504/97/90/91 per minute"
+  },
+  {
+   "metric": "win rate",
+   "prediction": "Terran/Protoss wins >= the parent's 8/16 with fewer late attrition losses; Zerg games unchanged in behaviour before 12:00 except Queen/Hydralisk shots at Mutalisks within 12 of our structures.",
+   "check": "result.json per seed, paired with the parent"
+  },
+  {
+   "metric": "peak_army_in_enemy_half",
+   "prediction": "unchanged or higher: attacks still launch (maxed, stale force, counter window); a collapse retreat preserves units for the next attack.",
+   "check": "feedback metrics"
+  }
+ ],
+ "regression_risks": [
+  "C1: ~10 fewer late Drones lowers late income; if the AI is not supply-capped a smaller economy rebuilds slower after a big loss.",
+  "C2: retreating from a fight the weights misjudge as lost could abandon a fight that would have been won (e.g. an AI army about to break) and the retreating units take free hits; the 35%/0.75/0.3 thresholds are calibration values.",
+  "C2: more retreats raise the caution period, delaying the next launch by up to 60 s; maxed and stale-force launches still apply.",
+  "C3: Queens chasing air units leave their inject duty and can be drawn toward the enemy army near the structure; they only react to air within 12 of our structures and within 26 of the Queen.",
+  "C3: Hydralisks pulled from the gather formation for air defence miss the formation briefly; the gather-mode hunt only covers harassers 10-12 from an outlying structure, closer ones are handled by the parent's defend recall.",
+  "C2: replaying recorded won games 03/05/09/13 shows losing_trade fires 1-6 times per game at 12:00-24:00 (counts are inflated because recorded units keep fighting after the retreat order); each fire was a 25-40% own loss in 10 s while the enemy held, but a fight the weights misjudge could be abandoned.",
+  "C3: a blocked tech structure can be delayed 30 s; a 'danger' block persists while an enemy unit stands near the main's tech spot."
+ ],
+ "boundaries": [
+  "Single policy plays Terran, Protoss and Zerg CheatInsane on Acropolis LE; race is inferred in game.",
+  "Opening, branch logic, compositions, tech path, upgrades and all attack-launch gates of the parent are retained.",
+  "No API capability beyond API.md; hidden Extractor workers are estimated from assigned_harvesters, not observed.",
+  "Thresholds (70/72 Drones, 35% loss, 0.75 enemy share, 0.3 enemy loss share, 30 s block, 26/12 reach) are calibration values from parent traces, not measured on this candidate.",
+  "No game was played for this plan; the collapse rule was evaluated only offline by replaying the parent on recorded observations."
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Late-game maxed army is too small and dies in one-sided attacks against a supply-capped AI.",
+   "evidence": [
+    "workers 82-85 vs target 70/75 in 7 long games",
+    "trace 07: 76 visible Drones + 10 hidden at 15:00",
+    "game 10: 52 units -> 11 in 15 s with ratio 1.5-5.6",
+    "late losses 06, 07, 10, 16, 17 and time limits 00, 14"
+   ],
+   "expected_win_impact": "high: 5 of 8 losses and both time limits are late attrition games",
+   "confidence": "medium: the worker undercount and the collapse are measured, the gain in trades is untested",
+   "reason": "Largest loss class; both fixes act in every long game."
+  },
+  {
+   "id": "P2",
+   "problem": "Air harass is not answered by Queens and causes a tech place/cancel loop.",
+   "evidence": [
+    "game 02: 4 Banshees, 12 Lurker Den cancels, Hatchery and Warren lost",
+    "queen_fight anchor radius 15 from home"
+   ],
+   "expected_win_impact": "medium: decided game 02 and recurs whenever the AI opens Starport/Stargate",
+   "confidence": "high: mechanism reproduced from the trace",
+   "reason": "Cheap, mechanical fix of an observed failure."
+  },
+  {
+   "id": "P3",
+   "problem": "Early Adept/Zealot pressure versus Protoss stalls Drones and the 7:40 Templar wave wins (game 01).",
+   "evidence": [
+    "game 01: workers 26 at 4:00-5:00, 31 at 6:00, wave 7:41 lost 6325 vs 1900"
+   ],
+   "expected_win_impact": "low: one game, cause not isolated",
+   "confidence": "low: no rule identified that would hold the wave",
+   "reason": "Deferred; kept visible for the next round."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "Late attrition decides 5 of 8 losses and both time limits; P2 is implemented alongside because it is a small, high-confidence fix; P3 is deferred without evidence for a specific rule.",
+ "success_criteria": [
+  {
+   "metric": "peak_army_in_enemy_half",
+   "direction": "increase",
+   "min_delta": 2
+  }
+ ]
+}

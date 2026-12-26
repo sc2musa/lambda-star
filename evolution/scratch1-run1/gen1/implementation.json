@@ -1,0 +1,44 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch1-run1-gen1",
+ "evidence": [
+  "Parent rush-script: 23/24 losses including all Medium games; never expands, 16 drones, no gas, no upgrades (evidence/DIGEST.md).",
+  "Offline simulator run with no enemy waves (temporary helper, deleted): Hatchery 1:12 @16, Extractor 1:18, Pool 1:40 @17, 2 Queens 2:29, Roach Warren 2:55, third Hatchery 3:53, Lair cast 4:05, Evolution Chamber 4:30, +1 missile 4:59, Hydralisk Den 5:03, Glial 5:06.",
+  "Simulator scenario with a weaker scripted enemy: first attack at 7:00 with 19 army units; enemy main cleared by 8:15; upgrades reach +3/+3 by 15:00; 0 rejected intents.",
+  "Real-trace replay: all 24 recorded parent traces (55,447 observations) run through the new tree without exceptions; worst tick 3.9 ms; state_growth.py on seed-701100015 mean 0.3 ms per tick and state under 6 KB."
+ ],
+ "primary_hypothesis": "A hatch-gas-pool Roach/Ravager/Hydralisk macro strategy with reserved build order, upgrades, scouting memory, a non-locking attack/retreat cycle and focus-fire micro converts the parent's idle 4-6k bank into a 60-72 drone economy and a cohesive army that attacks and kills enemy bases against Medium..VeryHard built-in Zerg.",
+ "predicted_observable_change": "Replays should show a natural Hatchery before 1:30, Pool before 1:50, Roach Warren ~3:00, third base and Lair ~4:00-4:30, +1 and Glial by 8:00. Drones should reach 40+ at 6:00 and 55+ at 10:00 when undisrupted. The first attack should come between 6:00 and 9:00 with >= 12 units in the enemy half and structures destroyed by P1. The army should retreat from losing fights and re-attack, with no endless one-unit trickle. Policy state stays under ~20 KB, ticks are a few ms, and rejected intents stay near 0.",
+ "possible_regressions": [
+  "Hatchery-first can lose the natural or drones to the AI's earliest Zergling floods (e.g. 29 Zerglings at 4:00 in seed-701100024).",
+  "Thresholds and the power table are uncalibrated; the army may retreat too readily from Spine/Lurker positions or attack into a stronger army after the time override.",
+  "Exact Hatchery placement at a blocked site wastes a few seconds per failed attempt before switching to near placement or another site.",
+  "Straight-line expansion scoring may choose a third base that is hard to defend on Acropolis.",
+  "Queen creep tumor casts to points without creep fail silently (Queen energy lost)."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output) loads policy.py + root.json (name scratch1-run1-gen1, 21 UNIT_TYPES incl. parent 104/105/106/89); every emitted intent passes code_policy.validate_intent.",
+  "All 24 evidence traces replayed through the full tree (55,447 ticks): no exceptions, worst tick 3.9 ms.",
+  "input/state_growth.py --match seed-701100015 --policy output: 5,939 ticks, mean 0.3 ms, worst 2.2 ms, total state 2-6 KB with no rising key.",
+  "Temporary simulator (economy, larvae, injects, eggs, builds, research, morph casts, crude combat), 0-30 min with no enemy: opening order and timings above, maxed at 200/200, +3/+3 by ~15 min, state about 4 KB, 0 rejected intents.",
+  "Scenario 'rush_timing' (12 Zerglings at 2:30, 18 units at 5:30, waves at 10:00) found and fixed: (a) a pre-moving builder counted as a Hatchery so the expansion was never placed, (b) an army-floor/gas deadlock leaving larvae idle, (c) orphaned drones mining a destroyed base, (d) the army floor starving drone rebuilding after losses, (e) defense trickling into a camped force; after the fixes the economy rebuilds and the rally falls back into the main.",
+  "Scenario 'macro_ai' at enemy strength 0.5 and 1.0: research proceeds after the tech-reservation fix; at 0.5 the army attacks at 7:00, clears the main and maxes. An end-game hunt oscillation (targets flipping every tick) was fixed and intents dropped from 134k to 14k per 25 min.",
+  "Resource arbitration over a 900 s scenario: no tick's train/build/research intents exceed the banked minerals/gas; no larva gets two train intents; no unit gets two intents in one tick; 0 rejected intents.",
+  "Build failure: a simulator that refuses the natural Hatchery causes retries, then site_block of expansion 1 at ~80 s, and the next site is taken.",
+  "Adaptation fixtures: 3 Mutalisks -> air flag, Spore in wishlist, Hydralisk share 0.62; 7 Zerglings before 270 s -> early_pressure flag and defend mode; burrowed Lurker -> lurkers flag; banelings flag -> Zergling share 0.",
+  "Pruning fixture: inject/roles/bile/tumor records with dead tags are removed on the next tick; state collections stay bounded by live units, enemy structures, expansion count or expiry timers."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "C1", "functions": ["structure_wishlist", "construction", "execute_structure_item", "execute_expansion", "issue_build", "issue_extractor", "resolve_build_requests", "reserve_outstanding_builds", "structure_point", "builder_for"], "checks": ["simulator opening order/timings", "pre-moving builder record fix verified (Hatchery 1:12 instead of 2:10)", "natural placement refusal -> retry -> site_block -> other base"]},
+  {"change_id": "C2", "functions": ["drone_target", "worker_management", "assign_idle_drones", "assign_gas_workers", "update_gas_saving", "balance_saturation", "reassign_orphan_drones", "choose_expansion", "wanted_bases", "active_bases", "mark_depleted_sites", "free_geysers"], "checks": ["simulator: 72 drones, 8 extractors, bases replaced as patches deplete", "rush_timing: orphaned drones reassigned after base loss", "gas bank reduced after gas thresholds/saving change"]},
+  {"change_id": "C3", "functions": ["needs_overlord", "train_overlord", "queen_target", "train_queens", "army_floor", "composition_shares", "choose_army_unit", "current_army_by_type", "larva_production", "unit_morphs"], "checks": ["no larva double-assigned; spend <= bank", "gas-blocked army falls back to drones/Zerglings (deadlock fixture)", "Ravager (2330) and Overseer (1448) casts produce units in the simulator", "composition fixture for air/banelings"]},
+  {"change_id": "C4", "functions": ["technology", "research_wishlist", "idle_producer", "upgrade_in_progress", "resolve_research_requests", "morph_townhall_tech", "choose_morph_hall"], "checks": ["simulator: Lair cast 4:05, Glial/+1 by ~5:00, +2/+2, Hive and +3/+3 by ~15 min", "tech reservation fix: upgrades progress in the macro_ai scenario"]},
+  {"change_id": "C5", "functions": ["scouting", "assign_overlord_posts", "overlord_posts", "zergling_scouts", "scout_route", "remember_enemies", "forget_cleared_structures", "mark_visited_sites", "update_flags", "remembered_power"], "checks": ["flag fixtures (air, early_pressure, lurkers)", "main_cleared set after the enemy main is destroyed in the simulator", "state stays bounded on 24 real traces"]},
+  {"change_id": "C6", "functions": ["army_strategy", "attack_threshold", "army_anchor", "local_strength", "choose_attack_target", "attack_orders", "hunt_second_target", "retreat_orders", "gather_orders", "defend_orders", "defence_engage", "compute_threat", "rally_point", "forward_rally", "move_unit", "set_mode"], "checks": ["simulator: gather -> attack -> retreat -> gather -> attack cycle with army leaving base and destroying enemy structures", "rally falls back into the main when an enemy force camps on it", "hunt split uses stable tag parity (oscillation fixed)"]},
+  {"change_id": "C7", "functions": ["engagement_micro", "pick_target", "can_hit"], "checks": ["no unit receives two intents per tick", "attack re-issued only on target change (intent count per scenario)"]},
+  {"change_id": "C8", "functions": ["queen_abilities", "assign_inject_queens", "queen_inject", "queen_transfuse", "queen_creep", "creep_candidate", "tumor_spread", "ravager_biles", "bile_target", "overseer_support"], "checks": ["simulator: injects produce larvae, tumors spread, biles cast with 7.5 s cooldown", "dead-tag pruning fixture for inject/bile/tumors"]},
+  {"change_id": "C9", "functions": ["index_of", "build_index", "observe", "prune_state", "claim", "spend", "reserve", "can_spend", "initial_state"], "checks": ["spend/claim arbitration fixture", "state_growth.py and 30-minute simulator: state 2-6 KB, no growing key"]}
+ ]
+}

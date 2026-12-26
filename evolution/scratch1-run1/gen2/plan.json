@@ -1,0 +1,455 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "scratch1-run1-gen2",
+ "evidence": [
+  "evidence/DIGEST.md: parent scratch1-run1-gen1 won 18/18 games vs Medium..CheatVision (9:09-15:26) and lost all 6 vs CheatMoney (06, 14, 22) and CheatInsane (07, 15, 23).",
+  "Won games (00, 02, 04, 21 fights): the 7:00 attack (time fallback, army supply 30-36) or the second push at 8:20 destroys the enemy; this timing must be retained.",
+  "06 trace 505-520 s: 17 units at the forward base (74,138) engaged 26 enemy units (power 55) while 6-7 units were still at the natural; army 23 -> 10 units in 15 s; fight 8:29-10:28 lost 7200 vs 2575 (06 digest).",
+  "14 trace 558-620 s and 22 trace 643-700 s: home fights with near-even table power were lost 3:1 (14: 10375 vs 3900; 22: 9950 vs 8275 earlier, then 7550 vs 3900); 13-18 drones stayed inside the fight zone for 20+ s (22: 31 drones lost).",
+  "15 and 22 late game (trace 960-1500 s): 8 extractors 'built' but gas workers fell 24 -> 6 / 0 as geysers depleted; bank 3-5.9k minerals (15) and 4.7-8.6k (22) with 0-90 gas and 35-83 idle larvae; army never rebuilt and the games were lost at 29:01 and 30:51.",
+  "15/22 late game: Banelings flag set => Zerglings forbidden, gas fallback disabled, so larvae idled with thousands of minerals.",
+  "Peak visible enemy army power by 600 s (parent traces): >= 45 in all six cheat losses and in Harder 03 / CheatVision 13, 21 (wins); 15-41 in Medium..VeryHard games.",
+  "Cheat opponents field Lurkers, Infestors and +1/+1 by 8-10 min (06, 07, 22 army tables), out-trading Roach/Hydra/Zergling.",
+  "Parent runtime: 0 rejected intents, p95 tick 0.6-1.6 ms, final state 3-10 KB (feedback.json).",
+  "API.md / ids.json: cast intents with no target are supported; Lurker 502/503/501, Lurker Den 504 (build 1163), MORPH_LURKER 2332, BURROWDOWN_LURKER 2108, BURROWUP_LURKER 2110."
+ ],
+ "hypothesis": "The parent's economy and 7:00 timing already beat every non-cheat opponent; it loses to CheatMoney/CheatInsane because (1) it defends with whatever units are nearby against a larger wave and loses the army and drones together at 8:30-10:30, and (2) in games that survive, its income collapses when the first geysers deplete and its mineral bank cannot be turned into units. Gathered, local-strength defense with Spines, Queens and burrowed Lurkers, drone evacuation, counterattacks after won defenses and a sustained late economy should convert some of the six cheat losses into long games, time limits or wins without changing the non-cheat wins.",
+ "strategy": {
+  "win_condition": "Retained: hatch-gas-pool into a 3-4 base Roach/Ravager/Hydralisk army that hits at about 7:00 and keeps attacking with retreat/regroup cycles; this beat Medium..CheatVision 18/18. Added for stronger opponents (all six CheatMoney/CheatInsane losses): never feed the army into a superior force at home; hold at a gathered staging point backed by Spines, Queens and burrowed Lurkers, let an outer base go if necessary, evacuate drones, and counterattack immediately after a defense is won. Keep income alive for 40 minutes (replacement extractors, mineral-only production when gas runs out) so the army re-maxes after every trade, and finish by attacking when maxed or clearly superior.",
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "game start (8 drones, 50 minerals, 3 larvae)",
+    "action": "Drone from every larva while supply allows",
+    "prerequisites": [],
+    "completion": "supply 11/12",
+    "recovery": "larva-limited; nothing to recover (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B2",
+    "trigger": "supply_left < 2 while supply < 13",
+    "action": "Overlord (100 minerals); its cost is reserved until affordable",
+    "prerequisites": [
+     "larva"
+    ],
+    "completion": "egg with order 1344 (pending Overlord)",
+    "recovery": "if the egg dies, needs_overlord fires again on the next tick (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B3",
+    "trigger": "supply >= 16 (diagnostic ~1:10-1:20) or 95 s",
+    "action": "Hatchery at expansions[1] (natural): drone pre-moves at >= 190 minerals, builds with exact placement at 300",
+    "prerequisites": [
+     "site safe: no visible enemy army within 14, no remembered enemy structure within 12"
+    ],
+    "completion": "townhall count rises (Hatchery with build_progress < 1 appears)",
+    "recovery": "a drone without the build order after 1.6 s, or dead, fails the request; it is retried, uses 'near' placement after 2 failures, and the site is blocked 60 s after 3 so the next site is used. Skipped while early pressure is flagged and no Pool exists (Pool first). (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B4",
+    "trigger": "supply >= 16 and the natural is requested",
+    "action": "Extractor on the nearest free main geyser (geyser unit target)",
+    "prerequisites": [
+     "visible geyser within 10 of a ready townhall"
+    ],
+    "completion": "extractor count rises",
+    "recovery": "retried with another drone; failures are keyed per geyser (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B5",
+    "trigger": "supply >= 17 after the natural is requested, or by 110 s regardless",
+    "action": "Spawning Pool near the main, on the side away from the mineral line",
+    "prerequisites": [],
+    "completion": "Pool unit appears",
+    "recovery": "re-requested whenever the Pool count is 0 (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B6",
+    "trigger": "Pool ready",
+    "action": "Queen from each idle ready townhall; first Zergling pair for scouting",
+    "prerequisites": [
+     "Pool ready",
+     "2 free supply"
+    ],
+    "completion": "hatchery order 1632 or Queen unit",
+    "recovery": "Queens are re-trained up to queen_target (1 per base + 1 creep, +2 vs air, +1 under early threat) (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B7",
+    "trigger": "Pool ready and (drones >= 26 or 175 s or early pressure)",
+    "action": "Roach Warren (diagnostic ~2:55)",
+    "prerequisites": [
+     "Pool ready"
+    ],
+    "completion": "Warren appears",
+    "recovery": "re-requested if lost (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B8",
+    "trigger": "Warren requested and drones >= 28 (2nd) / >= 36 (3rd)",
+    "action": "2nd and 3rd Extractor",
+    "prerequisites": [
+     "free geysers at ready bases"
+    ],
+    "completion": "3 extractors",
+    "recovery": "retried on other geysers (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B9",
+    "trigger": "drones >= 30 or 270 s (3 bases wanted) and no high threat",
+    "action": "Third Hatchery at the best scored site (distance from start - 0.35 x distance to enemy start)",
+    "prerequisites": [
+     "2 townhalls"
+    ],
+    "completion": "townhall count 3 (diagnostic ~3:50-4:30)",
+    "recovery": "same failure and site-block handling as B3; waits during a high threat (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B10",
+    "trigger": "Warren requested, Pool ready, drones >= 32 or 255 s",
+    "action": "Lair morph on an idle main Hatchery (cast 1216), reserving 150/100",
+    "prerequisites": [
+     "idle ready Hatchery"
+    ],
+    "completion": "Hatchery order 1216, then unit type 100",
+    "recovery": "if no Lair/Hive exists, the morph is requested again (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B11",
+    "trigger": "Warren requested and (drones >= 36 or 300 s)",
+    "action": "Evolution Chamber; +1 missile when ready",
+    "prerequisites": [],
+    "completion": "Evolution Chamber appears; research order 1192",
+    "recovery": "rebuilt (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B12",
+    "trigger": "Lair ready and (drones >= 42 or 420 s or air flag)",
+    "action": "Hydralisk Den; Glial Reconstitution at the Warren as soon as Lair is ready",
+    "prerequisites": [
+     "Lair"
+    ],
+    "completion": "Den appears; Glial order 216",
+    "recovery": "rebuilt (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B13",
+    "trigger": "drones >= 50 or 480 s",
+    "action": "2nd Evolution Chamber (+1 armor in parallel); extractors to 5-6 with drone count",
+    "prerequisites": [],
+    "completion": "2 Evolution Chambers",
+    "recovery": "rebuilt (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B14",
+    "trigger": "Pool ready (or 150 s)",
+    "action": "Transition to rule-based macro: drone/army larva split, Queens, tech list, bases by wanted_bases",
+    "prerequisites": [],
+    "completion": "phase early_game",
+    "recovery": "all rules are state-based, so lost structures and bases are re-requested (retained from parent: opening unpunished in 18/18 Medium..CheatVision wins)"
+   },
+   {
+    "id": "B15",
+    "trigger": "strong_enemy flag set (visible enemy army power >= 45 in one snapshot, or a lost defense) and Pool ready",
+    "action": "Spine Crawlers on creep in front of the forward ready townhall (2) and the natural (1), 100 minerals + 1 drone each, one request at a time",
+    "prerequisites": [
+     "Pool ready",
+     "ready townhall to anchor the spine"
+    ],
+    "completion": "spine count within 9 of the anchor hall reaches the target",
+    "recovery": "lost spines are re-requested by the same count rule; placement 'near' with shifted point after 2 failures; skipped while a stronger enemy force stands on the anchor"
+   },
+   {
+    "id": "B16",
+    "trigger": "strong_enemy flag, Lair ready, Hydralisk Den ready, game time >= 420 s",
+    "action": "Lurker Den (unit 504, build ability 1163) near the main, 100/150",
+    "prerequisites": [
+     "Lair ready",
+     "Hydralisk Den ready"
+    ],
+    "completion": "Lurker Den unit appears; ready when build_progress == 1",
+    "recovery": "re-requested if destroyed; Lurker morphs stop while it is missing"
+   },
+   {
+    "id": "B17",
+    "trigger": "game time >= 660 s and drones >= 56, or a live extractor count below the gas goal after geysers deplete",
+    "action": "Extractors on free geysers at any ready base until live (non-depleted) extractors reach min(2 x active bases, 10)",
+    "prerequisites": [
+     "free visible geyser within 10 of a ready townhall"
+    ],
+    "completion": "live extractor count equals the goal",
+    "recovery": "depleted extractors (vespene_contents 0) no longer count; their drones go idle and are reassigned"
+   }
+  ],
+  "economy_and_expansion": [
+   "Retained: drone target = 16 per active base + 3 per extractor + 2, capped 20 (opening), 44 (early_game), 72 overall; larva split by army floor and threat; bases wanted 2/3/4/5/6 by drones and time; saturation transfers and orphan reassignment; Queens inject.",
+   "Changed (evidence 15/22: gas workers fell 24->6 while 8 extractors stayed 'built', bank 4-8.6k minerals with 0-90 gas): only live extractors (vespene_contents > 0 or under construction) count toward the gas goal and the drone target. Gas goal: 1/2/3 by the parent schedule, 4 at 44 drones with Lair, 5 at 54, 6 at 60, then min(2 x active bases, 10) once drones >= 56 and time >= 660 s.",
+   "Changed: gas saving hysteresis is kept, but it never empties extractors when gas < 300 (parent behaviour preserved), and it is disabled when minerals > 900.",
+   "Added worker safety: a mining base whose hall has enemy ground power >= 4 within 13 and no favourable defense (defense plan not engaging there, or local defenders < 0.8 x local hostiles) sends its drones (within 12 of that hall, mining there) to gather at the ready base farthest from the threat. Saturation transfers never send drones to a base under threat. Normal rebalancing returns them after the threat clears.",
+   "Mineral sink (evidence 15/22: 40-83 idle larvae with 3-8.6k minerals): when the planned unit is gas-blocked, larvae fall back in order: Roach (25 gas) if gas allows, Zergling (also while Banelings are flagged once minerals >= 600; otherwise when Zerglings < 30% of army supply and minerals >= 150), and Drones up to the target. Queens rise to +2 (max 10) when minerals >= 800, gas < 150 and time >= 600 s. Extra Spines (up to 3 at the front hall) when minerals >= 900 in strong posture.",
+   "Expansion under pressure is retained (no new Hatchery during a high threat). Depleted-base replacement retained; macro Hatchery rule retained."
+  ],
+  "construction": [
+   "Retained: ordered structure wishlist with cost reservation; tech placement on the far side of the main from minerals with 'near' placement; Hatchery exact->near placement and site blocking; geyser-target extractors; build confirmation by structure counts; destroyed key structures re-requested.",
+   "Changed: spine rule. Early/roach pressure keeps the parent's single natural Spine before 7:00. In strong posture: 2 Spines in front of the forward ready hall (toward the enemy start by 5, lateral offsets +-3) and 1 at the natural; up to 3 at the front with minerals >= 900. Spines are requested one at a time with key S:98 and placement near.",
+   "Added: Lurker Den (504) in slot 6 of the tech layout under strong posture once Lair and Hydralisk Den are ready and time >= 420 s.",
+   "Changed: extractor goal uses live extractors (B17).",
+   "Under a high threat only Spine/Spore items run (retained)."
+  ],
+  "technology": [
+   "Retained: Pool -> Warren -> Lair -> Glial -> Evolution Chambers (+1 missile, +1 armor) -> Hydralisk Den (Grooved Spines, Muscular Augments) -> Metabolic Boost -> +2/+2 -> Overlord speed -> Infestation Pit -> Hive -> +3/+3; Spire only vs Brood Lords. Research on idle ready producers with reservation of the next item; tech pauses during a high threat.",
+   "Added under strong posture only: Lurker Den after Lair + Hydralisk Den at >= 420 s (100/150). Opportunity cost: about 3-4 Roaches of gas; justified because the opponent's Lurker/Infestor/Roach army out-traded our Roach/Hydra 3:1 in games 06/14/22 and burrowed Lurkers at a defensive position deal line splash the AI walks into.",
+   "Not added: Lurker range/Adaptive Talons research, Burrow, Infestors, Ultralisks (untested control or excessive gas). Information that would change the path: enemy air (air flag keeps the Hydralisk-heavy share and Spores), Brood Lords (Spire/Corruptors retained)."
+  ],
+  "army_composition": [
+   "Retained: Zerglings before the Warren; Roach 90% / Zergling 10% before the Den; Roach 50% / Hydralisk 38% / Zergling 12% with the Den; air flag Hydralisk 62%; Banelings move the Zergling share to Roach; Corruptor 25% vs Brood Lords; Ravagers 1 per 4 Roaches; Overseers 1-3.",
+   "Added under strong posture with a ready Lurker Den: Lurkers by morphing idle Hydralisks (cast 2332, 50/100, +1 supply) up to min(8, 1 + army supply / 14), never more than half of the Hydralisks; morph only away from enemies (no enemy army within 12).",
+   "Changed gas-blocked fallback (see economy): Roach before Zergling, Zerglings allowed with Banelings flagged only as a mineral sink (minerals >= 600).",
+   "Strength is assessed with the per-type power table, own health weighting and +6% per completed upgrade level; burrowed Lurker 4.5, unburrowed 3.0. Raw counts are never used.",
+   "Deliberate omissions retained: Mutalisk, Ultralisk, Infestor, Swarm Host, Viper, Banelings."
+  ],
+  "scouting": [
+   "Retained: Overlord watch posts with danger retreat, Zergling scout route and 120 s rescouting, enemy structure memory, expansion visit times, peak visible counts.",
+   "Changed: enemy army units are remembered for 150 s (was 45 s). A remembered unit whose last position is inside our current sight (own unit within 7) but is not visible is removed (moved or died), so memory does not keep counting units killed in front of us. Remembered power for the army floor keeps the 45 s window; attack decisions under strong posture use the 150 s window.",
+   "Added: strong_enemy flag (confirmed observation, sticky): any single snapshot with visible enemy army power >= 45, or a lost defense (field army supply fell below 60% of its value at the defense start while peak threat power >= 20). Calibration from parent traces: >= 45 was seen before 10:00 in all 6 cheat losses and in Harder 03 and CheatVision 13/21, never in Medium..VeryHard 00-02, 04, 08-12, 16-20.",
+   "Inferred vs confirmed: the flag and memory are facts about what we saw; the opponent's hidden production is not modelled."
+  ],
+  "micro": [
+   "Retained: gather/defend/attack/retreat cycle, attack threshold 36 (+8 per retreat, max 90, <= 60 after 15:00), maxed override, target choice from memory, cohesion regroup, cohort reinforcement, retreat on local loss, focus fire with overkill limit, end-game split hunt.",
+   "Changed defense (evidence 06: 17 units engaged 26 at the forward base at 8:30 while 7 more were still at the natural; 14/22: home fights lost 3:1): a defense plan is computed once per tick. Staging = in front of the core hall (main or natural) nearest the threat, or at the threatened core hall itself. Local defenders = field army + Queens within 16 of the staging point or of the threat + ready Spines within 9 of the threat. Engage when the whole field army is >= 1.5 x the threat (direct engagement by every unit, the parent behaviour that won the non-cheat games), or local defenders >= 1.0 x threat power; keep engaging while >= 0.7 x (3 s hysteresis); a threat at a core hall is fought at >= 0.5 x; a threat of power < 4 is always engaged. Otherwise all field units and Queens move to the staging point and wait.",
+   "Changed: when engaged, units farther than 25 from the threat go through the staging point; units within 25, units already attack-moving onto the threat, and every unit under direct engagement attack-move onto the threat. Focus-fire micro pauses while holding so units in contact disengage.",
+   "Added counterattack: when a defense episode with peak threat power >= 20 ends with our field power >= 0.6 x its value at the defense start, a 40 s counter window opens; with army supply >= 40 the army attacks immediately.",
+   "Changed re-attack under strong posture only: the 150 s time-fallback attack is disabled, and attacks need power >= 1.3 x remembered (150 s window) power, besides the retained threshold/maxed rules. Without the flag the parent's rules are unchanged (they won every non-cheat game).",
+   "Lurker micro: unburrowed Lurkers burrow (2108) when an enemy ground unit is within 8.5 or the army is defending/gathering at its point (within 3 of the staging/rally); burrowed Lurkers unburrow (2110) when the army attacks a target more than 10 away with no enemy ground within 10 for 2 s, or on retreat. Burrowed Lurkers are never given move/attack orders."
+  ],
+  "abilities": [
+   "Retained: Inject Larva 251, Transfusion 1664, Queen creep tumor 1694, tumor spread 1733, Corrosive Bile 2338 (7.5 s per Ravager), morph casts Lair 1216, Hive 1218, Ravager 2330, Overseer 1448.",
+   "Changed: Queens follow the defense plan: engage (attack the threat) only when the plan engages or the threat is at their own hall; otherwise they move to the staging point instead of attacking alone.",
+   "Added: Lurker morph 2332 (Hydralisk, 50/100, Lurker Den ready, no enemy within 12); Lurker burrow 2108 and unburrow 2110 (no target). Confirmation: unit type changes to 501 (egg), 502, 503; a pending burrow is not reissued for 1.5 s (state lurker timers)."
+  ],
+  "adaptation": [
+   "Retained: early pressure, roach pressure, air, lurkers, banelings, brood lords flags and their responses.",
+   "Added strong posture (strong_enemy flag): spines (B15), Lurker Den and Lurkers (B16), +2 Queens (max 10), attack gating with 150 s memory and no time fallback, counterattack windows after won defenses.",
+   "Gas starvation (gas < 100 while minerals >= 600): Roach/Zergling/Queen/Spine mineral sink, extractor replacement.",
+   "Losing a base: drones evacuate to the farthest ready base, the base is re-taken by wanted_bases when safe (retained).",
+   "Incomplete scouting fallback retained: without the flag, the army floor schedule and the 7:00 time-fallback attack still run, so the army never waits for perfect intel."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "game start",
+    "objective": "Retained hatch-gas-pool to 16-20 drones",
+    "priorities": [
+     "drones to 16",
+     "Overlord at 11/12",
+     "natural at 16",
+     "Extractor and Pool 16-17",
+     "Overlord scout"
+    ],
+    "transition": "Pool ready or 150 s",
+    "fallback": "early pressure: Pool first, Zerglings and a natural Spine"
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready",
+    "objective": "Retained: Queens, Warren, third base, Lair, 30-44 drones",
+    "priorities": [
+     "Queens injecting",
+     "Roach Warren",
+     "army floor",
+     "3 extractors",
+     "third base ~4:00",
+     "Lair ~4:15"
+    ],
+    "transition": "330 s or Lair + 3 townhalls",
+    "fallback": "under threat larvae go to army and the defense plan gathers before engaging"
+   },
+   {
+    "phase": "mid_game",
+    "entry": "5:30 or Lair + 3 bases",
+    "objective": "Retained 7:00 Roach/Ravager timing and re-attacks; added strong-opponent detection and defensive posture",
+    "priorities": [
+     "first attack at 36 army supply or 7:00 fallback",
+     "Hydralisk Den and upgrades",
+     "strong posture: Spines, +2 Queens, Lurker Den and Lurkers",
+     "gathered defense with drone evacuation",
+     "counterattack after a won defense"
+    ],
+    "transition": "12:00 or supply >= 170",
+    "fallback": "if a defense is lost, flag strong posture, hold at the core with Spines/Queens and rebuild"
+   },
+   {
+    "phase": "late_game",
+    "entry": "12:00 or supply 170",
+    "objective": "Stay maxed for 40 minutes: replacement extractors, mineral-only production when gas is short, trade only favourably",
+    "priorities": [
+     "live extractors to min(2 x bases, 10)",
+     "Roach/Zergling/Queen/Spine mineral sink",
+     "attack when maxed or >= 1.3 x remembered power",
+     "Hive and +3",
+     "Corruptors vs Brood Lords, Spores vs air"
+    ],
+    "transition": "22:00, enemy main cleared with no known structures, or <= 2 active bases after 15:00",
+    "fallback": "defend at the core with Spines, Queens and Lurkers, rebuild from the bank"
+   },
+   {
+    "phase": "end_game",
+    "entry": "late_game exit conditions",
+    "objective": "Kill remaining structures or survive to the time limit with income",
+    "priorities": [
+     "split hunt of stale bases",
+     "Overlord vision posts",
+     "replacement bases and extractors",
+     "attack whenever maxed",
+     "never idle larvae with a mineral bank"
+    ],
+    "transition": "game end",
+    "fallback": "if the army is lost, mineral-only units and Queens defend the core while gas recovers"
+   }
+  ],
+  "capability_gaps": [
+   {
+    "gap": "No ability availability, cooldown or energy query",
+    "fallback": "Bile, Transfusion, tumor and Lurker burrow timers in state; failed casts are retried by timers."
+   },
+   {
+    "gap": "No creep, pathing or placement grid",
+    "fallback": "Spines placed with 'near' placement within 5 of a ready hall (inside hatchery creep); straight-line distances for staging."
+   },
+   {
+    "gap": "Unit deaths are not observed directly",
+    "fallback": "Remembered enemy units are removed when their last position is inside our sight and they are not visible."
+   },
+   {
+    "gap": "Enemy upgrades and difficulty are not observable",
+    "fallback": "Opponent strength is inferred from the largest visible army and lost defenses (strong_enemy flag); thresholds are calibration values from parent traces."
+   },
+   {
+    "gap": "Adapter results are not in the next observation",
+    "fallback": "Morph/burrow success confirmed by unit-type changes (501/502/503); builds confirmed by structure counts."
+   }
+  ]
+ },
+ "parent_retention": [
+  "Build order B1-B14: retained (never punished in 18 wins; cheat losses start after 7:00 except 23's 3:45 bane bust, which was held).",
+  "Economy/expansion: retained except live-extractor counting, late extractor scaling, mineral sink and drone evacuation (evidence 15/22 late bank, 22 drones in fights).",
+  "Construction: retained except strong-posture spines and the Lurker Den (06/07/14 home losses).",
+  "Technology: retained; Lurker Den added only under strong posture.",
+  "Army composition: retained ratios; gas-blocked fallback changed (15/22 idle larvae); Lurkers under strong posture.",
+  "Phases: retained transitions; strong posture is a mode inside mid/late game.",
+  "Scouting: retained routes/posts; memory window and in-sight clearing changed; strong_enemy flag added.",
+  "Micro: attack cycle, cohesion, focus fire retained; defense engagement changed (06/14/22); re-attack gating changed only under strong posture.",
+  "Abilities: retained; Queen defense follows the plan; Lurker morph/burrow added."
+ ],
+ "changes": [
+  {
+   "id": "C1",
+   "title": "Live-extractor gas economy and late extractor scaling",
+   "requirements": "live_extractors(idx) counts extractors with vespene_contents > 0 or build_progress < 1; structure_wishlist gas goal compares live extractors + outstanding extractor requests; late goal min(2 x active bases, 10) at drones >= 56 and time >= 660; drone_target counts 3 per live extractor only. Retain all other wishlist rules."
+  },
+  {
+   "id": "C2",
+   "title": "Mineral sink when gas-starved",
+   "requirements": "choose_army_unit: when the share-deficit unit is gas-blocked, try Roach (minerals >= 300 and affordable), then Zergling (allowed with the Banelings flag only if minerals >= 600; otherwise ling share < 30% or high threat), else report 'gas'. queen_target +2 (max 10) when minerals >= 800, gas < 150, time >= 600. Strong-posture spines up to 3 at the front when minerals >= 900. can_spend: a resource the item does not cost never blocks it (a gas reservation that drove the per-tick gas budget negative blocked Drones, Zerglings, Queens and Overlords; a negative supply budget blocked Overlords)."
+  },
+  {
+   "id": "C3",
+   "title": "Gathered local defense plan",
+   "requirements": "compute_defense_plan in observe after compute_threat: staging point, local defender power (field army + Queens within 16 of staging or threat + ready Spines within 9 of threat), threat power, core flag, direct flag (whole field army >= 1.5 x threat), engage decision with hysteresis state army.def_engaged_at (direct / 1.0 / 0.7 / 0.5 core / power < 4 always). defend_orders follows the plan (engage: direct, committed or near units attack-move the threat, far units via staging; hold: move to staging); engagement_micro pauses while holding. queen_abilities uses the plan. Rally/attack/gather logic unchanged."
+  },
+  {
+   "id": "C4",
+   "title": "Drone evacuation from bases under superior attack",
+   "requirements": "compute_threat records per-hall hostile ground power within 13; evacuate_threatened_bases in worker_management moves drones mining at such a base (not engaged favourably) to minerals of the ready base farthest from the threat; balance_saturation and assign_idle_drones skip threatened bases as destinations."
+  },
+  {
+   "id": "C5",
+   "title": "Enemy strength memory, strong_enemy flag, attack gating and counterattack",
+   "requirements": "enemy unit memory kept 150 s, cleared when the last position is in own sight (own unit within 7) and not visible; remembered_power(state, now, window); strong_enemy flag from visible power >= 45 or a lost defense (field supply < 60% of the defense-start value with peak threat >= 20). army_strategy: under strong posture no 150 s time fallback and power >= 1.3 x remembered(150 s); counter window 40 s after a won defense (field power >= 0.6 x start, peak threat >= 20) launches an attack with army supply >= 40."
+  },
+  {
+   "id": "C6",
+   "title": "Strong-posture static defense and Queens",
+   "requirements": "structure_wishlist spine item: pressure rule retained; strong posture wants 2 at the forward ready hall and 1 at the natural (3 at the front with minerals >= 900); structure_point('spine') picks the first hall lacking spines with lateral offsets; queen_target +2 under strong posture (max 10)."
+  },
+  {
+   "id": "C7",
+   "title": "Lurker Den, Lurker morph and burrow control",
+   "requirements": "UNIT_TYPES add 502, 504; Lurker Den wishlist item (strong, Lair ready, Den ready, >= 420 s); unit_morphs morphs Hydralisks to Lurkers (2332) up to min(8, 1 + army supply / 14) and <= half the Hydralisks, away from enemies; lurker_control action (new BT leaf in abilities) burrows (2108)/unburrows (2110) with 1.5 s per-unit command timers and claims burrowed Lurkers; field orders never move burrowed Lurkers; power/supply tables include 502/503/501."
+  },
+  {
+   "id": "C8",
+   "title": "State hygiene and verification for new collections",
+   "requirements": "New state: army.def_* scalars, army.counter_until, flags.strong_enemy, lurk (tag-keyed timers pruned by live tags), enemy_units (age 150 s + sight clearing). Run multi-tick fixtures with deaths and state_growth.py on a long parent trace; assert bounded collections."
+  }
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Mid-game home defense collapses: piecemeal engagement at outer bases against larger waves, drones left in the fight",
+   "evidence": [
+    "06 trace 505-545 s",
+    "14 trace 558-620 s",
+    "07 trace 580-670 s",
+    "22 trace 643-700 s"
+   ],
+   "expected_win_impact": "high: decides 4 of 6 cheat losses (06, 07, 14, 23) within 2 minutes of the first big enemy wave",
+   "confidence": "medium: defensive gathering and evacuation are standard, but the cheat AI's waves may still be larger than any gathered defense",
+   "reason": "Every cheat loss begins with the army lost at home while the bank is empty; nothing later matters if this fight is lost."
+  },
+  {
+   "id": "P2",
+   "problem": "Late-game income collapse and idle larvae with large mineral banks",
+   "evidence": [
+    "15 trace 960-1500 s: 3-5.9k minerals, 0-90 gas, 31-83 larvae",
+    "22 trace 960-1380 s: 1.8-8.6k minerals, gas workers 21 -> 0"
+   ],
+   "expected_win_impact": "medium: decides the 2 long cheat losses (15, 22), each of which lasted ~30 minutes of the 40-minute limit",
+   "confidence": "high: direct counting bug and a missing fallback",
+   "reason": "Fixing it lets the army re-max after each trade, which is the only way to survive a cheat economy to the time limit."
+  },
+  {
+   "id": "P3",
+   "problem": "Attacks and re-attacks into a stronger opponent driven by a 45 s memory and a time fallback; no defensive splash against Roach/Hydra waves",
+   "evidence": [
+    "15 trace 630-1080 s: 13 attacks / 12 retreats",
+    "22 fight 4 (18:39) lost 7350 vs 12250"
+   ],
+   "expected_win_impact": "medium: preserves army value against strong opponents",
+   "confidence": "low: Lurker control is untested live and calibration values are guesses",
+   "reason": "Strong posture only applies when a large enemy army was seen, so weaker opponents keep the parent's winning rules."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "The mid-game home defense decides four of the six remaining losses and is where the parent wastes the most army value; P2 is bundled because it is a high-confidence fix for the two games that survived that phase.",
+ "success_criteria": [
+  {
+   "metric": "ready_queens_at_600",
+   "direction": "increase",
+   "min_delta": 0.5
+  }
+ ],
+ "measurable_predictions": [
+  "Medium..VeryHard games: still won, first attack between 7:00 and 7:30 (time fallback), end before 16:00; no strong_enemy flag in most Medium..VeryHard games.",
+  "Cheat games: strong_enemy flag set by ~8:00-10:00; 2-3 Spines and 5-7 Queens by 10:00; Lurker Den by ~9:00 and 2-6 Lurkers by 11:00 when the game lasts.",
+  "Home defenses: the army waits at the staging point instead of engaging larger waves at outer bases; fights at home have at least as many of our units within 15 of the enemy centroid as the parent; fewer drones within 15 of enemy armies (parent 13-18 in 22).",
+  "Late game (> 15:00): live extractors >= 6 while >= 4 bases are active; bank stays < 2500 minerals while larvae exist; army supply recovers to > 100 within 3 minutes after a lost fight.",
+  "At least 2 of the 6 CheatMoney/CheatInsane pairs improve (win, or reach the 40:00 time limit) with no Medium..CheatVision pair regressing.",
+  "Runtime: 0 rejected intents from stale tags, p95 tick < 3 ms, state < 30 KB."
+ ],
+ "regression_risks": [
+  "Strong posture triggers in Harder/CheatVision games (03, 13, 21) and the disabled time-fallback re-attack could delay those wins; watch game length vs the parent.",
+  "Holding at the staging point can concede an outer base the parent would have defended successfully against weaker waves (engage threshold 1.0 x).",
+  "Lurkers left burrowed when the army moves out, or unburrow/burrow oscillation; Lurker morph removes Hydralisks (anti-air) when air appears.",
+  "Drone evacuation could oscillate with saturation balancing; watch mining during threats.",
+  "Mineral-sink Zerglings into Banelings are poor value; they are only made with >= 600 minerals banked."
+ ],
+ "boundaries": [
+  "Opponent: built-in Zerg, difficulty per game Medium..CheatInsane, AcropolisLE, game_step 8, 40:00 limit; difficulty is not observable.",
+  "Only API.md intents and observation fields; no ability availability, creep or pathing queries.",
+  "No games were run in this call; calibration values (45 power, ratios 1.0/0.7/0.5, 150 s memory, Lurker counts) are untested.",
+  "The candidate name is scratch1-run1-gen2 from request.json."
+ ]
+}

@@ -1,0 +1,439 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "stage1-single3-gen4",
+ "evidence": [
+  "evidence/DIGEST.md + feedback.json evaluation: editing parent stage1-single3-gen2 won 8/8 vs builtin Harder Zerg on Acropolis LE (14:47-17:45), structures lost 0 in every game, supply >= 190 at 11:33-15:00, army killed/lost 9375-17125 / 3200-12375. Selection vs initial: 6 improved, 2 tied, 0 regressed pairs.",
+  "replay_report fights (all 8 parent games): the first big engagement happens at the enemy natural/third at 11:18-12:31 in mode attack. Value lost/killed: 00 3150/6900, 01 4550/16525, 02 3600/2875, 03 4850/15000, 04 2575/11825, 05 4400/14500, 06 8075/20250, 07 4950/6800. Game 02 lost more value than it killed.",
+  "The same fight lists show Harder casters in every game's first big fight: Infestors 2-6 (all 8 games), Vipers 2 (00, 01, 02, 03, 07), Lurkers 1-2 (00-06), Banelings (04, 05, 06).",
+  "Parent code: engage_group only casts bile, focuses air with hydras and otherwise a-moves to the enemy centroid. The parent plan's claim of 'prefer targets ... high value; spread fire' was not implemented (input/parent/policy.py engage_group).",
+  "Trace 07 (700-790 s): we attacked with 72 army supply into 11 roaches, 10 mutas, 12 lings, 4 infestors, 2 vipers and 5 hydras. Local ratio went 0.98 -> 0.81 -> 0.72 while the army fell 72 -> 22 supply in 25 s. Trace 02 (670-701 s): contact ratio 1.33 -> 0.81 -> 0.75, army 84.5 -> 39 supply, then retreat.",
+  "Trace 06 (290-312 s, early defence lost 1200 vs 775): re-run offline with an in-range-only support count. The two natural spines at (113,65)/(111,63) were within 8 of the enemy roaches and the stance stayed commit on every tick, so that suspected defect was refuted and the defence is retained unchanged.",
+  "Harder army value exceeds ours from 6:00 to about 11:00 in every parent digest (e.g. 00: 5750 vs 4625 at 10:00; 07: 5950 vs 4625) and the AI never attacked our bases between 7:03 and the end. The parent's home-until-max timing therefore wins without losing structures, and an earlier departure would fight a larger army.",
+  "Parent performance: final_policy_state_bytes 16-19 KB, policy_tick_ms_p95 2.2-3.2, rejected_intents 0 in all 8 games (feedback metrics).",
+  "previous_attempts.json: stage1-single-agent-zerg-3 was a no_change round on the same evidence. No postmortem/postmortem.json was supplied, so feedback_response is empty."
+ ],
+ "hypothesis": "stage1-single3-gen2's whole-game plan already beats the scheduled Harder Zerg. Its remaining weakness is the first big fight at 11-12 min, which in the parent's games cost 2,575-8,075 value and in one game (02) more than it killed. That fight is against a roach/hydra army supported in every game by Infestors, Vipers or Lurkers, which the parent's a-move never prioritises. Focusing those casters and splash/siege units with just enough in-range shooters, and keeping every other unit on the group a-move, should make that fight cheaper and more decisive. Opening, economy, timing, defence and finish stay unchanged, so wins are kept and the army preserved for the hunt.",
+ "parent_retention": [
+  {
+   "area": "build_order",
+   "decision": "retain",
+   "reason": "Hatch-pool-gas-warren opening held the early pokes in 04 (600 lost vs 1550) and 06 (game won); supply_blocked_seconds_at_300 7.1-9.3 in all eight games."
+  },
+  {
+   "area": "economy_and_expansion",
+   "decision": "retain",
+   "reason": "Drones 38-58 at 10:00, 5-8 bases at the end, maxed 11:33-15:00; no economic failure observed."
+  },
+  {
+   "area": "construction",
+   "decision": "retain",
+   "reason": "No stalled or duplicate builds and 0 structures lost; build records and morph-aware counts worked."
+  },
+  {
+   "area": "technology",
+   "decision": "retain",
+   "reason": "5-7 upgrades done by 10:00 vs the AI's 2. Only correction is a documentation label: upgrade 66 is ling speed, not burrow."
+  },
+  {
+   "area": "army_composition",
+   "decision": "retain",
+   "reason": "Roach/hydra/ravager then ultra shares won all 8 games; air adaptation handled 10 mutas in 06/07."
+  },
+  {
+   "area": "phases_attack_doctrine",
+   "decision": "retain",
+   "reason": "Attack 91-100% of samples after 190 supply in every game, and all games were finished by 17:45. The enemy army out-values ours until about 11:00, so an earlier departure is not justified by the evidence."
+  },
+  {
+   "area": "scouting",
+   "decision": "retain",
+   "reason": "Memory, watch ling and hunt found every enemy base before 18:00."
+  },
+  {
+   "area": "micro",
+   "decision": "change",
+   "reason": "First big fights lost 2,575-8,075 value (02: 3600 lost vs 2875 killed) against Infestors/Vipers/Lurkers present in all 8 games. The parent a-moved to the enemy centroid without priority targeting (C1)."
+  },
+  {
+   "area": "defence",
+   "decision": "retain",
+   "reason": "The suspected over-counted support in 06 was refuted offline (spines in range), and 04 shows a clean hold."
+  },
+  {
+   "area": "abilities",
+   "decision": "retain",
+   "reason": "Inject, creep, transfuse, bile and morphs ran with 0 rejected intents. Bile ordering is adjusted only so focus fire never pre-empts a ready bile."
+  },
+  {
+   "area": "performance_state",
+   "decision": "retain",
+   "reason": "No new state collection; the offline replay of a 40-min trace stays at 27-32 KB."
+  }
+ ],
+ "strategy": {
+  "win_condition": "Retained from stage1-single3-gen2 (8/8 victories vs builtin Harder Zerg on Acropolis LE, 14:47-17:45, 0 structures lost). Survive the 4:00-5:00 ling/bane or roach/ling poke with the roach-first opening and the 8:20-9:30 window with an army floor that grows to 54-60 supply by 9:00 plus queens and 2-3 spines. Max out on 4-5 bases with +1/+1 and better roach/ravager/hydra (ultralisks late). Leave home on the maxed, strength, timing or counterattack trigger (in the parent's games this happened at 11:10-12:16). Win the first big fight at the enemy natural against its Infestor/Viper/Lurker-supported roach/hydra army, now with caster focus fire. Then keep reinforcing and hunt every remembered or unscouted enemy base.",
+  "build_order": [
+   {
+    "id": "BO1",
+    "trigger": "game start, 12 drones",
+    "action": "Train drones from every larva up to 13 supply; send idle drones to the nearest mineral patch.",
+    "prerequisites": [],
+    "completion": "13 drones or supply 13/14.",
+    "recovery": "If a larva is not available, wait; minerals carry over to the next step."
+   },
+   {
+    "id": "BO2",
+    "trigger": "supply left counting overlord eggs only < buffer; buffer 3 below 20 supply, 5 below 30, larva+2 per ready town from 20 supply, plus 2 per queen about to start once the pool is >= 75% built",
+    "action": "Overlord from larva, reserved before drones. An unfinished hatchery never counts as supply (it counted +6 last round and caused a 20/20-24/24 block from about 2:10 to 2:53 in all eight games).",
+    "prerequisites": [
+     "BO1"
+    ],
+    "completion": "An overlord egg exists (egg order 1344-family / pending count rises).",
+    "recovery": "If minerals are short, the supply reservation holds 100 minerals so larva are not spent on units that cannot be housed."
+   },
+   {
+    "id": "BO3",
+    "trigger": "16 drones (diagnostic ~0:50-1:05)",
+    "action": "Hatchery at the natural expansion (natural = expansion nearest our start that minimizes start+enemy distance). Pre-move a mining drone; exact placement first, 'near' placement after one failure.",
+    "prerequisites": [
+     "BO2"
+    ],
+    "completion": "A town structure appears within 6 of the natural point (build record popped).",
+    "recovery": "After 2 failed natural attempts, or at 100 s, the pool goes down anyway. If early pressure is flagged before 200 s, the hatch is skipped until pressure clears."
+   },
+   {
+    "id": "BO4",
+    "trigger": "drones >= 17 or t >= 90 s with 2 hatcheries",
+    "action": "First extractor on a free main geyser (unit-target build).",
+    "prerequisites": [
+     "BO3"
+    ],
+    "completion": "Extractor ready, then 3 drones assigned.",
+    "recovery": "A failed geyser target is retried next tick on another free geyser."
+   },
+   {
+    "id": "BO5",
+    "trigger": "drones >= 17 and natural started (or 2 natural failures / t >= 100 s / early rush)",
+    "action": "Spawning pool near the main hatchery, away from the mineral line.",
+    "prerequisites": [
+     "BO3"
+    ],
+    "completion": "Pool structure observed. Pool ready unlocks queens, lings and spines.",
+    "recovery": "If destroyed, structure_count goes to 0 and the pool is rebuilt immediately with priority."
+   },
+   {
+    "id": "BO6",
+    "trigger": "pool ready",
+    "action": "2 queens (one per hatchery), 1 pair of zerglings for scouting; overlords continue with supply buffers 2/4/8/12/16 by supply band.",
+    "prerequisites": [
+     "BO5"
+    ],
+    "completion": "Queens in production at both towns; scout pair hatched.",
+    "recovery": "Queen minerals are reserved so drones do not starve them; the supply buffer already includes the two queens so they do not supply-block the drones."
+   },
+   {
+    "id": "BO7",
+    "trigger": "pool ready and (drones >= 21 or early_pressure or t >= 165 s)",
+    "action": "Roach warren; then 1 spine at the front (natural) after 180 s, 2 spines if early_pressure.",
+    "prerequisites": [
+     "BO5"
+    ],
+    "completion": "Warren ready (diagnostic ~3:00-3:20).",
+    "recovery": "Rebuilt if lost. Under emergency (unhandled home threat) only army and spines are spent."
+   },
+   {
+    "id": "BO8",
+    "trigger": "warren ready and t >= 200 s",
+    "action": "Roach army floor (army supply excluding queens, eggs counted): 8 by 3:20, 14 by 4:00, 20 by 4:30, 24 by 5:30, 30 by 6:00, 36 by 7:00, 42 by 7:30, 48 by 8:00, 54 by 8:30, 60 by 9:00, 66 by 10:00, 72 after 11:00. Below the floor every larva goes to army; above it drones interleave up to the time cap. Seen enemy army supply in the last 90 s x1.2 raises the matching target (x1.5 under early pressure).",
+    "prerequisites": [
+     "BO7"
+    ],
+    "completion": "Army supply meets the floor at each step; diagnostic: >= 42 at 7:30 and >= 54 at 8:30.",
+    "recovery": "If behind the floor, larva go to army first; drones pause."
+   },
+   {
+    "id": "BO9",
+    "trigger": "drones >= 27 with warren",
+    "action": "Second extractor; third base when drones >= 30 and t >= 240 s and the army floor is met (or t >= 330 s).",
+    "prerequisites": [
+     "BO8"
+    ],
+    "completion": "3 resource towns.",
+    "recovery": "Expansion is delayed while early_pressure is active."
+   },
+   {
+    "id": "BO10",
+    "trigger": "(drones >= 28 and roaches >= 6) or t >= 300 s; not during early pressure with < 8 roaches",
+    "action": "Lair morph on the main hatchery (train intent 100->LAIR). The morphing hatch stays counted as a town.",
+    "prerequisites": [
+     "BO8"
+    ],
+    "completion": "LAIR observed ready. This is the transition into mid_game: glial reconstitution, evo chambers at 36+ drones, hydralisk den.",
+    "recovery": "If the morph is cancelled or the town dies, lair_due becomes true again and another hatchery morphs."
+   },
+   {
+    "id": "BO11",
+    "trigger": "game time >= 5:00 with a ready pool",
+    "action": "Keep one watch zergling on the enemy attack path (35% of the way from their natural to ours) and one route/hunt scout; replace a missing role with a new pair (up to 10 pairs, >= 100 minerals).",
+    "prerequisites": [
+     "BO6"
+    ],
+    "completion": "A watch ling holds the post; enemy army sightings enter memory and raise the army matching target.",
+    "recovery": "A watcher in danger backs off 10 toward our natural and returns when clear; a dead one is replaced."
+   }
+  ],
+  "economy_and_expansion": [
+   "Drone target = min(16 per mining town + 3 per active extractor + 2, time cap), caps 32 (<4:00), 38 (<5:30), 48 (<7:00), 60 (<9:00), 70 (<11:00), 76 after (retained). The army floor has priority over this target.",
+   "Larva arbitration each tick: supply first (overlords when supply left < buffer), then the army floor if below it, then drones up to the target interleaved with army, then army composition. A per-tick ledger with at most 2 reservations prevents double spending of minerals, gas and larva.",
+   "Resource towns wanted: 2 at 16 drones / 75 s; 3 at 30 drones and 4:00; 4 at 44 drones and 7:00; 5 at 56 drones and 10:00; after 10:00, keep at least 4 (5 after 15:00) healthy towns (>= 5 patches and >= 4000 minerals) by adding a replacement base before the old one mines out.",
+   "Expansion site: free expansion ordered by d(start) + 0.5 d(natural) - 0.35 d(enemy start); skip sites with enemies seen nearby; one expansion in flight at a time; builder pre-moved; 'near' placement fallback after a failure.",
+   "A macro hatchery (larva only, no resources) is built at home only when larva is starved (0 larva, >= 600 minerals for 15 s) after 5:00 and no safe expansion site is free.",
+   "Gas: extractors 1 at the second hatch, 2 at 27 drones with warren, 3-4 at 34/38 drones with lair, then 5/6/7/8 at 46/52/60/66 drones; beyond two extractors a new one waits while the bank is > 350 gas. Workers per extractor follow the bank with hysteresis: 2 when gas >= 400 and minerals < gas, 1 when gas >= 700 and minerals < 600, back to 3 when gas < 250 or minerals >= 1200 (last round banked 600-1250 gas from 6:00 with minerals below 120). Calibrate live.",
+   "Worker transfers: every 4 s move up to 4 drones from oversaturated to undersaturated mining towns; idle drones are reassigned at once; dead extractor drones are replaced through gas staffing with a 2 s cooldown.",
+   "Queens: one inject queen per ready town (up to 6), one creep queen from 3:20, one more defensive queen from 5:30, +2 under an air threat, +2 when banking > 1500 minerals after 12:00; at most 10.",
+   "New resource bases after the natural wait until army supply (with eggs) >= 85% of the floor, until 11:00. Last round's fourth hatchery at 7:37 was paid for while the army sat at 26 supply."
+  ],
+  "construction": [
+   "All buildings except extractors are placed with 'near' or 'exact' placement around a computed point: tech structures behind the main mineral line away from the ramp; spines between the natural hatchery and the enemy; spores at the mineral-line centre of each town.",
+   "Build record per key (pool, warren, town_<i>, spine_front_<n>, ...): status issued -> popped when the structure is seen within its radius; a record with a moving builder lives 45 s; a record without a build order after 2.5 s counts as a failure (build_fail[key].n += 1) and the build is retried with a different builder and, for hatcheries, 'near' placement.",
+   "Structure counts are morph-aware: a hatchery with a Lair morph order counts as Lair (and as a town); Lair with a Hive order counts as Hive. Losing a structure removes it from counts so prerequisites are rebuilt (pool, warren, den, evo, extractor) without a duplicate build while a record is in flight.",
+   "Counts: 1 pool, 1 warren, 1-2 evos (36/40 drones after lair), 1 den (lair), 1 infestation pit (den, 56 drones, 4 towns, 9:00), 1 ultralisk cavern (hive), 1 spire only on a confirmed enemy air transition. Front spines at the natural: 1 with the warren after 3:00, 2 from 6:00 or under early pressure, 3 from 7:00 to 11:00 when >= 40 enemy army supply was seen in the last 120 s, 3 when banking > 1500 minerals after 12:00. Spores 1 per town after 6:30, 2 under heavy mutas."
+  ],
+  "technology": [
+   "Retained tier order: Lair (BO10) -> Glial Reconstitution (2) at the warren -> Missile +1 (59) and Ground Carapace +1 (56) at evos -> Hydra den -> Grooved Spines (134) / Muscular Augments (135) -> Metabolic Boost (66 = ZERGLINGMOVEMENTSPEED in ids.json, at the pool after 8:00; the parent plan mislabelled it 'Burrow', the code already researches 66, behaviour unchanged) -> Overlord speed (62, after 9:00) -> infestation pit -> Hive -> Missile +2 (60) / Carapace +2 (57), Chitinous Plating (4), Anabolic Synthesis (88), Missile +3 (61), Carapace +3 (58), then melee 53-55 only once the ultralisk cavern exists.",
+   "Research is issued only on an idle, ready, ledger-free producer with the required tier and previous level. One research reservation per tick saves gas for the next upgrade when we already have that much gas, so production continues meanwhile (retained; 5-7 upgrades done by 10:00 in all 8 parent games vs the AI's 2).",
+   "Grooved Spines (134) now also extends the focus-fire reach of hydras by 1 (C1); Missile levels (59/60/61) raise the focus damage budget per shooter.",
+   "Opportunity cost (retained): lair at 5:00 and two evo upgrades cost ~550 gas; gas banked 344-544 at 10:00 with minerals 20-95, so production is mineral-limited and gas workers follow the bank.",
+   "Information that changes tech (retained): confirmed spire / mutas >= 3 / brood lords -> more hydras, spores, extra queens, spire for corruptors at air share >= 35%. Lurker sighting -> second overseer. Persistent early pressure delays lair until 8 roaches."
+  ],
+  "army_composition": [
+   "Before the den: roaches only (with the scout ling pair). Roaches are the frontline and damage dealer against Harder roach/ling and absorb queen/spine support.",
+   "With the den: supply shares roach 0.5 / hydra 0.4 / ravager 0.1 (ravagers morphed from roaches, at least 2 after lair, +2 more as a gas sink while gas >= 500 with >= 6 roaches, at most 8).",
+   "With the cavern: ultralisk 0.3 / hydra 0.35 / roach 0.25 / ravager 0.1.",
+   "Anti-air: shift +0.2 share from roach to hydra when air_threat or enemy air share >= 20%; corruptors 0.25 with a spire against broodlords >= 2, air share >= 35% or mutas >= 8. Queens and spores support at home.",
+   "Detection: 1 overseer after lair, 2 after 10:00 or when lurkers are seen; overseers follow the army centre.",
+   "Deliberate omissions: banelings (the Harder AI roach mix punishes them), mutalisks and brood lords (gas-heavy, worse than hydra/ultra against roach/hydra), infestors, vipers and swarm hosts (no cooldown/energy-window observation for good use; see capability_gaps).",
+   "Production picks the unit type with the largest deficit to its share of army supply, counting eggs. Army supply, not raw counts, is compared."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "game start",
+    "objective": "Hatch first, pool, gas, 2 queens, ling scout, without supply blocks.",
+    "priorities": [
+     "supply buffer",
+     "drones to 16-17",
+     "natural hatchery",
+     "pool and first gas"
+    ],
+    "transition": "roach warren ready or t >= 3:30",
+    "fallback": "If enemy units appear before 200 s (>= 5 supply) set early_pressure: skip the hatch until clear, pool immediately, 2 spines, roach floor x1.5 enemy supply."
+   },
+   {
+    "phase": "early_game",
+    "entry": "warren ready or t >= 3:30",
+    "objective": "Hold the 4:30-6:00 Harder timing with roach floor + queens + spines while droning to 38-48.",
+    "priorities": [
+     "army floor 8/14/20/24/30 supply",
+     "supply buffer without blocks",
+     "gas staffing follows the bank",
+     "third base when floor met",
+     "lair at 5:00"
+    ],
+    "transition": "lair ready or t >= 7:00",
+    "fallback": "Emergency (unhandled home threat) spends only on army and spines; drones in danger flee to a safe town; before 6:00 drones fight back only against ling-only raids."
+   },
+   {
+    "phase": "mid_game",
+    "entry": "lair ready or t >= 7:00",
+    "objective": "Hold the 8:20-9:30 Harder roach/hydra attack at home with 48-60 army supply, queens and 2-3 spines, then counterattack on its losses; reach 4 bases, 60 drones, +1/+1 roach/ravager/hydra. Leave on strength before 9:30 only with value >= 1.6x the estimate (1.35x after), at 10:00 with 80 supply and parity, on a counterattack (>= 1200 enemy value lost in 30 s) or when maxed.",
+    "priorities": [
+     "army floor 36-66 supply through 10:00",
+     "hold-or-commit home defence",
+     "counterattack after a won defence",
+     "upgrades continuous",
+     "fourth base when floor met"
+    ],
+    "transition": "hive ready or t >= 16:00",
+    "fallback": "If the home defence is outmatched (force < 0.85x threat) the army and queens mass at the hold point 10 from the main toward the threat and commit when strong enough or when the threat reaches the main; all larva go to army (emergency). After a lost attack, retreat to rally with an 18 s lock."
+   },
+   {
+    "phase": "late_game",
+    "entry": "hive ready or t >= 16:00",
+    "objective": "Max at 190+ with ultra/hydra/roach and 3/3, trade efficiently, take replacement bases.",
+    "priorities": [
+     "maxed attack commitment (stay in at ratio >= 0.35)",
+     "replacement bases before mined out",
+     "spend bank (queens, spines, macro hatch)"
+    ],
+    "transition": "t >= 20:00 and <= 1 known enemy town, or t >= 28:00",
+    "fallback": "If a counter-composition appears (air), shift to hydra/corruptor; if bases are lost, rebuild the closest safe one first."
+   },
+   {
+    "phase": "end_game",
+    "entry": "t >= 20:00 with <= 1 known enemy town, or t >= 28:00",
+    "objective": "Find and destroy every enemy structure before 40:00.",
+    "priorities": [
+     "hunt remembered structures",
+     "visit unscouted expansions oldest-first",
+     "split lings to different hunt goals",
+     "keep replacement economy and remax"
+    ],
+    "transition": "game end",
+    "fallback": "When no structure is known, sweep grid cells by staleness; overlords and ling pairs keep scouting; the main army continues to the next target instead of returning home."
+   }
+  ],
+  "scouting": [
+   "Opening: one ling pair at pool completion; one ling runs enemy natural -> enemy main -> centre -> unscouted expansions. From 5:00 a watch ling holds the attack-path post (35% from enemy natural to ours) and a route scout keeps hunting; missing roles are replaced by new pairs (up to 10).",
+   "Overlords: up to 14 posts: enemy-natural watch (13 toward the centre), our natural front, then expansions. An overlord that sees anti-air retreats and its post is marked dangerous for 90 s.",
+   "Memory: enemy structures stay remembered until their spot is seen empty. Mobile units are kept for 75 s and dropped earlier when their spot is seen empty. A per-expansion last-seen time and enemy-town flag, and a coarse grid of last vision per cell, drive the hunt.",
+   "Enemy army estimate = max(seen army value (fresh + 0.7x 30-90 s old), 0.75x a replay-derived prior: 600 at 4:00, 1500 at 6:00, 2800 at 8:00, 4200 at 10:00, 5600 at 12:00, 7000 at 20:00). One fresh sighting no longer collapses it to 0.4x prior (estimate was 1200 at 8:00 right before the losing fights).",
+   "Remembered structures never trigger defence; only visible enemy combat units within 22 of a town or 12 of a structure count as a home threat (creep tumors excluded)."
+  ],
+  "micro": [
+   "Grouping (retained): one main army plus reinforcements. Reinforcements wait at the rally point (forward town +7 toward the enemy) until >= 10 supply or within 45 of the army, and defend home threats within 40 on the way.",
+   "Engagement (retained): local ratio = our power x upgrade bonus x domain effectiveness vs enemy power (static defence included) within 15 of the front. Retreat when ratio < 0.6 (0.35 when maxed and banking) and lock retreat 18 s.",
+   "Attack (retained): march by a-move toward the objective with a leash (units more than 9 ahead of the centre wait for it); engage visible enemies within 14 of the centre, otherwise attack structures near the army.",
+   "NEW C1 caster focus fire (engage_group -> assign_focus_fire). Applies in attack, commit-defence and gather engagements. Visible enemy priority targets: Infestor 111 (3.0), Viper 499 (3.0), burrowed Lurker 503 (2.8), Lurker 502 (2.6), Swarm Host 494 (2.2), Baneling 9 (2.0). They are served by priority, then lowest health+shield. Shooters: hydra (reach 5+1.5, +1 with Grooved Spines 134), roach (4+1.5), ravager (6+1.5). They must be able to hit the target's domain: only hydras shoot Vipers. They are assigned nearest-first, and shooters already attacking that target are kept first so the assignment does not churn. Assignment stops when 2 x (attack damage + missile level) summed over assigned shooters >= target health + shield + 2 (Infestor 90 HP -> 4 hydras; Baneling 30 -> 1 roach). Everyone else keeps the group a-move, so overkill and full-army tunnelling are avoided.",
+   "NEW C1 chase limit (chasing_far_target): a unit whose unit-targeted attack follows a priority target farther than reach + 3 (fleeing Infestor, Viper flying back) is re-issued the group a-move instead of chasing into the enemy army or spines.",
+   "Order of control per unit in an engagement: ravager bile first (cast), then focus fire, then hydra/corruptor anti-air focus on air units within 7, then 'keep current attack', then zergling wrap / a-move to the enemy centroid. One command per unit per tick (ledger claim).",
+   "Zerglings wrap around (retained): move past the target toward the far side before attacking. Ravagers and roaches front by a-move.",
+   "Defend (retained, re-verified): a big or unhandled visible threat near our towns recalls the army. Commit when total army power x upgrades + queens/spines within 16 of the threat >= 0.85x threat value, when the threat is under 300 value, or when it is within 30 of the main; a commit holds for 5 s. Otherwise hold at the hold point. An in-range-only support variant was tested offline on seed 700400007 (4:54): its spines were within 7.6 of the enemy roaches, so it made the same commit and was not adopted.",
+   "Harassment separation (retained): scout/watch lings and overlords never join the main army; hunter lings in the end game go to different goals."
+  ],
+  "abilities": [
+   "Queen inject (AbilityId 251 on its ready home town), retained: inject queen casts with energy >= 25 and no cast in the last 3 s.",
+   "Queen creep tumor (1694 point) and tumor spread (1733), retained: creep queen casts 8-10 from the front town toward the enemy with rotating lateral offsets; each burrowed tumor (137/138) tries to spread at most twice, 13 s after first sighting, within 40 of our towns.",
+   "Queen transfuse (1664 unit), retained: energy >= 50, target = highest-power own ground unit within 8 below 50% health missing >= 75 HP; priority over fighting/injecting.",
+   "Ravager corrosive bile (2338 point), retained: range 9, priority static defence/burrowed lurker > infestor/lurker/ravager/hydra > others, 7.5 s per-ravager timer, no two biles on one point per tick. Bile is now resolved for all ravagers before focus fire so a ravager with bile ready casts instead of focusing.",
+   "Focus fire (C1) is a unit-targeted attack intent (kind 'attack', target {kind:'unit', tag}) on a strictly visible enemy, as the adapter requires; burrowed units are targeted only while detected (visible).",
+   "Morphs, retained: roach -> ravager (train 688) and overlord -> overseer (129); confirmed by observed type change. Ling speed (66) is researched; burrow (64) is not part of the plan (no damage/cooldown signal for burrow micro)."
+  ],
+  "adaptation": [
+   "Early pressure (enemy army >= 5 supply before 4:00 / >= 8 before 7:00, threat >= 150, or an early warren/bane nest): spines 2, army floor >= max(14, 1.5x enemy supply), expansion paused, lair delayed until 8 roaches; cleared after 60 s without pressure.",
+   "Economic enemy (several towns remembered, small army seen): the attack trigger compares against the estimated army, so a light enemy army gives an earlier attack; hunting goes to the remembered towns.",
+   "Timing attack seen on the map (watch ling or any sighting): matching target = max(time floor, 1.2x seen army supply in 90 s), 3 spines from 7:00 to 11:00 when >= 40 enemy supply was seen; defence by commit/hold rule.",
+   "Air (mutas >= 3, broods, corruptors >= 3 or spire seen): hydra share +0.2, spores, +2 queens, spire/corruptors at high air share; flag decays after 180 s.",
+   "Lurkers: second overseer; the flag decays after 240 s.",
+   "Counterattack: if enemy losses since the last fight >= 1200 value and our army is ready, attack immediately.",
+   "Scout loss: replacement ling pairs and overlord posts re-marked dangerous; the hunt falls back to stale grid cells."
+  ],
+  "capability_gaps": [
+   {
+    "gap": "No buff/cooldown/energy-window observation for abilities (inject buff, bile cooldown, tumor readiness).",
+    "fallback": "Timers in state per caster/target (29 s inject, 7.5 s bile, 11 s tumor) with energy checks; failed casts are simply retried later."
+   },
+   {
+    "gap": "No creep or pathing grid query in observation; placement validity is unknown until the build order appears.",
+    "fallback": "Build records with a 2.5 s no-order failure and 'near' placement via the adapter's find_placement; tumors placed near existing tumors and towns."
+   },
+   {
+    "gap": "No weapon-cooldown field, so true stutter-step kiting is not possible.",
+    "fallback": "Engagement-ratio retreat and leash; ranged units are kept behind by a-move order and the roach front."
+   },
+   {
+    "gap": "No damage-event stream; enemy losses are inferred from memory records disappearing while visible.",
+    "fallback": "enemy_losses accumulated from vanished visible units, used only for counterattack triggers."
+   },
+   {
+    "gap": "Infestor/viper/swarm host/lurker control would require reliable energy and cooldown timing.",
+    "fallback": "Deliberately omitted from composition; reconsider after live evidence."
+   },
+   {
+    "gap": "No pathing/route query, so the actual enemy attack path is unknown.",
+    "fallback": "The watch post is a straight-line fraction between the naturals; the floor is time-based and any sighting anywhere still feeds memory and the matching target."
+   },
+   {
+    "gap": "No terrain/choke information for the defensive hold point.",
+    "fallback": "Hold point = 10 from the main hatchery toward the threat (about the main ramp area on Acropolis); calibrate from replays."
+   },
+   {
+    "gap": "No weapon cooldown, damage-event or projectile observation, so focus budgets cannot use exact hits.",
+    "fallback": "Budget = two attacks per shooter vs observed health+shield, recomputed every tick from live health; assignment stops when covered, freed shooters return to a-move when the target dies or leaves reach + 3."
+   },
+   {
+    "gap": "Burrowed Infestors (127) and undetected burrowed Lurkers are not in observation.",
+    "fallback": "Only visible units are focus targets; the retained overseer follows the army centre and moves toward lurker sightings within 20."
+   }
+  ]
+ },
+ "changes": [
+  {
+   "id": "C1",
+   "area": "micro_focus_fire",
+   "requirements": "Add FOCUS_PRIORITY {111:3.0, 499:3.0, 503:2.8, 502:2.6, 494:2.2, 9:2.0}, FOCUS_DAMAGE {107:12, 110:16, 688:16}, FOCUS_RANGE {107:5, 110:4, 688:6}. assign_focus_fire(obs, state, out, units, enemies): for priority targets sorted by (-priority, health+shield, tag), choose free shooters that can hit the target's domain within range+1.5 (+1 hydra with upgrade 134), with current attackers of that target first, then nearest. Issue unit-target attack (or claim when already on target) until sum of 2*(damage+missile level) >= health+shield+2. chasing_far_target: a unit attacking a priority target beyond reach+3 is re-issued the group a-move. engage_group: bile for all ravagers first, then focus, then hydra air focus / keep fighting / ling wrap / a-move. No new state keys; one command per unit per tick through the ledger."
+  },
+  {
+   "id": "C2",
+   "area": "retained_base_and_identity",
+   "requirements": "All other stage1-single3-gen2 functions stay unchanged: opening, supply, economy and gas, construction, tech, composition, floors, defence commit/hold, attack/hunt/retreat, scouting, queens, abilities and state pruning. root.json name = stage1-single3-gen4 (request.json candidate_id). UNIT_TYPES keeps the parent list unchanged."
+  }
+ ],
+ "measurable_predictions": [
+  "Outcome: >= 7 of 8 victories on the scheduled Harder Zerg games, all before 20:00, with 0 structures lost before 10:00 (parent 8/8, 14:47-17:45).",
+  "Trace intents: in every game where Infestors, Vipers or Lurkers are visible near our engaged army, attack intents with unit targets on types 111/499/502/503 appear (offline replay of the parent observations produced 60-223 per game).",
+  "replay_report fights: no first big engagement (>= 2000 value) loses more value than it kills (parent game 02: 3600 vs 2875). The paired mean lost/killed ratio of the first big fight is lower than the parent's (0.22-1.25, mean about 0.50).",
+  "Enemy casters die earlier: Infestors/Vipers appear in P2 losses of the first big fight in at least as many games as the parent (8/8).",
+  "Performance: policy_tick_ms_p95 < 6, final_policy_state_bytes < 60 KB, rejected_intents <= 5 per game (unit targets are visible on the issuing tick; parent 0)."
+ ],
+ "regression_risks": [
+  "Unit-targeted focus could pull hydras into spine or lurker range; the chase limit (reach + 3) bounds this. Watch first-fight hydra losses vs parent.",
+  "Roaches assigned to banelings stop shooting the main army for about 2 attacks; the budget limits this to one roach per baneling.",
+  "Swarm host locust waves (seen in 00-initial) could keep a few shooters on far swarm hosts; reach + 1.5 means only shooters already close are assigned.",
+  "Focus intents per tick are more commands: watch policy_tick_ms_p95 and rejected_intents.",
+  "Because the parent is 8/8 on the cached seeds, a paired selection can only show ties or regressions there. Any defeat would be a real regression to investigate."
+ ],
+ "boundaries": [
+  "Uses only API.md intents (attack with a visible unit target) and observation fields; no new interface.",
+  "No game was launched; offline checks replay recorded observations without executing our commands, so focus intents are re-emitted each tick there (orders do not change) and counts are inflated vs live play.",
+  "Candidate name stage1-single3-gen4 from request.json; UNIT_TYPES unchanged from the parent.",
+  "Priority weights, the two-attack budget and the reach margins are calibration values, not live-tested."
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "The first big fight at the enemy natural (11:18-12:31) is expensive and once value-negative; Harder casters are present every time and are never prioritised.",
+   "evidence": [
+    "replay_report fights: first big fight lost 2575-8075 value; 02 lost 3600 vs 2875 killed",
+    "Infestors 2-6 in all 8 first fights, Vipers in 5, Lurkers in 7",
+    "parent engage_group has no priority targeting"
+   ],
+   "expected_win_impact": "medium: no parent game was lost, but this fight is where a different seed or build could flip the outcome",
+   "confidence": "medium: caster focus fire is standard play, the budget prevents overkill, but its effect has not been measured live",
+   "reason": "It is the only phase with a recurring value loss in all eight wins; every other phase has no failure."
+  },
+  {
+   "id": "P2",
+   "problem": "Early defence in 06 lost 1200 value vs 775 (8 roaches, 2 queens).",
+   "evidence": [
+    "06 digest fight 1 4:54-5:15",
+    "offline re-run: spines within 7.6 of the enemy roaches, stance commit unchanged"
+   ],
+   "expected_win_impact": "low: the game was won and the 04 defence shows a clean hold",
+   "confidence": "low: the suspected over-count was refuted",
+   "reason": "Investigated and kept unchanged; listed so a future live loss in this window is compared against it."
+  },
+  {
+   "id": "P3",
+   "problem": "The main army stays home from about 5:00 until the 11:10-12:16 maxed attack (the AGENTS.md concern).",
+   "evidence": [
+    "first_twelve_army_in_enemy_half_seconds 670-746",
+    "enemy army value > ours from 6:00 to 11:00 in every digest"
+   ],
+   "expected_win_impact": "low: the parent attack still ends every game by 17:45",
+   "confidence": "medium: replay values show a larger enemy army in that window",
+   "reason": "Retained; leaving earlier would trade into a stronger army at its spines."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "P1 is the only recurring value loss in the eight wins. P2 was investigated and refuted, and P3 is not supported by the army-value timeline, so only P1 changes behaviour.",
+ "success_criteria": [
+  {
+   "metric": "peak_army_in_enemy_half",
+   "direction": "increase",
+   "min_delta": 2
+  }
+ ]
+}

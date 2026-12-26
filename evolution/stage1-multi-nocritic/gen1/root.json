@@ -1,0 +1,45 @@
+{
+ "schema_version": 1,
+ "name": "stage1-multi-nocritic-gen1",
+ "root": {
+  "id": "root",
+  "type": "parallel",
+  "children": [
+   {
+    "id": "observe_world",
+    "type": "action",
+    "function": "observe_world"
+   },
+   {
+    "id": "choose_plan",
+    "type": "action",
+    "function": "choose_plan"
+   },
+   {
+    "id": "macro_actions",
+    "type": "action",
+    "function": "macro_actions"
+   },
+   {
+    "id": "queen_actions",
+    "type": "action",
+    "function": "queen_actions"
+   },
+   {
+    "id": "scout_actions",
+    "type": "action",
+    "function": "scout_actions"
+   },
+   {
+    "id": "harvest_actions",
+    "type": "action",
+    "function": "harvest_actions"
+   },
+   {
+    "id": "combat_actions",
+    "type": "action",
+    "function": "combat_actions"
+   }
+  ]
+ }
+}

@@ -1,0 +1,43 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch2-run1-gen4",
+ "editing_parent_id": "scratch1-run2-gen8",
+ "evidence": [
+  "plan.json T1-T9; the code base is the gen3 policy (parent + crisis S1-S4, gas deadlock release S5, state lifecycle S6). gen3 scored 0 regressed / 1 improved pairs against the parent, and plan T8 justifies it.",
+  "Scan of the policy's own enemy_units in all 24 parent traces: Warren 199-207 s and first Roach 222-233 s only in losses 02,05,07,14,16,19; Banelings before 240 s only in losses 08 and 22.",
+  "previous_attempts.json: the only converted pairs of gen1/gen2 (07, 14, 19) are roach-timing seeds."
+ ],
+ "primary_hypothesis": "A scouted timing defense (early +1/+1 and lurker tech, a 58-drone cap with an anticipation army floor, a 4+2 spine line, extra queens, a hold stance at the spine line, drone evacuation and no early waves) holds the CheatInsane roach-timing push that decides 6 parent losses. It also gives 2 early-baneling seeds a chance. Because the doctrine only activates on a signature absent from all 11 recorded wins and is otherwise intent-identical to gen3, recorded wins cannot regress.",
+ "predicted_observable_change": "Seeds 03,04,09,10,11,13,17,18,21,23 and 20 replay the recorded parent/gen3 games exactly. Seeds 02,05,07,14,16,19 show state.timing.reason=roach_timing at 222-233 s; 08 and 22 show early_banelings at 203 s. In those games: Evolution Chambers from ~4:20, +1 missile/+1 carapace and Glial requested as soon as producers are idle, Hydra/Lurker Den right after the Lair, 4 spines at the forward hall from 6:30, rally 4.5 in front of the forward hall, ready halls + 2 queens, no attack wave before the push is held, the army holding at the spine line, and evacuated drones at an overrun hall. Untriggered losses (00,01,06,12,15) behave as gen3.",
+ "possible_regressions": [
+  "If engine determinism does not hold for identical intents, recorded wins may change for reasons outside the policy.",
+  "Triggered games trade ~8 drones and the 7:00-9:00 waves for army and tech; if the push still breaks the line, the game is lost as before (no score change), and a long game may be weaker economically until the doctrine releases.",
+  "The hold stance can leave enemies sieging from outside the 8-unit leash; units still answer enemies inside the zone and crisis takes over after 14 s of hopeless defense."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory('output') loads scratch2-run1-gen4 (203 functions, UNIT_TYPES retained from the parent).",
+  "Replay equivalence (candidate ticked over the recorded observations, intents compared per tick including node_id): zero differences over all ticks in parent wins 03 (3697 ticks), 04 (4519), 09 (2354), 10 (4556), 11 (3891), 13 (3815), 17 (3658), 18 (5473), 21 (5874), 23 (3620) and gen3 seed 20 (3997). state.timing never activated in them.",
+  "Replay on parent losses: the first difference comes after the doctrine trigger in 02 (trigger 229 s / first difference 273.2 s), 05 (226/293.9), 07 (226/303.6), 14 (229/261.8), 16 (233/287.5), 19 (222/260.4), 08 (banes 203/216.1) and 22 (203/213.9). Untriggered losses differ only at gen3 crisis/gas points: 00 588.9, 01 547.1, 06 560.0, 12 340.0, 15 553.6, parent-20 754.3.",
+  "Synthetic multi-tick fixtures (38 checks, 0 failed). T1: signature activates for 226 s Roaches after a 199 s Warren; not for 196 s, 262 s, or Roaches without a Warren; activates for 203 s Banelings; stays active during a push and 10 s after it; releases as 'held' 21 s after the last big sighting; never re-activates; the timeout waits while enemies are at our bases and releases at 12:00 when calm; an army in our half that never reaches our bases does not count as a held push. T2/T3: on seed 07 the first Evolution Chamber is requested at 303.6 s with no duplicate over 12 ticks while the drone holds order 1156; econ_min 40.3 at 303 s; drone target 54 (<= 58); hard floor 34.0 at 8:00 with 61 drones; +1 missile is researched from an idle chamber in build mode, while the seed-09 doctrine-off fixture keeps the parent build-mode deferral. T4: rally (114.1,63.4) in front of the third; the 4th forward spine is placed 8.0 out. T5: a stronger enemy army at the third gives stance hold for 40 ticks; hold point 4.2 from the third; units walk back inside the 8 leash with 1 order change each (an earlier draft oscillated at the leash edge: 40 changes/unit; fixed in hold_fight); no unit moves toward the enemy army (closest 18.5); enemies entering the zone get 22 unit-target attacks; a lurker is sent to the hold arc; with 60 extra roaches engage happens only after the 3 s dwell (9 ticks); a 3-unit raid is engaged without hold. T6: the overrun third becomes unsafe and 14 of 15 of its drones are re-ordered to another base. T7: no forced 6:00 wave into a stronger remembered army; a wave is allowed at >= 1.3 x a weaker army and at 190 supply; none without a remembered army; the parent forced wave is unchanged without the doctrine.",
+  "state_growth.py --match 08-scratch1-run2-gen8 (40-minute game, doctrine active 203-720 s): 6708 ticks, mean 1.6 ms, worst 14.6 ms, total state 5-25 KB with no key growing with time (enemy_army follows sightings, tumors follow live tumors).",
+  "Replay tick time over all 25 traces: mean 0.45-2.0 ms, worst 21.1 ms (seed 11)."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "T1", "functions": ["update_intel", "timing_signature", "update_timing_doctrine", "update_world"], "checks": ["fixture T1 signature/release cases (12 checks)", "replay: activation at 222-233 s in 02,05,07,14,16,19 and 203 s in 08,22; never in 11 recorded wins"]},
+  {"change_id": "T2", "functions": ["econ_minimum", "drone_target", "hard_army_floor", "queen_target"], "checks": ["fixture: econ_min 40.3 at 303 s, drone target <= 58, hard floor 34.0 at 8:00"]},
+  {"change_id": "T3", "functions": ["structure_plan", "research_upgrades", "composition_targets"], "checks": ["fixture: Evolution Chamber at 303.6 s without duplicates; +1 missile in build mode; doctrine-off seed 09 keeps the parent deferral", "probe seed 07/19: Hydra Den and Lurker Den requested right after the Lair"]},
+  {"change_id": "T4", "functions": ["forward_spine_intents", "rally_point", "emergency_defense"], "checks": ["fixture: rally in front of the third; 4th spine 8.0 out", "probe seed 07: spine builds at the third from 404 s"]},
+  {"change_id": "T5", "functions": ["timing_stance", "stance_anchor", "stance_local_power", "stance_hold_point", "reset_stance", "army_strategy", "army_control", "hold_army_control", "hold_fight", "lurker_goal", "lurker_control", "arc_spots"], "checks": ["fixture hold-stance suite (convergence, no oscillation, no chase, zone attacks, lurker arc, 3 s engage dwell, small raid engage)"]},
+  {"change_id": "T6", "functions": ["update_unsafe_halls", "worker_management", "evacuate_drones"], "checks": ["fixture: overrun third unsafe, 14/15 drones re-ordered to a safe base"]},
+  {"change_id": "T7", "functions": ["wave_ready", "timing_wave_ready"], "checks": ["fixture wave-gate suite (4 doctrine cases + parent unchanged)"]},
+  {"change_id": "T8", "functions": ["update_crisis", "update_gas_float", "crisis_army_plan", "crisis_static_defense", "crisis_larva_choice"], "checks": ["replay equivalence: 0 intent differences in 10 parent wins and gen3 seed 20; untriggered losses diverge only at gen3 crisis/gas points"]},
+  {"change_id": "T9", "functions": ["initial_state", "update_timing_doctrine", "reset_stance", "prune_state"], "checks": ["state_growth.py on 40-minute game 08: state 5-25 KB, no key grows with time"]}
+ ],
+ "unresolved_limitations": [
+  "No live SC2 game was run; conversion of the triggered seeds is a forecast. Replays that leave the recorded trajectory cannot show the doctrine's economic effect.",
+  "The signature windows (210-250 s, banelings < 240 s) are calibrated on 24 seeds and may misclassify other seeds.",
+  "No terrain/choke query: the hold point is based on spines and halls."
+ ]
+}

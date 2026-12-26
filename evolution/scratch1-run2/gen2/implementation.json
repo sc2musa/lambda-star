@@ -1,0 +1,47 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run2-gen2",
+  "editing_parent_id": "rush-script",
+  "evidence": [
+    "The previous candidate scratch1-run2-gen1 voided its whole batch. Games 01/02 raised 'PolicyError: Unit target requires a positive tag' at 354 s / 372 s; 00 failed the same way before start, and 03-23 never started (evidence/*-scratch1-*/result.json).",
+    "Root cause: own_units contains tag-0 build/tumor placeholders (138 x55, 89 x6, 97 x5, 90 x4, 88 x2 in 01-scratch1). The creep queen has queen_home 0, so ctx.own.get(0) returned a placeholder and Inject Larva was cast on tag 0 (final state inject key '0').",
+    "Offline reproduction: with a tag-0 Hatchery placeholder injected into each recorded observation of 01-scratch1, the previous policy raises the same PolicyError after 570 ticks; the candidate runs all 992 ticks.",
+    "Before the crash the previous candidate held 13-15 drones from 1:00 to 4:00, with minerals near 0, 5-12 idle larvae, and Warren/Lair built on 14 drones through time triggers. Its army stayed in gather (wave 0) until 6:12.",
+    "Parent digests: Medium-Hard AIs stay on 1 base with 4-10 roaches until ~7:00. Harder+ expand by 2:30. CheatInsane can flood 27 lings by 4:00."
+  ],
+  "primary_hypothesis": "A crash-safe roach/ravager/hydra macro policy with drones as the default spend reaches about 35 drones and 3 halls by 5:00, then forces a first wave by 6:00 and keeps reinforcing. That should win most Medium-Hard games and trade evenly or better with Harder/VeryHard. The parent (16 drones, ling trickle) and the previous candidate (crash, starved economy) both lose those games.",
+  "predicted_observable_change": "No policy_exception. In replays: Pool ~1:00, natural ~1:30, gas ~1:40, Metabolic Boost from the first 100 gas, Warren/third hall ~3:40-4:00, Lair ~4:15-5:15, 30+ drones at 5:00. The army leaves for the enemy natural/main at ~6:00 at the latest (state.army.mode=attack, wave>=1), retreats only on a losing local ratio and re-attacks within ~1 min. Upgrades +1/+2 start by ~8-11 min. Mapping of plan changes is in implementation_map.",
+  "possible_regressions": [
+    "Greedier economy is more exposed to CheatInsane/VeryHard ling-bane floods before roaches exist. Drones no longer fight floods larger than 8 units.",
+    "The parent's single early-ling upset win (VeryHard seed 21) may not repeat.",
+    "The forced 6:00 wave with >= 20 supply may trade badly into Harder+ defenses; it relies on the local power ratio to retreat.",
+    "All strength evidence is synthetic (approximate economy/combat, scripted enemy); live calibration is still needed for floors, ratios and placement."
+  ],
+  "offline_checks": [
+    "Loader: PolicyInstance.from_directory(output) loads; root.json name scratch1-run2-gen2; 20 actions + 2 conditions registered.",
+    "ID audit: all UNIT_TYPES, AB_* constants, TRAIN/BUILD ability maps and RESEARCH entries exist in ids.json (0 mismatches); parent UNIT_TYPES 104/105/106/89 are first.",
+    "Replay of all 26 recorded traces (24 parent + 2 crashed candidate) through the full tree: 0 exceptions, 0 intents whose actor is not a current positive own tag or whose unit target is not visible; mean 0.34-0.52 ms, worst 5.0 ms; final state 2.6-13 KB.",
+    "T1a/T1b: tag-0 Hatchery placeholder injected into each tick of 01-scratch1. The previous policy raises 'Unit target requires a positive tag' after 570 ticks; the candidate completes 992 ticks.",
+    "T2: sanitize_intents drops 8 malformed intents (tag 0/None unit target, actor 0, float actor, NaN point, missing move target, unit_type 0, point gather) and keeps 3 valid ones.",
+    "T3: cost_table reads Queen 175 and Roach [75,25,2] from unit_data.",
+    "T4: replay of 02-scratch1 with an injected placeholder: 13 injects, all on ready positive-tag halls.",
+    "T5 (closed-loop synthetic sim, passive enemy): pool 62 s, natural 91 s, gas 102 s, third hall 224 s, Warren 231 s; 35 drones and 3 halls at 300 s; first wave 360 s with 12+ units in the enemy half by 370 s; 11.4 s supply-blocked; 0 rejected intents.",
+    "T6 (synthetic CheatInsane-like 28-ling+bane flood at 4:00): not defeated by 15:00. Drones rebuilt from 8 after the flood (before the fix: 3 drones stuck on gas for 10+ minutes, and 28 idle larvae with roach-only choice).",
+    "Army transition trace (macro_strong, structures x30 HP): attack 360 s -> retreat 380 s (ratio 0.58) -> gather 395 s -> attack 427 s -> victory 755 s; no oscillation.",
+    "Sweep: 8 synthetic profiles x 2 seeds up to 1500 s: 0 exceptions, 0 rejected intents, mean tick <= 1.3 ms, worst 6.0 ms, max state 18.4 KB. Medium/Hard/VeryHard/air/macro profiles won; rush profiles reached the time limit. The synthetic enemies are weak or unbounded, so these are behavior checks, not strength estimates.",
+    "Late-game synthetic (fortress_air): 200/200 by ~11:00 with 72-75 drones, Hydra Den 7:49, 23 hydras vs mutas, Hive, missile/armor upgrades with reservation, spines from the maxed bank, end_game hunting.",
+    "state_growth.py --match 14-rush-script (35:21, 5,939 ticks): total state 2-12 KB, rising and falling with the 90 s enemy_army memory; no key grows with elapsed time. --match 02-scratch1: <= 4 KB.",
+    "Not run: any live SC2 game (forbidden in this call)."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["real_units", "build_context", "cost_table", "result", "sanitize_intents", "positive_id", "valid_target", "valid_number", "queen_control", "assign_queens", "detect_home_threat"], "checks": ["T1a/T1b placeholder crash reproduction", "T2 sanitizer", "T4 inject targets", "replay of 26 traces with 0 bad references"]},
+    {"change_id": "C2", "functions": ["opening_build_order", "opening_step_status", "opening_act", "opening_filler", "opening_supply_due"], "checks": ["T5 opening milestones (pool 62 s, natural 91 s, gas 102 s)", "synthetic opening step trace (B1-B12, queens at 125/162 s)"]},
+    {"change_id": "C3", "functions": ["larva_production", "army_floor", "drone_target", "queen_target", "choose_army_unit", "supply_production", "cost_table"], "checks": ["T5 35 drones/3 halls at 300 s", "T3 unit_data costs", "T5 supply blocked < 20 s"]},
+    {"change_id": "C4", "functions": ["structure_plan", "extractor_target", "desired_bases", "tech_construction", "research_upgrades", "morph_townhall"], "checks": ["T5 Warren at 231 s after >= 25 drones", "fortress_air research timeline (Glial, +1, Den, +2, Hive)"]},
+    {"change_id": "C5", "functions": ["wave_ready", "army_strategy", "launch_wave", "assess_engagement", "choose_attack_target", "army_control"], "checks": ["T5 first wave 360 s and 12 units in enemy half", "army transition trace attack-retreat-gather-attack"]},
+    {"change_id": "C7", "functions": ["supply_production", "gas_wanted", "manage_gas", "worker_defense", "choose_army_unit", "research_upgrades", "bank_spine_intents"], "checks": ["T6 rush recovery", "fortress_air upgrade/bank behavior", "8-profile sweep"]},
+    {"change_id": "C6", "functions": ["update_world", "update_enemy_memory", "update_intel", "prune_state", "worker_management", "transfer_workers", "creep_spread", "ravager_abilities", "unit_morphs", "scouting", "overlord_control", "overseer_control", "emergency_defense", "expansion_construction"], "checks": ["replay of 26 traces", "8-profile x 2-seed sweep", "state_growth.py on 14-rush-script and 02-scratch1"]}
+  ]
+}

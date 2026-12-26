@@ -1,0 +1,517 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "stage3-run1-gen1",
+ "editing_parent": "stage2-run1-gen5",
+ "evidence": [
+  "16 parent games vs CheatInsane Zerg (evidence/DIGEST.md): 8 wins, 7 defeats, 1 time limit. Defeats: games 2,6,8,9,12,13,14 (seed-7009000NN); time limit: game 7.",
+  "Split by the enemy opening seen in the replays: macro builds in games 1,3,5,6,10,11,15,16 gave 7 wins and 1 defeat (game 6, 38:21). Pool-first builds in games 2,4,7,8,9,12,13,14 gave 1 win (game 4), 1 time limit (game 7) and 6 defeats between 10:42 and 14:24.",
+  "Pool-first type A (2,4,7,8,13,14): enemy Pool 0:54, Baneling Nest 2:24, 6-12 Zerglings seen 2:40-2:55, attacks near 3:50, 6:10-6:36 and ~7:13. Type B (9,12): Pool 0:57, Roach Warren 1:46, Roach seen 3:15, attacks 4:10-4:35 and 7:12-7:55.",
+  "feedback.json means, pool-first vs macro games: ready_drones_at_600 27.0 vs 48.8 (game 8: 14); completed_upgrades_at_600 0.25 vs 4.5; vespene_at_300 426 vs 278 (games 2,7,13,14: 564-643).",
+  "Policy traces of pool-first games: about 6 of 16 Drones stayed on gas with 600-787 gas banked and minerals under 100, while 6-20 larvae were idle. The larva loop restarted at 'army' every tick and, with minerals for one unit at a time, never reached the Drone turn.",
+  "Type-B aggression was first inferred at 208.9 s, after the parent's 180 s branch cutoff, so those games kept the greedy rules.",
+  "Parent Warren was placed near 3:00, so its first Roaches came after the 3:50 wave.",
+  "Spine Crawlers: 21 ordered before 10:00 in the eight pool-first games, 17 destroyed in the six lost ones. Spores: 3-6 bought before 11:00 in macro games; first enemy Mutalisk seen no earlier than 19:58.",
+  "Early launches (value lost/killed): macro launches 8:22-8:54 at 48 supply 1050/275, 925/300, 725/350, 600/250, 350/75 and 325/375. Pool-first counterattacks 6:27-6:44 failed in 2 (1350/800), 7 (1800/2525), 13 (925/350), 14 (1000/725) and succeeded only in 4. Home fights before 14:00 cost ~0.57 of enemy losses, away fights ~1.0.",
+  "Macro wins came at 23-37 min after supply>=190 at 13:34-16:33. Games 6 and 7 reached it only at 21:04 and 20:36 and were not won."
+ ],
+ "hypothesis": "The parent already beats macro builds (7 of 8). It loses to pool-first builds because it answers with a starvation economy: late Roaches, a third of its Drones banking unused gas, every larva to army, and static defence that dies. If the first Roaches exist at the 3:50 wave, Queens hold the natural, and the game then runs the same gas, Drone, Lair and upgrade rules as a macro game, it should reach about 40 Drones at 10:00 instead of 27 and enter the late game that already wins. Not attacking before 9:00 removes fights that mostly lost more than they killed.",
+ "retention": {
+  "build_order": "CHANGE timing only: Hatchery first is retained; Pool, extractor order and Warren move (S1).",
+  "economy_and_expansion": "RETAIN Drone targets, saturation, evacuation, late expansion, Drone recovery; CHANGE gas, third-base timing and larva split in rush games (S3, S4).",
+  "buildings": "RETAIN placement, retry, rebuild; CHANGE static defence (S5).",
+  "technology": "RETAIN path and upgrade order; CHANGE when a rush game may start Lair and research (S3).",
+  "army_composition": "RETAIN Roach/Ravager into Hydralisk/Lurker; small CHANGE of the Ravager share (S4).",
+  "phases": "RETAIN the phase machine; CHANGE attack conditions (S6).",
+  "scouting": "RETAIN routes and memory; CHANGE classification of early units (S2).",
+  "micro": "RETAIN formation, batching, focus fire, Lurkers, raid, hunt; ADD the Queen guard (S2).",
+  "abilities": "RETAIN all; CHANGE the inject gate of a guarding Queen (S2).",
+  "robustness": "RETAIN recoveries; CHANGE the forced-attack clock (S6)."
+ },
+ "changes": [
+  {
+   "id": "S1",
+   "title": "Pool after the natural, extractor after the Pool, Warren when the Pool is ready",
+   "evidence": "Parent Roaches hatch after the 3:50 wave.",
+   "requirements": [
+    "Pool when the natural is placed and Drones>=15, or at 1:45, or when Zerglings are seen within 60 of our start.",
+    "Extractor only once the Pool is counted (ordered or placed), or at 2:00.",
+    "Roach Warren as soon as the Pool is ready, without a Drone or time gate.",
+    "Before 4:00 hold Queen training until the Warren is placed, unless minerals cover both.",
+    "No pre-Warren Zergling floor: only two scouts, or a response of six to Zerglings near our start."
+   ],
+   "acceptance": "Pool ordered by ~1:40, Warren placed by ~2:30, first Roach by 3:50, four Roaches by 4:10 in a rush game."
+  },
+  {
+   "id": "S2",
+   "title": "Recognise the pool-first opponent and hold the natural with Queens",
+   "evidence": "Type B was missed by the 180 s cutoff; the main-base Queen stayed 25 behind the natural.",
+   "requirements": [
+    "Rush signal: at least 4 enemy Zerglings seen before 3:05, or at least 1 Roach before 3:38.",
+    "The signal may switch 'undecided' or 'greedy' to 'rush' until 3:42; rush rules end at 10:00.",
+    "Army supply follows RUSH_FLOOR in that branch; before 4:30 the floor is filled before any further Drone.",
+    "All Queens stand 4 in front of the front base until 7:20. A Queen whose base is more than 10 away leaves to inject only below 4 larvae and never with a threat or incoming attack."
+   ],
+   "acceptance": "On recorded observations all 8 pool-first games classify as rush by 3:15 and no macro game does."
+  },
+  {
+   "id": "S3",
+   "title": "Give rush games the normal economy and technology rules",
+   "evidence": "600-787 gas banked with minerals <100; 0-1 upgrades at 10:00.",
+   "requirements": [
+    "One gas rule for all games: thin extractors above 175 banked gas before the Lair (refill at 75) and above 400 after it (refill at 200).",
+    "Rush game: second extractor at 4:00 with 21 Drones, third base at 32 Drones (other games 24).",
+    "Lair at 26 Drones from 3:30; after early aggression also six Roaches.",
+    "Research pauses only while home is unfavourable, an attack is incoming, or (before 9:00) the enemy-based army need exceeds 14."
+   ],
+   "acceptance": "Lower gas bank at 5:00, and the Lair of a rush game started before 7:00."
+  },
+  {
+   "id": "S4",
+   "title": "Persistent larva mineral share",
+   "evidence": "Per-tick alternation restarted at army, so Drones were starved.",
+   "requirements": [
+    "Track larva minerals spent on army and on Drones with decay 0.9; the side below its share gets the next larva.",
+    "Army share: 1.0 under an incoming attack; 0.65 with enemy-based need (0.6 below 30 Drones); 0.6 below the floor (0.65 from 7:00); 0.4 in Drone recovery; 0 otherwise.",
+    "Incoming = remembered enemy combat weight >=6 within 48 of one of our bases, seen in the last 8 s, and at least half our strength.",
+    "Queens: one per base plus one from 3:20, plus two from 8:30. Ravager share 0.16 early and 0.20 mid."
+   ],
+   "acceptance": "Drones keep rising whenever no attack is incoming."
+  },
+  {
+   "id": "S5",
+   "title": "No static defence spending during early attacks",
+   "evidence": "17 Spines destroyed in lost games; Spores bought 8 minutes before any Mutalisk.",
+   "requirements": [
+    "No Spine because of early aggression or an ongoing attack; two per base remain for a bank above 1500 minerals at 185 supply.",
+    "Spores only after an enemy Mutalisk was seen."
+   ],
+   "acceptance": "No Spines before 10:00 in rush games; no Spores without a seen Mutalisk."
+  },
+  {
+   "id": "S6",
+   "title": "Attack from strength, without waiting for ever",
+   "evidence": "Launches before 9:00 mostly lost more than they killed; the army must still leave home without scouting.",
+   "requirements": [
+    "No launch or counterattack before 9:00 (supply >=180 is exempt).",
+    "Normal launch: 84 army supply and 1.2x the remembered enemy strength.",
+    "Counterattack after a won defence: at least 60 army supply.",
+    "Supply >=180, or >=165 with 2000 minerals, launches whatever was scouted.",
+    "From 13:00 an army of at least 70 supply attacks 150 s after the end of its last attack and 12 s after regrouping. Home alarms do not restart the 150 s clock."
+   ],
+   "acceptance": "An army of at least 70 supply leaves home without any enemy information."
+  },
+  {
+   "id": "S7",
+   "title": "Count remembered Banelings less",
+   "evidence": "Weight 1.3 raised the army need of Roaches for units that trade badly against them.",
+   "requirements": [
+    "Baneling weight 0.9 instead of 1.3 in strength estimates."
+   ],
+   "acceptance": "Affects estimates only; not separately observable."
+  }
+ ],
+ "strategy": {
+  "win_condition": "Survive every opening with a Roach/Queen army on two bases, reach the same 60-70 Drone economy on three to four bases in all games, then attack from 9:00 with at least 84 army supply of Roach/Ravager, Hydralisk and burrowed Lurker, attack again after each regroup, deny bases, and search all expansion sites for the last structures before 40:00. The price is no early attack and slightly fewer early Drones for an earlier Pool and Warren.",
+  "build_order": [
+   {
+    "id": "bo1",
+    "trigger": "0:00, 12 supply",
+    "action": "Drones from all larvae; Overlords by the supply margin",
+    "prerequisites": [],
+    "completion": "14 Drones",
+    "recovery": "Continue at the next larva; nothing is skipped",
+    "status": "retain"
+   },
+   {
+    "id": "bo2",
+    "trigger": "14 Drones (~1:05)",
+    "action": "Hatchery at the natural; a Drone walks ahead while minerals are saved",
+    "prerequisites": [
+     "natural site free"
+    ],
+    "completion": "Hatchery visible",
+    "recovery": "Retry with back-off; next site if blocked",
+    "status": "retain"
+   },
+   {
+    "id": "bo3",
+    "trigger": "Natural placed and 15 Drones (~1:35), or 1:45",
+    "action": "Spawning Pool in the main, 200 minerals reserved",
+    "prerequisites": [
+     "creep in the main"
+    ],
+    "completion": "Pool visible",
+    "recovery": "Retry at another offset; placed at once if Zerglings are seen at home",
+    "status": "change S1"
+   },
+   {
+    "id": "bo4",
+    "trigger": "Pool counted, or 2:00",
+    "action": "First extractor; three Drones when ready",
+    "prerequisites": [
+     "natural placed"
+    ],
+    "completion": "Extractor ready",
+    "recovery": "Next free geyser",
+    "status": "change S1"
+   },
+   {
+    "id": "bo5",
+    "trigger": "Pool ready (~2:22)",
+    "action": "Roach Warren before Queens when minerals cover only one",
+    "prerequisites": [
+     "Pool ready"
+    ],
+    "completion": "Warren visible",
+    "recovery": "Request again at another offset; Queens resume when it is placed or at 4:00",
+    "status": "change S1"
+   },
+   {
+    "id": "bo6",
+    "trigger": "Warren placed (~2:25)",
+    "action": "One Queen per base, one more from 3:20; two Zerglings as scouts",
+    "prerequisites": [
+     "Pool ready"
+    ],
+    "completion": "Two Queens near 3:15-3:40",
+    "recovery": "Before 5:00 at most three Queens while army is needed",
+    "status": "change S1,S4"
+   },
+   {
+    "id": "bo7",
+    "trigger": "Warren ready and army below floor or need",
+    "action": "Roaches. Rush floor: 14 supply at 3:40, 18 at 4:30, 22 at 5:30. Other games: 4 at 3:50, 14 at 5:30",
+    "prerequisites": [
+     "Warren ready",
+     "25 gas each"
+    ],
+    "completion": "Army supply at the floor",
+    "recovery": "The floor is a goal: Drones and Roaches share minerals after 4:30",
+    "status": "change S2"
+   },
+   {
+    "id": "bo8",
+    "trigger": "24 Drones after 2:45 (rush: 32 Drones)",
+    "action": "Third base",
+    "prerequisites": [
+     "Pool ready",
+     "no aggression hold"
+    ],
+    "completion": "Third Hatchery visible",
+    "recovery": "Retry with back-off after the threat clears",
+    "status": "change S3"
+   },
+   {
+    "id": "bo9",
+    "trigger": "Rush: 4:00 and 21 Drones. Others: Lair or 30 Drones",
+    "action": "Second extractor; four at 34 Drones with Lair, five with Lurker Den at 40, six at 44, eight at 58, ten at 64 Drones on five bases",
+    "prerequisites": [
+     "free geyser"
+    ],
+    "completion": "Extractor ready",
+    "recovery": "Expand when geysers run out",
+    "status": "change S3"
+   },
+   {
+    "id": "bo10",
+    "trigger": "26 Drones, from 3:30",
+    "action": "Lair (150/100)",
+    "prerequisites": [
+     "Roach Warren ready",
+     "six Roaches after early aggression"
+    ],
+    "completion": "Lair ready",
+    "recovery": "Requested again if the morphing town hall dies",
+    "status": "change S3"
+   },
+   {
+    "id": "bo11",
+    "trigger": "28 Drones and Lair started",
+    "action": "Evolution Chamber; Glial Reconstitution at 26 Drones with Lair, +1 missile at 30, +1 carapace at 38",
+    "prerequisites": [
+     "Lair started"
+    ],
+    "completion": "Upgrade listed as completed",
+    "recovery": "Research is requested again while missing; lost producers are rebuilt",
+    "status": "change S3"
+   },
+   {
+    "id": "bo12",
+    "trigger": "Lair ready and 32 Drones, enemy air or 6:00",
+    "action": "Hydralisk Den, then Lurker Den at 30 Drones, second Evolution Chamber at 40",
+    "prerequisites": [
+     "Lair ready"
+    ],
+    "completion": "Dens ready",
+    "recovery": "Rebuilt when the count is zero",
+    "status": "retain"
+   },
+   {
+    "id": "bo13",
+    "trigger": "46 Drones on three bases",
+    "action": "Fourth base; Infestation Pit at 55 Drones after the Lurker Den, then Hive",
+    "prerequisites": [
+     "no home threat"
+    ],
+    "completion": "Four resource bases, Hive",
+    "recovery": "Drone recovery first if Drones were lost",
+    "status": "retain"
+   }
+  ],
+  "economy_and_expansion": [
+   "Retain Drone targets: 20 opening, 32 (44 with three towns) early, 50 (60 on three mining bases) mid, 70 late (75 on five mining bases), limited by mineral slots + 3 per extractor + 8 (+10 per base under construction).",
+   "Change (S4): larva minerals follow the persistent army share. Drones come first while the army meets floor and need; army comes first only under an incoming attack or, in a rush game, before 4:30.",
+   "Change (S3): one gas rule. Above the high mark with minerals short each extractor keeps one Drone, above twice the mark none; below the low mark it refills to three.",
+   "Retain worker transfer to unsaturated safe bases, evacuation from a raided mineral line, replacement of Drones used for buildings, and Drone recovery below 75% of the target from 12:00.",
+   "Retain expansion choice: the natural first, then the free site nearest our bases and start and farther from the enemy; no expansion during a home threat. Only a Hatchery on an expansion site counts as a resource base; a macro Hatchery needs 20 s with 800 minerals and no larva, at most two.",
+   "Retain from four bases on: replace depleting bases, expand above 1200 minerals, at most nine, not while more than 16 mineral slots are empty.",
+   "Supply: in a rush game 3-10 free supply below 120 so Overlords do not displace Roaches; otherwise the parent's 4-16."
+  ],
+  "construction": [
+   "Retain placement on main-base creep away from the mineral line with a new lateral offset per retry; one builder per task; cost reserved until the Drone disappears.",
+   "Retain confirmation by the new structure, back-off after failure, and a new request when a type has count zero, which rebuilds Pool, Warren, dens and Evolution Chambers. A Lair or Hive morph counts as the same base.",
+   "Retain cancelling a structure under construction below 25% health without enough defenders.",
+   "Change (S5): static defence is not a reaction to an attack; Spores need a seen Mutalisk.",
+   "Counts: 1 Pool, 1 Warren, 1 Hydralisk Den, 1 Lurker Den, 2 Evolution Chambers, 1 Infestation Pit; a Spire only against eight Mutalisks or Brood Lords."
+  ],
+  "technology": [
+   "Retain the path Warren, Lair, Glial and +1 missile, Hydralisk Den, Lurker Den, Infestation Pit, Hive, level 3. Hydralisk upgrades at 36 and 40 Drones, Lurker upgrades at 40 and 50 (Hive), Overlord speed at 50.",
+   "Retain: from 12:00 the Drone minimum of upgrades no longer applies.",
+   "Change (S3): a rush game no longer delays Lair and research. Opportunity cost: Lair, Glial and +1 cost 350 minerals and 300 gas, about four to five Roaches in minerals, so research pauses while a fight is expected.",
+   "Information that changes the path: eight Mutalisks or Brood Lords add a Spire and Corruptors; heavy air moves the army to 75% Hydralisks.",
+   "Not planned: Burrow, Infestors, Vipers, Ultralisks. No recorded loss was traced to their absence and each needs new control code."
+  ],
+  "army_composition": [
+   "Opening: two Zergling scouts and one Queen per base. Early game: Roaches with up to four Ravagers (16% of army supply) for bile.",
+   "Mid game: 45% Roach/Ravager (Ravagers 20% of army supply), 55% Hydralisk/Lurker with Lurkers 30% of army supply and at least four. Late: 35/65 (retain).",
+   "Against swarms 50/50 with 40% Lurkers; against massed Mutalisks 25/75; against Ultralisks 35/65 with 20% Ravagers (retain).",
+   "Roaches take damage, Ravagers break Spines and held positions, Hydralisks deal damage and cover air, Lurkers hold ground. Detection: one Overseer at 16 army supply after the Lair, two at 80 supply or in the late game.",
+   "Army supply floor. Rush: 8 at 3:10, 14 at 3:40, 22 at 5:30, 36 at 7:00, 58 at 9:00, 72 at 10:00. Others: 4 at 3:50, 14 at 5:30, 40 at 7:30, 74 at 10:00. Remembered enemy strength can raise it. Supply is not strength: launch and retreat compare weighted health-adjusted units.",
+   "Zerglings are left out as a main unit because pool-first builds bring Banelings; they are only a mineral sink without gas."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "0:00",
+    "objective": "Two bases, Pool and Warren without supply block",
+    "priorities": [
+     "Drones",
+     "natural",
+     "Pool",
+     "extractor"
+    ],
+    "economy": "20 Drones",
+    "attack": "none",
+    "defense": "Drones respond to units at the mineral line",
+    "transition": "Pool ready",
+    "fallback": "If Zerglings come first the Pool is placed at once"
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready",
+    "objective": "Hold the natural and keep adding Drones",
+    "priorities": [
+     "Warren",
+     "Queens",
+     "army floor",
+     "Drones",
+     "third base"
+    ],
+    "economy": "32-44 Drones",
+    "attack": "none before 9:00",
+    "defense": "batched army around Queens at the front base",
+    "transition": "Lair ready or 6:00",
+    "fallback": "If the natural falls, defend the main, then rebuild the natural after the threat clears"
+   },
+   {
+    "phase": "mid_game",
+    "entry": "Lair ready or 6:00",
+    "objective": "Three bases, dens, first upgrades and 84 army supply",
+    "priorities": [
+     "army floor and Drones by share",
+     "upgrades",
+     "Lurkers",
+     "fourth base"
+    ],
+    "economy": "50-60 Drones, four to eight extractors",
+    "attack": "from 9:00 at 84 supply with 1.2x known enemy strength, or counterattack at 60",
+    "defense": "formation with burrowed Lurkers at the front base",
+    "transition": "Hive, 60 Drones on three mining bases, or 12:00",
+    "fallback": "Stay home below those numbers and rebuild Drones"
+   },
+   {
+    "phase": "late_game",
+    "entry": "Hive, 60 Drones on three bases, or 12:00",
+    "objective": "Max out, win fights with upgrades and Lurkers, remove bases one by one",
+    "priorities": [
+     "attack again after each regroup",
+     "bases four to nine",
+     "level 3 upgrades",
+     "raids"
+    ],
+    "economy": "70-75 Drones",
+    "attack": "84 supply, or supply 180, or 150 s after the last attack with 70 supply",
+    "defense": "recall only for a threat above 35% of army strength that beats the home defenders",
+    "transition": "25:00, no known enemy structure after a search, or no mining base after 15:00",
+    "fallback": "Regroup at the staging point, recover Drones, replace units, launch again"
+   },
+   {
+    "phase": "end_game",
+    "entry": "25:00, no remembered enemy structure after 12:00, or mined out after 15:00",
+    "objective": "Destroy every structure before 40:00",
+    "priorities": [
+     "known town halls",
+     "other structures",
+     "unsearched expansion sites",
+     "second hunting group",
+     "replacement bases"
+    ],
+    "economy": "replace depleted bases, spend the bank on army",
+    "attack": "nearest known structure first; half the army searches a second site when none is known",
+    "defense": "Queens, static defence from the bank and reinforcements",
+    "transition": "game end",
+    "fallback": "The list of searched sites resets and the search repeats"
+   }
+  ],
+  "scouting": [
+   "Retain: Overlords at the enemy natural (until 3:30, then a watch point 24 away), the natural front and expansion sites; a post where an Overlord is hit is blocked for 120 s.",
+   "Retain: one Zergling runs enemy natural, main edge, outer approach and centre, turns away from threats, and is replaced after a delay when lost.",
+   "Change (S2): before 3:42 count enemy Zerglings and Roaches. Sightings are facts; 'rush' is an inference from them.",
+   "Retain: enemy units keep last-seen time and a decaying strength estimate; structures stay remembered until the site is seen empty.",
+   "Lost scouts block no decision: floors are time based, launches have the supply-180 and 150 s rules, and targets fall back to unsearched expansion sites."
+  ],
+  "adaptation": [
+   "Four early Zerglings or an early Roach: rush rules (S2). No sign by 3:00: greedy rules, still switchable to rush until 3:42.",
+   "Incoming force of at least half our strength: every larva to army, Queens at the front, research paused.",
+   "Mutalisks: Hydralisks, one more Queen, Spores. Brood Lords: Spire and Corruptors. Ultralisks and swarms: composition tables.",
+   "Economic enemy without attacks: normal economy and the 84-supply attack from 9:00.",
+   "Against oscillation: share memory, separate high and low gas marks, 15 s without launch after a retreat, 60 s of higher launch ratio, sticky late game."
+  ],
+  "micro": [
+   "Retain: the army gathers in rows at the staging point in front of the front base, Lurkers 3 ahead.",
+   "Retain: defenders join in groups of at least 8 supply or after 12 s and fall back to the base core when clearly weaker (below 0.5 until 0.75 strength ratio).",
+   "Retain: focus fire by target priority (Banelings, Lurkers, casters first) counting damage already assigned; Hydralisks, Zerglings and Queens step away from Banelings.",
+   "Retain: attack the nearest known town hall; retreat when the local ratio stays below 0.7 for 1.5 s or drops below 0.45; regroup until 60% is near the staging point.",
+   "Retain: raid of six healthy Roaches against a town more than 35 away from the enemy army at 70 army supply; second hunting group in the end game.",
+   "Add (S2): Queens fight together 4 in front of the front base and only within 15 of the points they protect.",
+   "Change (S6): launch conditions as listed under phases; no small early attack."
+  ],
+  "abilities": [
+   "Inject (25 energy): Queen at its own base. Change (S2): a guarding Queen leaves the front only below 4 larvae without danger.",
+   "Transfuse (50 energy): unit or Queen within 7, below 45% health and missing at least 75, with an enemy within 12 of the Queen; a lock prevents double casts. Retain; before inject and creep.",
+   "Creep tumors: from spare Queens or surplus energy toward the staging point; each tumor spreads once with up to three tries. Not during a threat. Retain.",
+   "Corrosive Bile: range 9, one cast per 7.5 s; Spines and Spores, burrowed Lurkers, stationary units, structures, then clusters. Retain.",
+   "Lurker burrow with enemies within 8.5 (structures 7), unburrow after 2.5 s without enemies within 10, recast after 2 s if the state did not change. Retain.",
+   "Not applicable: Infestor, Viper, Baneling and Roach-burrow abilities, because these units or upgrades are not in the army."
+  ],
+  "robustness": [
+   "Failed placement or lost builder: back-off, new offset, new builder.",
+   "Destroyed tech is requested again at count zero; a lost base is replaced by the expansion rule.",
+   "Supply loss: Overlords by the margin rule. Worker loss: shared larvae, then recovery share 0.4 from 12:00.",
+   "Exhausted resources: base replacement and a Zergling mineral sink.",
+   "Stalled game: 150 s re-attack clock and expansion-site search."
+  ],
+  "capability_gaps": [
+   "No walking-distance query: straight-line distance and the supplied expansion list are used.",
+   "No view through fog and no enemy intentions: the rush branch is inferred from seen units; without a sighting the time-based floor applies.",
+   "Intent SUCCESS is not engine acceptance: completion is judged from later observations, with retries.",
+   "The opponent's build is chosen by the game and cannot be read before the match."
+  ]
+ },
+ "milestones": {
+  "1:40": "Pool ordered",
+  "2:30": "Warren placed",
+  "3:50": "one to three Roaches and two Queens at the natural (rush)",
+  "4:10": "four Roaches (rush)",
+  "5:00": "about 25 Drones in rush games (parent 19)",
+  "7:00": "Lair started in rush games",
+  "10:00": "about 40 Drones in rush games (parent 27), about 48 in macro games"
+ },
+ "measurable_predictions": [
+  "Pool-first games: at least half are still undecided or won at 15:00 (parent: 2 of 8, games 4 and 7).",
+  "ready_drones_at_600 in pool-first games rises from 27 to at least 36; macro games stay within 5 of 48.8.",
+  "vespene_at_300 in pool-first games falls from 426 to below 300.",
+  "completed_upgrades_at_600 in pool-first games rises from 0.25 to at least 1.",
+  "opening_branch is 'rush' by 3:42 when four Zerglings are seen before 3:05 or a Roach before 3:38, and 'greedy' otherwise.",
+  "No attack mode before 9:00 below 180 supply. After 13:00 an army at 70 supply attacks within about 165 s of the end of its last attack unless home is threatened, it just retreated or it lacks anti-air.",
+  "first_twelve_army_in_enemy_half_seconds rises from 415-665 s to at least 560 s. This is intended and not passivity.",
+  "Macro games: no improvement is predicted; the offline simulator showed none."
+ ],
+ "falsifiers": [
+  "Pool-first games still lost before 15:00 although the floor army and two Queens stood at the natural: defence control, not economy, is the limit.",
+  "Drones at 10:00 reach 36 in pool-first games but these games are lost at the same time as before: the economy was not the cause.",
+  "Two or more macro games lost before 20:00: the earlier Pool and later attack cost more than they save."
+ ],
+ "regression_risks": [
+  "The Pool comes about 15 s earlier and gas about 25 s later; macro games may have 1-2 fewer Drones at 5:00 and later first Roaches.",
+  "Fewer early Zerglings: the 3:50 wave meets only one to three Roaches, so the natural depends on Queens.",
+  "Queens at the front inject less and can be caught away from the main.",
+  "No attack before 9:00 lets the enemy economy grow and may lengthen games toward the 40:00 limit.",
+  "An army that never reaches 70 supply does not attack; a crippled game is then lost slowly.",
+  "Without Spines a larger Roach attack meets no buffer.",
+  "The offline evidence is a simplified simulator and recorded observations, not SC2."
+ ],
+ "boundaries": [
+  "Only OUTPUT is written; the supplied parent is the editing base.",
+  "The opponent configuration names only the difficulty; 'rush' and 'macro' are observed classes, not predictions for the next game.",
+  "Mirror-branch rules stay in the code but did not trigger in these 16 games.",
+  "Lurker control, focus fire, raids and end-game search are unchanged because no loss is traced to them."
+ ],
+ "feedback_response": [],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "Pool-first openings beat the parent: Roaches too late and an economy that never recovers.",
+   "evidence": [
+    "games 2,8,9,12,13,14 lost at 10:42-14:24, game 7 not won",
+    "27.0 vs 48.8 Drones at 10:00",
+    "vespene_at_300 426 vs 278"
+   ],
+   "expected_win_impact": "high: 7 of the 8 games that were not won",
+   "confidence": "medium: the mechanism is read from traces, the remedy was tested only offline",
+   "reason": "S1-S5 and S7 address the chain: first Roaches, recognition, gas, larvae, wasted static defence."
+  },
+  {
+   "id": "P2",
+   "problem": "Attacks before 9:00 mostly lose more than they kill.",
+   "evidence": [
+    "five of six listed macro launches at 8:22-8:54",
+    "counterattacks at 6:27-6:44 failed in four of five games"
+   ],
+   "expected_win_impact": "medium: delays the max-out and exposes the bases",
+   "confidence": "medium: consistent direction, small sample",
+   "reason": "S6 attacks later with 84 supply and keeps rules that send the army out without scouting."
+  },
+  {
+   "id": "P3",
+   "problem": "Very long games end in defeat or at the time limit.",
+   "evidence": [
+    "game 6 lost at 38:21",
+    "game 7 time limit; 190 supply only at 20:36"
+   ],
+   "expected_win_impact": "medium: 2 of 16 games",
+   "confidence": "low: an earlier max-out is expected but not shown",
+   "reason": "Addressed by the economy and the re-attack clock, not by new late-game code."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "Seven of the eight games that were not won began with a pool-first build and share one traced mechanism; the working macro game is retained.",
+ "success_criteria": [
+  {
+   "metric": "ready_drones_at_600",
+   "direction": "increase",
+   "min_delta": 4
+  },
+  {
+   "metric": "vespene_at_300",
+   "direction": "decrease",
+   "min_delta": 50
+  },
+  {
+   "metric": "completed_upgrades_at_600",
+   "direction": "increase",
+   "min_delta": 0.5
+  }
+ ]
+}

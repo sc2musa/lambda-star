@@ -1,0 +1,175 @@
+{
+  "agent_name": "critic_agent",
+  "candidate_id": "stage1-multi-nopostmortem-gen3",
+  "editing_parent_id": "stage1-multi-nopostmortem-gen2",
+  "task": "review",
+  "revision": 0,
+  "review_gate": "high_only",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "plan_alignment_note": "policy.py implements plan C1-C8 as written: latch ladder (C1), economic rebuild (C2), projected enemy army with timing launch and contact assessment (C3), detachments (C4), last stand (C5), overlord protection (C6), collapse end game with squads and sweep (C7), retention and pruning (C8). root.json is unchanged apart from the name. Two plan rules work as written but fall short of what the plan intends: the C3 reset rule (CR-12) and the C5 innermost-defender trigger (CR-11). No critical or high issue was found.",
+  "checks": [
+    {
+      "id": "K1_loader_identity",
+      "result": "pass",
+      "detail": "code_policy.PolicyInstance.from_directory(candidate) loads. root.json name = request.json candidate_id = stage1-multi-nopostmortem-gen3. The root tree is identical to the parent apart from the name. 60 new and 48 changed functions; no parent function was removed."
+    },
+    {
+      "id": "K2_full_open_loop_runs",
+      "result": "pass",
+      "detail": "Ran the candidate open loop on all 8 gen2 traces plus gen1 01/02/03/04/05/06/07. No exception. 0 intents named an actor that was not a current own unit. Worst tick 12-59 ms (05-zerg-2 59 ms)."
+    },
+    {
+      "id": "K3_state_growth",
+      "result": "pass",
+      "detail": "state_growth.py --match 05-stage1-multi-nopostmortem-gen2 (30:37, 5143 ticks): mean 9.0 ms, worst 38 ms, total state 35 -> 161 -> 157 KB as own_units level off at 340-355. milestones grows to 22 KB, but log_event keeps the last 20 entries per fixed name, so it is bounded. New collections each have a removal path: responders (live tag, release), squads (live tag, emptied on dissolve), sweep (live tag, cleared outside end_game), projection.credits (120 s expiry or refund), enemy_town_kill_times (300 s), latch_ladder (reset on exit)."
+    },
+    {
+      "id": "K4_C1_C2_latch_and_rebuild",
+      "result": "pass_with_caveat",
+      "detail": "05-zerg-2 open loop: ladder steps 2/3/4/5/8/7 logged at 132-214 s; early_moveout_seen at 220 s (6.5 supply); econ_rebuild_enter on the latch-exit tick at 335.7 s (X2_stronger, 15 drones, 13 larvae); exit drones_34 at 439 s. 06-zerg-2: rebuild entered at 328.2 s and exited at 457 s. Standard games 00-03/07 never enter the latch or the rebuild. Caveat: open loop cannot show the real drone growth or whether 2 spines hold a real 5:00 wave (CR-15)."
+    },
+    {
+      "id": "K5_C3_projection_vs_engine",
+      "result": "pass_with_caveat",
+      "detail": "Ran the candidate and parent side by side on all 8 gen2 traces. The candidate drops the parent's first ratio launch in 7 of 8 games (00 499.6, 01 466.4, 02 423.9, 04 522.5, 05 510.7/668.6/788.9, 06 532.9/617.1/793.6, 07 471.1). It still launches into armies 2-4x larger than the replay shows (CR-12)."
+    },
+    {
+      "id": "K6_launch_departure_kinematic",
+      "result": "pass",
+      "detail": "Kinematic fixture (units move 3.2 tiles/s toward their ordered point or unit) from the 05-zerg-2 launch_max tick at 981.8 s: 37 core units. Mean distance to the enemy start falls 108.5 -> 82.1 by 1006.8 s; contact at 1010.4 s gives engage, contact ratio 1.77 including the 0.6x projection term; distance 55.1 at contact. The army leaves home and engages. Structure kills cannot be shown offline. Every open-loop game still launches (first candidate launch 494-871 s) and reaches squads/end_game."
+    },
+    {
+      "id": "K7_C3_contact_assessment_flips",
+      "result": "pass",
+      "detail": "Counted contact ticks in advance/engage/hold where the implied 0.6x projection exceeded the visible enemy power, across 8 gen2 games: 664 such ticks. In 15 of them the term moved the ratio across a threshold. 05 1034-1036 s: the visible ratio was already 0.66-0.9 in a losing fight (retreat 1-2 s earlier). 06 1100-1102 s: 7.8 -> 0.86 while already engaged, which does not trigger a retreat (< 0.6 needed). 03 665 s: 1.42 -> 0.87 in engage. No flip caused a retreat from a fight the army was winning."
+    },
+    {
+      "id": "K8_C4_detachments",
+      "result": "pass_with_caveat",
+      "detail": "05-zerg-2: 16 home_detachment events, at most 8 responders, released after 5 s of home quiet. Main mode stays gather/advance/squads (e.g. 1565 s threat 102 vs main 9500, mode squads). 06-zerg-2: 19 detachments; responders included Hydras/Queens against a 2-Queen + Roach raid at 1049-1053 s. Caveats in CR-14."
+    },
+    {
+      "id": "K9_C5_last_stand_kinematic",
+      "result": "pass_with_caveat",
+      "detail": "Open loop: last_stand_main fired 10-100 ticks per game, mostly threat_at_main (05-zerg-1 main assault: 100 ticks). The defender_at_innermost_anchor trigger also fired while the threat was at another base (CR-11). Kinematic fixtures at 06-zerg-2 1156.5 s and 06-zerg-1 313.5 s: the main-anchor state lasted 1-4 ticks, then cleared. The army reached the natural fight about 1.8 s later than the parent in the same fixture (mean 4.5 tiles from the threat at 324.3 s vs 322.5 s)."
+    },
+    {
+      "id": "K10_C6_C7",
+      "result": "pass",
+      "detail": "C6: overlord_protected needs supply_left <= 6 (<= 8 with 3 towns) and no pending overlord covering it; it applies under both the expansion and army_floor reservations. C7 in open loop: end_game_enter by enemy_collapse in every gen2 game. 06: 1275 s with projection 876 vs own 10903, exit at 1295 s on collapse_over, re-entry at 1320 s. squad_split in all 8 games; the 06 targets were two different buildings; overlord_sweep sent 5 overlords to unseen sites at 1275 s."
+    },
+    {
+      "id": "K11_prior_resolutions_retained",
+      "result": "pass",
+      "detail": "update_safety_latch and the latch exit rules are unchanged from the parent (not in the changed-function list). Exits are observed open loop at 335.7 s (05) and 328.2 s (06), and record_enemy_losses only adds kill-credit keys. CR-01/CR-02 fixes are retained."
+    }
+  ],
+  "issues": [
+    {
+      "id": "CR-11",
+      "severity": "medium",
+      "category": "plan",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json C5 requirement 1 ('any defender is within 4 of the innermost anchor'); policy.py last_stand_due 2207-2230, update_defense_decision 2183-2193",
+      "explanation": "One of the C5 last-stand triggers does not check where the threat is. That trigger is a defender within 4 of the point 2 tiles behind the main Hatchery while in defend mode. The rule came from the previous Critic's CR-08 repair text. Fresh units hatch at the main larvae, so it also fires when the attack is at the natural or a far base. On those ticks home.anchor moves to the main's anchor and the whole defending force gets hold_fight orders there, away from the fight. The units walk off the innermost point within 1-4 ticks, so each blip is short. It recurs whenever main larvae hatch during a defence elsewhere.",
+      "evidence": [
+        "Open loop 06-zerg-2 1156.8, 1203.2-1210.0 and 1233.6-1235.7 s (8 ticks), during the game's largest home fight (replay L126, 19:18-20:38 at (68,42)): reason defender_at_innermost_anchor. Threat point 85-89 tiles from the main, 8-48 enemy supply at it; the candidate anchor was 73.6-77.8 tiles from the parent's anchor on the same tick.",
+        "Open loop 06-zerg-1 313.9-314.3 s, during the natural fight (replay L66) that gen1 lost: threat 37.2 from the main, 24.5 enemy supply, anchor moved 33.7 tiles to the main.",
+        "Kinematic fixture 06-zerg-1 from 313.5 s: last stand on for 313.9-315.0 s with a main-role Roach at the innermost point. The parent in the same fixture had its army at mean 4.5 tiles from the threat at 322.5 s; the candidate reached that at 324.3 s, about 1.8 s later. The main state cleared once the Roach moved."
+      ],
+      "expected_behavior": "The last stand at the main only applies when the main is the threatened base, or when the fall_back chain has actually reached the main (ramp/innermost point). A defence at the natural or a far base keeps its own anchor.",
+      "actual_behavior": "Any defender near the main Hatchery's rear switches the anchor of the whole defence to the main for the ticks it stays there.",
+      "repair_requirement": "Planner: restrict the innermost-defender trigger to home.threat_base == main, or to defence.decision == fall_back with fall_back_point already at the ramp or innermost point. Coding: implement it in last_stand_due. Verify on 06-zerg-2 1150-1240 s and 06-zerg-1 310-320 s: no last_stand_main tick while threat_base is not the main."
+    },
+    {
+      "id": "CR-12",
+      "severity": "medium",
+      "category": "plan",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json C3 requirement 1 (projection base reset 'seen >= 0.7 x projection or >= 20 enemy army units are seen within 60 s'); policy.py update_projection 1159-1183",
+      "explanation": "The projection resets to max(visible power, confirmed estimate) whenever 20 enemy army units were seen in the last 60 s. In mid and late game that is almost always true, so the projection collapses back to the confirmed estimate. That estimate is the decaying number the plan set out to replace. C3 therefore removes the earliest ratio launch, but later ratio launches still go into enemy armies 2-4x larger than the replay shows. That is the losing-contact pattern MP4 targets. The coder flagged this and implemented the rule as written.",
+      "evidence": [
+        "Open-loop candidate launches with the replay enemy army value at the nearest 30 s sample: 05 870.7 s projection 2596 vs replay 4875-5725, retreat 895.7 s (ratio_below_0_6_for_3s); 06 811.1 s projection 1722 vs replay about 7850, retreat 820.7 s; 00 602.5 s projection 3094 vs replay 5725, retreat 639.3 s.",
+        "Every-minute projection/confirmed/replay: 06 13:00 4076/2322/7850, 15:00 4899/4426/10100; 05 11:00 2637/1671/5550; 02 10:00 2270/1465/5050.",
+        "Coding unresolved_limitations: the projection reached >= 2x the parent estimate at only 3 of 9 parent launch ticks."
+      ],
+      "expected_behavior": "Per plan C3, ratio/timing launches use an enemy estimate close to the replay army value, so they are not sent into 2x stronger armies.",
+      "actual_behavior": "The projection equals the confirmed estimate at most mid-game launch ticks (projection_base_at equals the launch tick).",
+      "repair_requirement": "Planner: reset only on a sighting that plausibly covers the whole army. For example, reset when visible power >= 0.7x the projection, and reset to max(projection after kills, visible) rather than to the confirmed estimate. Alternatively drop the 20-unit rule. Recalibrate against replay army_value. Verify that the projection is within 0.7-1.3x the replay value at the 05/06/00 launch ticks."
+    },
+    {
+      "id": "CR-13",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json C3/MP5 and CR-09 follow-up; policy.py launch_check 5035-5100",
+      "explanation": "First launches move later, most in latch games. AGENTS.md's main concern is that the army stays home and does not attack. The candidate still launches in every open-loop game, and max/bank launches are unchanged. The open loop shows a long home period in latch games, though. The real timing depends on the candidate's own economy (C2), which the open loop cannot show.",
+      "evidence": [
+        "Open loop first launch, candidate vs parent: 00 602.5 vs 499.6; 01 542.5 vs 466.4; 02 593.9 vs 423.9 (+170 s, above MP5's +150 s); 03 513.2 vs 513.2; 04 578.6 vs 522.5; 05 870.7 vs 510.7; 06 811.1 vs 532.9; 07 494.3 vs 471.1.",
+        "06 open loop: army in gather from 328 s (latch exit) to 811 s. Replay: the AI reached 190 supply at 15:00 in that game."
+      ],
+      "expected_behavior": "MP5: first_twelve_army_in_enemy_half within +150 s of the parent in standard games; latch games max by about 14:30 and attack then.",
+      "actual_behavior": "Unverified before games. Open loop shows +0 to +170 s in standard games and +280 to +360 s in latch games.",
+      "repair_requirement": "No pre-game change. After games, check actual departure, advance, contact and structure kills (army_activity, replay structure_lost) per AGENTS.md. If latch games are still in gather past 12:00 below 185 supply, the planner should add a launch based on the projected-ratio or supply trend for that case."
+    },
+    {
+      "id": "CR-14",
+      "severity": "low",
+      "category": "risk",
+      "owner": "coding_agent",
+      "blocking": false,
+      "location": "policy.py responder_candidates 1967-1990, update_home_response 2004-2070, combat_actions 6418-6436",
+      "explanation": "Responders are picked by distance and total power only. Attack domain is not checked, so a raid that is mostly air can be answered by Roaches/Lurkers that cannot shoot up. Unburrowed Lurkers (502) can also be picked: their power counts toward the 1.5x target, but combat_actions sends them through lurker_control as well as responder_orders, so the detachment is weaker than logged. The full-recall fallback (threat >= 0.35x main) limits the damage. No air raid was seen in the open loop.",
+      "evidence": [
+        "06-zerg-2 1049.6 s: responders {Lurker 502: 3, Hydralisk: 1, Roach: 1} for a raid of 2 Queens + 2 Roaches; only 1 responder could hit air.",
+        "combat_actions appends 502 to lurkers before role routing, and lurker_control runs for every lurker in addition to the role branch."
+      ],
+      "expected_behavior": "Responder power counts only units that can hit the raid's domains and that receive responder orders.",
+      "actual_behavior": "Domain-blind selection; Lurkers are counted as responders.",
+      "repair_requirement": "Coding: in responder_candidates, skip 502/503 and weight candidates by attack_domains against the raid's air/ground split, as score_force does. Verify with a fixture of 6 Mutalisks at a mining base: the responders include anti-air units, or the parent full recall fires."
+    },
+    {
+      "id": "CR-15",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json C1 (2 latch spines from 3:45, 3rd only on evidence); policy.py latch_spine_goal 4056-4071, latch_ladder 3304-3349",
+      "explanation": "C1 trades 1-2 early spines for about 5 drones and keeps the parent's Roach schedule. In the parent's games 05/06 the AI's early army never committed (7 Zerglings lost at 4:51/4:58), so those games do not show whether a 2-spine hold survives a real push. gen1's games on the same seeds were lost to a push at 5:22 by an army of similar value. Planner already listed this risk.",
+      "evidence": [
+        "Replay 05-zerg-2: fight 1 at 4:51-4:58, P1 lost 50, P2 lost 175; P1 army 1275 vs P2 1350 at 5:00.",
+        "Replay 05-zerg-1: fight 1 at 5:22-6:35, P1 lost 2525 (13 Roach, natural, warren) vs 575, with P1 army 1375 vs P2 1500 at 5:00.",
+        "Open loop 05: early_moveout_seen at 220.4 s; the coder's spines-removed fixture places the first latch spine at 240 s (05) and 249.6 s (06)."
+      ],
+      "expected_behavior": "MP2: no townhall lost before 8:00 in latch games and <= 600 value lost before 7:00.",
+      "actual_behavior": "Untested before games.",
+      "repair_requirement": "No pre-game change. After games, apply MP2's falsifier: if the natural falls or more than 1000 value is lost to the 5:00 wave, restore the parent's 3rd/4th spine timing and keep C2."
+    }
+  ],
+  "resolved_issues": [
+    {
+      "id": "CR-01",
+      "evidence": "Retained: update_safety_latch and the X1-X4/7:30 exits are unchanged from the parent. Open loop: the latch exits at 335.7 s (05-zerg-2, X2_stronger) and 328.2 s (06-zerg-2), and the C2 rebuild starts on the exit tick."
+    },
+    {
+      "id": "CR-02",
+      "evidence": "Retained: the per-latch ledger in update_safety_latch is unchanged. record_enemy_losses only adds tick_enemy_killed_keys for the C3 kill credit, with the same kill test and the same entered/killed counters."
+    }
+  ],
+  "historical_notes": [
+    "No issue is registered as open (review_issue_context.prior_open_issue_ids is empty). CR-03..CR-10 come from earlier candidates' reviews (gen1, gen2) and are kept here as history, not closed.",
+    "CR-03 (max/bank relaunch at 190 supply + 2000 minerals): trade_lock/relaunch logic unchanged in this candidate; still unverified in games.",
+    "CR-04 (latch entry accuracy): parent games show the latch firing at about 120 s in 05/06 with the warren really at 1:58-2:00 (plan evidence); open loop logs early_moveout_seen at 220 s in 05.",
+    "CR-05 (single scout triggers army_only): during the C2 rebuild the estimate rule and sentinel are off and pressure spines need a real wave; outside the rebuild unchanged.",
+    "CR-06 (early-army radius): the new record_early_moveout uses EARLY_ARMY_RADIUS = 30, as the plan states.",
+    "CR-07 (run-by recall gap): addressed by C4. The coder's fixture reports 20 units attacking 8 Zerglings at the main mineral line on the first tick; open loop shows detachments without defend transitions (05 after 1500 s).",
+    "CR-08 (no last stand at the main): addressed by C5 (05-zerg-1 main assault: 100 last-stand ticks, threat_at_main). The innermost-defender part of the previous Critic's repair text causes new issue CR-11.",
+    "CR-09 (later first launch): measured again in CR-13.",
+    "CR-10 (overlords under the reservation): addressed by C6 (overlord_protected under both the expansion and army_floor reservations).",
+    "This is a pre-game review. Every check replays recorded parent/gen1 observations open loop or in kinematic fixtures without combat, regeneration or enemy movement. No new game performance is claimed."
+  ]
+}

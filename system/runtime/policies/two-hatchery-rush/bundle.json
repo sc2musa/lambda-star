@@ -1,0 +1,14 @@
+{
+  "version_id": "two-hatchery-rush",
+  "controller": "policy",
+  "path": "policies/two-hatchery-rush",
+  "identity": {
+    "code_sha256": "f87789e73c6e7f5a4e97c12894028fbc0b81ccf33904c4a0826418230e261cd0",
+    "root_sha256": "b9f440a2c9075ea4d22cc7b792f1236d3058387dab34f0e158b4cf3b77154844",
+    "bundle_sha256": "7022b5ee12839fa885d65b6ef4726f57c9f8857ccbb9c752a5911d67740624dd",
+    "files": {
+      "policy.py": "f87789e73c6e7f5a4e97c12894028fbc0b81ccf33904c4a0826418230e261cd0",
+      "root.json": "b9f440a2c9075ea4d22cc7b792f1236d3058387dab34f0e158b4cf3b77154844"
+    }
+  }
+}

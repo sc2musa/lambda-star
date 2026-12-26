@@ -1,0 +1,52 @@
+{
+ "start_policy": "../policies/early",
+ "difficulty": "CheatInsane",
+ "seeds": [
+  700800001,
+  700800002,
+  700800003,
+  700800004,
+  700800005,
+  700800006,
+  700800007,
+  700800008
+ ],
+ "game_version": "5.0.16",
+ "generations": 5,
+ "selection": {
+  "single_agent": "time_limit_tie (0.5), min 4 computer pairs, >=2 improved, 0 regressed (as studies 3-7)",
+  "single_agent_b": "same as single_agent (replicate)"
+ },
+ "round": {
+  "model": "claude-opus-5-5",
+  "reasoning": "high",
+  "timeout": 21600,
+  "max_repairs": 3,
+  "max_call_retries": 2,
+  "backend": "claude"
+ },
+ "protocol": {
+  "review_gate": "high_only",
+  "lenient_empty_lists": true,
+  "game_time_limit_seconds": 2400,
+  "retain_parent": true
+ },
+ "arms": {
+  "single_agent": {},
+  "single_agent_b": {
+   "ablation": "single_agent",
+   "prefix": "single-agent-b"
+  }
+ },
+ "map_path": "<StarCraft II folder>/Maps/Ladder2019Season3/AcropolisLE.SC2Map",
+ "sc2path": "<StarCraft II folder>",
+ "name_prefix": "stage2-",
+ "heldout": {
+  "difficulty": "CheatInsane",
+  "seed_starts": [
+   900100000,
+   900100010
+  ],
+  "eval_dir": "runs/stage2/eval"
+ }
+}

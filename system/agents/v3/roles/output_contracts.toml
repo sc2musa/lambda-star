@@ -1,0 +1,118 @@
+# Serialization details are kept separate from each role's SC2 responsibilities.
+planner_agent = """
+OUTPUT CONTRACT — Planner
+Final files: plan.json, response.md, tool_journal.json. No policy files or new postmortem.
+plan.json: agent_name=planner_agent, decision=plan|no_change, evidence (list),
+hypothesis (nonempty string), changes (list), measurable_predictions (list),
+regression_risks (list), boundaries (list). For no_change, explain the blocker.
+
+For decision=plan all evidence/changes/predictions lists must be nonempty. Each
+change is an object with a unique id and concrete implementation requirements.
+Include strategy with these fields:
+- win_condition: nonempty text.
+- build_order: nonempty ordered list of objects, each with id, trigger, action,
+  prerequisites (list, may be empty), completion, recovery. Text fields are nonempty.
+- economy_and_expansion, construction, technology, army_composition, scouting,
+  micro, abilities, adaptation: each a nonempty list of concrete rules/objects.
+  Explicitly justify not-applicable choices instead of omitting an area.
+- phases: ordered objects for opening, early_game, mid_game, late_game, end_game.
+  Each has phase, entry, objective, priorities (nonempty list), transition, fallback.
+- capability_gaps: list of missing interface capabilities and executable fallbacks;
+  may be empty when the strategy needs no unsupported capability.
+
+Include feedback_response (empty list without Critic recommendations). For every
+recommendation in postmortem/postmortem.json, provide exactly one object with
+recommendation_id, disposition=implement|defer|reject, change_ids (actual changes
+IDs; nonempty for implement), and reason. Do not lose recommendations on replan.
+prior_review issues are not recommendations: address them in changes and never list
+them in feedback_response. Without postmortem/postmortem.json, feedback_response=[].
+Include priorities (2..5 objects with id, problem, evidence list, expected_win_impact,
+confidence, reason), selected_priority (first ID), selection_reason. expected_win_impact
+and confidence each begin with the level word high, medium or low; a short
+justification may follow it (e.g. "high: decides 3 of 8 games").
+success_criteria has 1..3 entries with exactly metric, direction=increase|decrease,
+min_delta (positive). Use strategy_context.metric_definitions; these are supporting
+paired-mean diagnostics, never a substitute for the complete strategy or game outcomes.
+"""
+
+coding_agent = """
+OUTPUT CONTRACT — Coding
+Final files: policy.py, root.json, proposal.json, response.md, tool_journal.json;
+optional static_validation.json must be an object. Temporary helpers must be removed.
+proposal.json: agent_name=coding_agent, decision=candidate|needs_repair, evidence,
+primary_hypothesis, predicted_observable_change, possible_regressions, offline_checks,
+changed_files. For candidate, offline_checks is a nonempty list of actual checks.
+implementation_map has exactly one entry per planner changes ID, each with
+change_id, functions (nonempty list), checks (nonempty list); name real functions
+and actual verification cases. A recovered legacy plan without change IDs can use
+an empty map with its mapping explained in predicted_observable_change.
+For needs_repair include repair_owner=coding_agent|planner_agent, repair_reason
+(nonempty text), offline_checks (nonempty list with actual failures or explicit
+unrun checks) and unresolved_limitations. Syntax/runtime/test failures and unfinished
+code belong to coding_agent; an evidenced strategy/interface incompatibility belongs
+to planner_agent. Keep policy.py and root.json together if any draft was produced;
+omit both only when no draft exists. Failed drafts will be passed into repair and
+cannot enter games. implementation_map may mark unfinished items honestly.
+Do not use no_change to abandon implementation; only Planner can end a strategic
+round that way. Legacy Coder no_change is also routed into bounded repair.
+Do not claim checks you did not run.
+"""
+
+critic_agent = """
+OUTPUT CONTRACT — Critic pre-game review
+Final files: review.json, response.md, tool_journal.json.
+review.json: agent_name=critic_agent, verdict=approve|revise|reject,
+plan_alignment (bool), checks (nonempty list), issues (list), resolved_issues (list).
+Every issue has stable id, severity=critical|high|medium|low,
+category=correctness|plan|risk|style, owner=planner_agent|coding_agent,
+blocking (bool), location and explanation (nonempty strings), evidence (nonempty
+string or nonempty list of nonempty strings). Give expected/actual behavior and
+a concrete repair requirement. Correctness/plan defects and critical/high/medium
+issues block regardless of the blocking flag. Unconfirmed strategic risks can be
+low/nonblocking. Use revise for repairable defects, reject only if unrepairable or
+out of scope. Approve requires no unresolved blockers. If plan_alignment=false,
+identify the mismatch. Retain EVERY prior issue ID or resolve it with {id,evidence};
+do not omit/downgrade old blockers. resolved_issues may only use IDs listed in
+strategy_context.review_issue_context.allowed_resolution_ids. Historical plan or
+postmortem labels outside that list belong in historical_notes, not resolved_issues.
+This review does not claim new game performance.
+"""
+
+postmortem = """
+OUTPUT CONTRACT — Critic post-game analysis
+Final files: postmortem.json, response.md, tool_journal.json. No review.json, plan.json
+or policy files. There is no approve/reject verdict for already-played games.
+postmortem.json: agent_name=critic_agent, covered_match_ids (ALL evidence/index.json
+matches), findings (nonempty list), macro, micro, opponent_strategy, robustness
+(each a nonempty list of analyses with supporting finding IDs or an explicit
+insufficient-evidence assessment), recommendations (list).
+Each finding: unique id, match_id, cause, observed_effect, uncertainty (nonempty
+text), evidence_refs (nonempty list). Every match needs its own finding, even a
+failed launch or missing trace. Each reference has exact index path and sha256,
+one-based line_start and line_end; normal/late-terminal/time-cap findings must cite
+actual policy trace or clips. Include game time/loop and relevant node/function
+where available. Explain intended versus observed behavior and unobserved phases.
+Every finding must cite its own named match. Additional indexed match references
+are allowed for paired/cross-game comparisons; identify what each comparison supports.
+Each recommendation: unique id, finding_ids (nonempty list of existing finding IDs),
+owner=planner_agent|coding_agent, change, expected_effect, validation (nonempty text).
+Include priority/confidence and tradeoffs in recommendations where helpful. If no
+recommendation is supportable, use [] with the evidence limitation explained.
+Index rows with kind=selfplay are candidate-versus-parent games: players maps slot to
+policy, candidate_slot names the candidate, and each slot has its own
+policy-player-N.jsonl.gz and clips-player-N.json. Analyze both sides of the engagement;
+feedback.json selfplay summarizes them. They inform analysis only, never parent selection.
+"""
+
+solo_agent = """
+OUTPUT CONTRACT — Single agent
+Final files: plan.json, policy.py, root.json, proposal.json, response.md,
+tool_journal.json; optional static_validation.json must be an object.
+plan.json follows the Planner contract below and proposal.json follows the Coding
+contract below, except that agent_name=solo_agent in both. Without Critic
+recommendations, plan.json feedback_response=[]. implementation_map maps the change
+IDs of your own plan.json. With plan decision=no_change, write no proposal or policy
+files. If the implementation is unfinished, use decision=needs_repair with both draft
+policy files retained; repair_owner may be planner_agent or coding_agent, and either
+way the repair comes back to you.
+"""

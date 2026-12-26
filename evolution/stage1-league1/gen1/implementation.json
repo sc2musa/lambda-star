@@ -1,0 +1,58 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage1-league1-gen1",
+  "evidence": [
+    "Parent initial: 2 wins, 4 losses, 2 time limits. Seeds 6/7 lost at ~8:00 to a Roach/Zergling timing: enemy RoachWarren 1:58, natural 2:21; we had 4 Roaches at 5:00 with 200-444 gas unspent.",
+    "Parent economy lag (27-32 workers vs 39-48 at 6:00). Long games: 2-6 bases vs 12-15, 9 upgrades vs 16-19, banks of 8-28k minerals. Parent final state 5.4 MB, p95 tick 280 ms.",
+    "Trace sightings: the AI's first hatchery (1:37 macro / 2:21 aggressive) was at its nearest expansion (144.5,58.5) in seeds 3, 6 and 8. The in-line base (117.5,60.5) started ~10:15. This sets the natural rule and the late-natural inference.",
+    "Closed-loop synthetic approximation (sim.py, not SC2) found four policy bugs, all fixed: walking builders lost their reservation, so the Roach Warren was never placed; creep tumors oscillated around the staging point; unit-target attacks were issued on remembered (non-visible) enemies; and a creep tumor blocked the rebuild of a destroyed natural."
+  ],
+  "primary_hypothesis": "A hatch-first economy with a nearest-base natural, scouting-dated early-aggression detection, a time-floored Roach/Queen/Spine defense and a defend/gather/attack/retreat army state machine will hold the AI's 4-5 minute timing. It will out-drone the parent (32+ drones by 5:00, 60 by ~8:30) and launch repeated Roach/Hydra/Ravager attacks with upgrades instead of banking at home.",
+  "predicted_observable_change": "Natural hatchery foundation ~1:05 at the nearest base, pool ~1:45, 19 drones ~2:25, Roach Warren ~2:45. Against the timing: aggression flag at ~2:20-2:35 from the overlord's view of the enemy natural, 10+ roaches by 4:45, and the natural survives. Against macro play: no aggression flag, Lair ~6:10, first attack ~8:30-9:00 and repeated attacks with retreat on bad trades. State stays under ~40 KB and ticks average ~3 ms. implementation_map covers plan changes C1-C11.",
+  "possible_regressions": [
+    "Inferred early aggression can still miss a timing if the overlord is killed before ~2:20; the time-based army floor is the fallback.",
+    "The nearest-base natural rule is grounded on AI behaviour, not pathing. If that base is walled or far by ground, the rally distance grows.",
+    "Gas hysteresis (600/300) and floor/drone alternation are calibrated on a synthetic approximation; real income differs.",
+    "Static defense sink: 13 spores were built against air in the synthetic air scenario (mineral-heavy).",
+    "Attack/retreat thresholds are untested against real engagements; a retreat with slow units can still lose them."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads policy.py and root.json (name stage1-league1-gen1); every emitted intent passed code_policy.validate_intent in all runs.",
+    "check_replay (open-loop trace replay through PolicyInstance) on all 8 evidence seeds, full length: no exceptions, 0 intents with non-visible unit targets, final state 5-24 KB, mean 0.6-3.1 ms, p95 <= 7.6 ms, max <= 16.9 ms.",
+    "state_growth.py --match seed-700400001 --policy output: 6721 ticks, total state 5-33 KB while own units rise to ~294 and fall, mean 3.1 ms, worst 16.1 ms. No key grows monotonically.",
+    "state_growth.py --match seed-700400005 --policy output: total 10-32 KB, mean 3.5 ms, worst 15.5 ms.",
+    "test_checks.py on the synthetic closed-loop approximation (sim.py): 25/25 assertions PASS. Covered: opening order and timings; no duplicate or stale-tag intents; injects; supply; late-natural inference and the rush hold; no attack before 5:15; attack after the hold; macro drone, Lair and research milestones; attack by 507 s; retreat 6 s after an overwhelming army appears; only live tags in tag-keyed state after 25 min with deaths (20.9 KB); anti-air response; blocked-natural recovery; rebuilding the destroyed pool, warren and natural.",
+    "Not run: any live SC2 game (forbidden in this call). The simulator is a synthetic approximation: straight-line movement, approximate DPS and timings, scripted enemy waves, no pathing or creep."
+  ],
+  "changed_files": ["plan.json", "policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["structure_plan", "execute_structures", "request_expansion", "request_structure", "continue_expansion_trip", "choose_expansion", "own_natural", "natural_of", "request_extractor", "manage_supply", "manage_queens", "manage_larva"],
+     "checks": ["test_checks: natural placed exactly at (31.5,113.5) before the pool (hatch 66 s, extractor 69 s, pool 105 s) PASS", "test_checks: 19 drones by 2:40 (145 s) PASS", "test_checks: extractor and two queens by 4:00 PASS", "test_checks: Roach Warren started by 4:00 (164 s) PASS"]},
+    {"change_id": "C2", "functions": ["update_flags", "aggression_hold", "compute_army_need", "army_floor", "drone_target", "manage_static_defense", "static_wanted", "update_army_mode", "control_army"],
+     "checks": ["test_checks rush: late natural inferred from observed build_progress, aggression_at 141.8 s PASS", "test_checks rush: 2+ townhalls alive at 7:00, 9 roaches and 18 lings killed, defend mode used, no attack before 5:15 PASS", "check_replay: no aggression flag in macro seeds 3/8; seeds 6/7 flagged at 241-251 s (open-loop vision only)"]},
+    {"change_id": "C3", "functions": ["drone_target", "gas_target", "update_gas_staffing", "worker_actions", "mineral_choice", "manage_evacuation", "free_sites", "choose_expansion", "reserve_in_flight_builds", "macro_hatch_due", "manage_larva"],
+     "checks": ["test_checks macro: 32 drones at 293 s, 44 at 407 s, 60 at 508 s PASS", "sim none: in-flight reservation fix (the Roach Warren was never placed before; now 164 s)", "test_checks: blocked natural -> failure recorded and another base taken PASS"]},
+    {"change_id": "C4", "functions": ["build_context", "affordable", "spend", "reserve", "emit", "train", "command", "reserve_in_flight_builds", "manage_larva", "macro_actions"],
+     "checks": ["test_checks: no duplicate actor intents in a tick and no stale actor/target tags PASS", "validate_intent on every emitted intent in all sim scenarios and 8 trace replays"]},
+    {"change_id": "C5", "functions": ["structure_plan", "request_tech_building", "prerequisites_met", "morph_townhall", "research_ready", "manage_research"],
+     "checks": ["test_checks macro: Lair at 368 s; glial, +1 missile, overlord speed and grooved spines by 10:00 PASS", "sim rush/macro: Infestation Pit, Hive and +3/+3 reached by ~16:00"]},
+    {"change_id": "C6", "functions": ["choose_army_unit", "composition_key", "manage_morphs", "scout_lings_needed", "manage_larva"],
+     "checks": ["sim macro: Roach/Hydra/Ravager army (19/31/5 at max supply) plus 2 overseers", "test_checks air: 13 spores, hydras made, all 18 mutalisks killed PASS"]},
+    {"change_id": "C7", "functions": ["update_army_mode", "enter_mode", "attack_threshold", "force_ratio", "choose_target", "update_target", "assign_army_roles", "control_army", "staging_point", "raid_actions", "hunt_actions", "army_actions", "select_phase"],
+     "checks": ["test_checks rush: attack launched after the hold (503 s) PASS", "test_checks macro: attack at 507 s; retreat 6 s after an overwhelming enemy army appears, then regroup PASS", "sim: the end_game search phase latches with no end_game/late_game flapping"]},
+    {"change_id": "C8", "functions": ["focus_target", "ravager_bile", "avoid_splash", "fight_unit", "local_enemies", "queen_actions", "queen_transfuse", "queen_fight", "queen_creep", "spread_tumors", "blocks_expansion", "overseer_actions"],
+     "checks": ["sim rush: 0 unit-target orders on non-visible enemies after the memory fix (was 22)", "sim: 20-34 bile casts and 51-241 injects per game; tumor spread bounded (oscillation fixed)", "test_checks: destroyed natural rebuilt once tumors stay off expansion sites PASS"]},
+    {"change_id": "C9", "functions": ["remember_enemies", "update_flags", "enemy_natural", "natural_of", "overlord_posts", "overlord_actions", "ling_scout_actions", "scout_actions"],
+     "checks": ["trace sightings: AI first hatchery at (144.5,58.5) in seeds 3/6/8, which sets the natural rule", "test_checks macro: no false aggression (enemy natural seen at 138.9 s) PASS", "sim trace: starting overlord holds the enemy-natural post by ~2:20, then moves to enemy_watch"]},
+    {"change_id": "C10", "functions": ["prune_state", "reconcile_builds", "reconcile_recent", "remember_enemies", "observe_world"],
+     "checks": ["state_growth.py seed-700400001: 5-33 KB, mean 3.1 ms, worst 16.1 ms (parent 5.4 MB)", "state_growth.py seed-700400005: 10-32 KB, worst 15.5 ms", "test_checks: only live tags in tag-keyed collections after 25 min with deaths; 20.9 KB PASS", "check_replay all 8 seeds: final state 5-24 KB, p95 <= 7.6 ms"]},
+    {"change_id": "C11", "functions": ["reconcile_builds", "request_structure", "cancel_dying_structures", "manage_evacuation", "worker_defense", "structure_plan", "manage_supply"],
+     "checks": ["test_checks: pool, warren and natural rebuilt within 3 minutes after destruction PASS", "test_checks: blocked natural -> backoff, site block, alternative base PASS"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 validation; all behaviour checks are synthetic or open-loop trace replays.",
+    "No pathing or creep query: tumor, spine and rally placement use geometric offsets and adapter near-placement.",
+    "Thresholds (army floor, attack ratio 1.2/1.4, retreat 0.7/0.45, gas 600/300) need calibration from real games."
+  ]
+}

@@ -1,0 +1,39 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run1-gen9",
+  "parent_id": "scratch1-run1-gen6",
+  "evidence": [
+    "Parent gen6 won 22/24; losses are CheatInsane 07 (seed 701100008) and 15 (seed 701100016). Only those two show >= 40 visible enemy POWER by 450 s (46.0 / 46.4); the 22 wins stay <= 34.4 (own scan of all 24 parent traces).",
+    "15 parent held the AI's first max wave at 536-556 s with 61.5 army supply, 6-7 Queens and 6 Spines on 40 drones, then lost the army in the 660 s fallback attack. 07 parent lost 25 army supply in a 445 s attack, stalled army production at 32 supply for 70 s while droning 40 -> 51, and lost the 9:21 wave in the open beside its new fourth Hatchery.",
+    "gen8 (no attacks, Spine walls, Lurkers, 51-53 drones, 3 Queens) met the same wave with 53-56 army supply and lost it in 15-20 s in both seeds."
+  ],
+  "primary_hypothesis": "Gating every change on the overmatch flag keeps the 22 wins identical. Under the flag the posture changes several things. There is no attack before 185 supply with a 1.25x edge. Drones stay at 44 and bases at 3 until the wave is held. The army floor uses a 240 s non-decaying enemy peak, and gas-blocked larvae become Roaches, with Queens as the mineral sink. +1/+1 and the Lair start early, and defense is forced only at ready bases. Together these bring roughly 75-85 army supply and 6+ Queens to the AI's first max wave in 07 and 15, so it is fought where the parent won it in 15.",
+  "predicted_observable_change": "Only games 07 and 15 (or any game with >= 40 visible enemy POWER before 7:30) change. In them: the timing attack retreats on the flag tick; no attack mode starts below 185 supply; drones <= 44 and 3 townhalls until the wave is held or 12:00; a second Evolution Chamber, +1 missile and +1 carapace together, a fourth Extractor, an idle Hatchery kept for the Lair; at the ~9:00 wave >= 70 army supply plus >= 6 Queens fighting within 12 of a ready Hatchery or 8 of a Spine; after a held wave a wave_held flag, drones toward 56 and a fourth base. Target outcome: 07 and 15 become wins or 40:00 time limits.",
+  "possible_regressions": [
+    "A future game with a >= 40 POWER army before 7:30 that the parent would have won by attacking would now play passively (none among the 22 parent traces).",
+    "Passive play to 185 supply can lengthen games or reach the 40:00 limit.",
+    "The 44-drone cap may weaken the economy for later waves if the first wave comes late (released at 720 s).",
+    "Outlying unfinished structures are no longer defended in the open under the posture."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads: name scratch1-run1-gen9, 21 UNIT_TYPES (parent list unchanged), 19 actions, 5 conditions, bundle_sha256 4430b598c7ea889fbf76a9c0d78fdb54883035c3f5dfcdabfa60c52ea8414175.",
+    "Open-loop replay of all 24 parent traces (tick every recorded observation, compare emitted intents with the recorded ones): 0 mismatched ticks in the 22 untriggered games; 07 diverges from 372.9 s (flag 365 s), 15 from 341.4 s (flag 341.4 s). Mean tick 0.38-0.99 ms, worst 3.8 ms; state <= 11.1 KB.",
+    "Signature scan of all 24 parent traces: first tick with >= 40 visible POWER by 450 s only in 07 (365 s) and 15 (341 s); maximum elsewhere 34.4 (game 14).",
+    "Behaviour trace on 07/15 observations: the pre-flag attack switches to retreat on the flag (07 365 s, 15 350 s); no new attack at 445 s (07) or 460/660 s (15); drone_target 44 and wanted_bases 3 until wave_held (15: 560.7 s -> 56 / 4); army floor 55-83; evo #2, 4th Extractor and +1 carapace requested; 15 536-556 s defense still engages (engage=True throughout, as the parent did); 07 571-590 s 'inside' threat at the outlying Hatchery no longer forces the open-field fight (core_inside 0, engage False, army holds).",
+    "36/36 synthetic checks on real observations (tmp test run): T1 flag set at 341.4 s and not after 450 s or below 40 POWER; T2 om_peak <= 17 rows over a 2100 s sequence; T3 attack gate (184 vs 186 supply, 1.25x edge, 20 s retreat lockout, counter 1.2x peak, no counter after a < 30 peak); T4 pre-posture attack retreats; T5 drone caps 44/56/66 and 720 s release; T6 three bases; T7 Lair Hatchery reserved, no Queen on it, MORPH_LAIR cast on it, no reservation without the posture; T8 Roach fallback with 200 minerals under the posture, parent rule unchanged otherwise; T9 research order 59, 56 together on two chambers, no 66/62, second chamber wished, gas goal 4 at 40 drones; T10 core intruder forces, outlying unfinished Hatchery does not, parent still forced; T11 Queen cap 12 only when gas-blocked; T12 wave_held only with a surviving army; T13 all 5092 intents emitted over 07 have current own actors and own/visible unit targets.",
+    "state_growth.py --match 14 (30 min) and --match 15 with the candidate: total state 1-9 KB, no key grows with elapsed ticks (om_peak, enemy_units, roles bounded)."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "O1", "functions": ["update_flags", "overmatch", "track_overmatch_peak", "overmatch_estimate", "observe", "initial_state"], "checks": ["T1a-T1c flag thresholds", "T2 om_peak bounded and window max", "signature scan of 24 traces", "open-loop 0 mismatches on 22 untriggered games"]},
+    {"change_id": "O2", "functions": ["army_strategy", "overmatch_attack_ready", "overmatch_counter_ready", "start_attack"], "checks": ["T3a-T3f attack/counter gates", "T4a pre-posture attack retreats", "07/15 behaviour trace: no attack after the flag"]},
+    {"change_id": "O3", "functions": ["drone_target", "overmatch_drone_cap", "overmatch_released", "note_wave_result", "wave_held"], "checks": ["T5a-T5d drone caps and release", "T12a/T12b wave_held rule", "15 behaviour trace: dt 44 -> 56 at 560.7 s"]},
+    {"change_id": "O4", "functions": ["army_floor", "gas_blocked_fallback"], "checks": ["T8a/T8b Roach fallback", "07/15 behaviour trace floor 55-83 capped by 4 + 1.8 x drones"]},
+    {"change_id": "O5", "functions": ["queen_target"], "checks": ["T11a/T11b Queen cap"]},
+    {"change_id": "O6", "functions": ["structure_wishlist", "research_wishlist", "overmatch_research_wishlist", "lair_reserved_hall", "train_queens", "extractor_goal", "update_gas_saving"], "checks": ["T7a-T7d Lair reservation", "T9a-T9e research order, second chamber, gas goal", "07/15 behaviour trace: build 90 and 88 requests"]},
+    {"change_id": "O7", "functions": ["wanted_bases"], "checks": ["T6a three bases", "07/15 behaviour trace wb 3 until release"]},
+    {"change_id": "O8", "functions": ["compute_threat", "core_intruders", "forced_engagement", "defence_engage_decision", "queen_abilities"], "checks": ["T10a-T10c forced engagement", "07 571-590 s engage False with core 0", "15 536-556 s engage True"]},
+    {"change_id": "O9", "functions": ["initial_state", "observe"], "checks": ["loader identity and name", "open-loop 0 mismatched ticks on 22 games", "state_growth 14/15", "T13 intent actor/target validity"]}
+  ]
+}

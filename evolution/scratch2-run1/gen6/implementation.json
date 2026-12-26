@@ -1,0 +1,108 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch2-run1-gen6",
+ "editing_parent_id": "scratch2-run1-gen4",
+ "evidence": [
+  "Parent gen4 12/24 wins; gen5 converted 14 and 19 but lost 16 (net +1).",
+  "Early ling group (>= 6 lings before 210 s) separates 05/14/19 from 02/07/16 among roach timings.",
+  "gen5 game 22: 40/40 supply 294-343 s while emergency roaches/spines spent; game 12: 8 drones lost to 5 lings; game 00: 21 drones lost in 8 s at the base drones were evacuated to."
+ ],
+ "primary_hypothesis": "Selecting the fortress (gen4) or econ-first (gen5) doctrine by the early-ling signature reproduces 12 parent wins and gen5's wins 14 and 19 intent-identically (14/24, +2 pairs); C2-C4 add upside only in recorded losses.",
+ "predicted_observable_change": "Policy state timing.variant = fortress in 02/07/16 and econ in 05/08/12/14/19/22; games 14 and 19 follow gen5's recorded trajectory (43/45 drones at 6:00) and are won; the 14 other target games repeat the parent's; in 08/22 Overlords are ordered during the emergency instead of a ~50 s 40/40 block; in 12 three drones per ling fight the 2:42 raid; in non-fortress crises drones evacuate at 24 range to the main.",
+ "possible_regressions": [
+  "Live non-determinism would void the replay-based guarantee for recorded wins.",
+  "C2 delays one emergency unit by the Overlord's 100 minerals when supply is due.",
+  "C3 can lose more drones if an unseen larger ling wave follows.",
+  "C4 oversaturates the main for up to 15 s per evacuation."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output): loads; name scratch2-run1-gen6; parent UNIT_TYPES retained (21 IDs, unchanged).",
+  "Replay of gen6 over all 24 gen4 traces (2-pass): 0 intent differences in the 12 parent wins 03,04,09,10,11,13,16,17,18,20,21,23 and in fortress losses 02,07; first differences at crisis start in 00 (588.9 s), 01 (547.1), 06 (579.6), 15 (553.6); at the econ variant in 05 (291.8), 14 (260.7), 19 (258.2); 08 (257.1), 12 (154.6), 22 (241.8). No exceptions.",
+  "Replay over all 24 gen5 traces: 0 intent differences in gen5 wins 14 (5492 ticks) and 19 (4712 ticks) and in every signature-free win; 02/07/16 diverge at 267-275 s (fortress instead of econ, as planned); 05 diverges only at 766.8 s (crisis C4); 08/22 at the C2 reservation; 12 at the C3 pull. No exceptions.",
+  "First replay pass found a defect: C4 gated on the live variant fired in fortress win 16 at 730.7 s (crisis after the doctrine ended); fixed by gating on ctx['doctrine_variant'] (kept after release); second pass 0 differences in 16.",
+  "Behaviour checks (17/17 pass): doctrine_variant for 4 signatures; game 16 fortress activates at 232.5 s with no stage and is released 'held' at 596.8 s; C2 at the game-22 258 s observation: Overlord then spine with 250 minerals, exactly one Overlord that tick, no roach/spine with 90 minerals, overlord_reserved set, inactive without the guard; C3 game 12: pulled 3/9/12 drones for 1/4/4 lings, never above 18, game 16 never above 12; C4 game 00 at 588.9 s: early warning on, third hall unsafe, 22 drones sent to main minerals; game 16 crisis: early warning off.",
+  "state_growth.py: 21-scratch2-run1-gen5 (5874 ticks, 40k loops): total 4->20 KB with 65->399 own units, no growing key; 02-scratch2-run1-gen5: <= 15 KB. Final state across 48 replays <= 18.4 KB.",
+  "Offline tick cost over 48 replays: p95 <= 5.5 ms, worst single tick 48.4 ms (signature-free late game, same code path as the parent)."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "doctrine_variant",
+    "update_timing_doctrine",
+    "update_fortress_doctrine",
+    "fortress",
+    "hard_army_floor",
+    "econ_minimum",
+    "drone_target",
+    "queen_target",
+    "structure_plan",
+    "forward_spine_intents",
+    "research_upgrades"
+   ],
+   "checks": [
+    "zero intent differences on gen4 traces 02/07/16 and the 12 parent wins",
+    "zero intent differences on gen5 traces 14/19",
+    "doctrine_variant unit cases",
+    "game 16 fortress lifecycle (activate 232.5 s, held 596.8 s)"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "emergency_defense",
+    "emergency_supply",
+    "supply_production"
+   ],
+   "checks": [
+    "game-22 258 s observation with 250/90 minerals",
+    "single Overlord per tick",
+    "inactive without doctrine_guard"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "worker_defense"
+   ],
+   "checks": [
+    "game 12 pulled-drone ratio 3 per ling, cap 18",
+    "game 16 pulled <= 12"
+   ]
+  },
+  {
+   "change_id": "C4",
+   "functions": [
+    "crisis_early_warning",
+    "hall_danger",
+    "evacuation_target",
+    "update_timing_doctrine"
+   ],
+   "checks": [
+    "game 00 crisis start: unsafe third hall, 22 drones to main",
+    "game 16 crisis: inactive, zero intent differences"
+   ]
+  },
+  {
+   "change_id": "C5",
+   "functions": [
+    "initial_state",
+    "update_timing_doctrine"
+   ],
+   "checks": [
+    "state_growth.py on 21 and 02",
+    "48 replays without exceptions",
+    "loader identity and UNIT_TYPES retained"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live SC2 game was run; win predictions rest on recorded determinism and replays.",
+  "C2-C4 effects after the first divergence are counterfactual and untested in games."
+ ]
+}

@@ -1,0 +1,281 @@
+{
+ "agent_name": "coding_agent",
+ "candidate_id": "stage1-multi-nocritic-gen3",
+ "decision": "candidate",
+ "editing_parent_id": "initial",
+ "evidence": [
+  "input/planner/plan.json changes C01-C10",
+  "input/parent/policy.py (initial)",
+  "input/evidence traces 00-07 initial used as replay fixtures",
+  "input/ids.json, input/API.md, input/python_sc2_reference.json, input/code_policy.py"
+ ],
+ "primary_hypothesis": "Implementing the plan as written makes the main army leave home: it fights in weapon range, commits to fights it starts, counter-attacks after a won defense and launches when maxed. A latched all-in read with roach/spine/queen defense should survive one-base roach all-ins. Continuous expansion and the Ultralisk transition should spend the late-game bank.",
+ "predicted_observable_change": "In games: fewer unit-target attack orders beyond weapon range (replay proxy 4% vs 75% for the parent); launches labelled counter_launch_after_defense / max_and_trade / anti_stall_150s; no plain move orders for regrouping units in contact; Overlords kept within 45% of the lane after 4:00; roach-first production and a natural Spine when the all-in read latches; 5th/6th bases after 13:00 or when maxed; an Ultralisk Cavern and Ultralisks after Hive; policy state below about 0.5 MB.",
+ "possible_regressions": [
+  "M04 thresholds replace the parent ratio<0.85 pre-commit rule; a hold of up to 8 s at ratio 0.7-1.0 can absorb damage before disengaging.",
+  "All-in evidence (e) (>=6 supply near our bases before 6:00) may latch on harassment and delay economy until a release rule fires; release fallback (iv) at 480 s is an added safeguard not stated in the plan.",
+  "Weapon ranges come from a constant table (ranges are not in the observation); Ultralisk/Zergling allowance 2.0-2.5 may still emit some unit targets slightly out of range.",
+  "Bank macro hatch is capped at 2 and statics depend on supply >= 180 with 1000+ minerals; extra spending may delay a remax.",
+  "Mean tick 52 ms on the longest recorded game (worst 190 ms) is higher than the pruned gen4-2 reference (12 ms) but well below the parent trace (p95 264 ms)."
+ ],
+ "offline_checks": [
+  "code_policy load of output/policy.py + root.json: OK (259 functions, name stage1-multi-nocritic-gen3)",
+  "ids.json validation of UNIT_TYPES, UPGRADES rows (upgrade/producer/ability), cast abilities 251/314/1664/1694/2338, range/weight tables: 0 mismatches; AST: 0 undefined calls",
+  "synthetic multi-tick behavior suite on real AcropolisLE observations (game 03 at 1/130/600/900 s, modified): 76/76 assertions pass",
+  "replay 01-initial full game (3058 ticks, non-causal): p95 40.1 ms, max 77.5 ms, final state 280 KB, out-of-range unit targets 35/798, S01 natural->main->return->done",
+  "replay 05-initial and 04-initial first 480 s: p95 8.5/10.9 ms; all-in read 05 set 200 s (b); 04 set 230 s (e), released 331 s (i)",
+  "replay 03-initial (earlier draft run, same combat code): p95 79 ms, state 228 KB, 12 launches incl. counter/max_and_trade/anti_stall",
+  "state_growth.py --match 00-initial --policy output: mean 51.9 ms, worst 190.5 ms, peak 465 KB, no monotonically growing key"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C01-identity-and-retention",
+   "functions": [
+    "initial_state",
+    "initialize_revision_state",
+    "observe_world"
+   ],
+   "checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads; root name stage1-multi-nocritic-gen3; bundle_sha256 9dc19cd7a167499cf7b44a0a9ba20f60865de922bc154158b33b6512e22509a5",
+    "parent 7-leaf parallel tree retained; ids.json check: 0 mismatches for UNIT_TYPES/UPGRADES/cast abilities; 0 undefined calls"
+   ]
+  },
+  {
+   "change_id": "C02-in-range-targeting",
+   "functions": [
+    "choose_weapon_target",
+    "weapon_range",
+    "in_weapon_range",
+    "target_tier",
+    "attack_move",
+    "fallback_attack_point",
+    "structure_target",
+    "ling_surround",
+    "home_role_control",
+    "queen_actions",
+    "combat_actions"
+   ],
+   "checks": [
+    "synthetic tmp_tests: C02 roach picks in-range Zergling, not out-of-range priority Hydralisk -> PASS",
+    "synthetic tmp_tests: C02 in-range priority tier (Hydralisk) beats in-range Zergling -> PASS",
+    "synthetic tmp_tests: C02/M03 keeps current target within range + 1 -> PASS",
+    "synthetic tmp_tests: C02/M03 switches when the held target leaves range + 1 -> PASS",
+    "synthetic tmp_tests: C02 baneling within 4 is top priority for non-Zerglings -> PASS",
+    "synthetic tmp_tests: C02 returns None when nothing is in range -> PASS",
+    "synthetic tmp_tests: C02 hydra hits Overlord at 6.2 (5 + 1.5 allowance) -> PASS",
+    "synthetic tmp_tests: C02 hydra without range upgrade misses at 6.8 -> PASS",
+    "synthetic tmp_tests: C02 hydra with Grooved Spines (134) hits at 6.8 -> PASS",
+    "synthetic tmp_tests: C02 overkill budget 1.2 x HP spreads the third roach -> PASS",
+    "synthetic tmp_tests: C02/M02 no unit-target attack beyond range + 1 while advancing -> PASS",
+    "synthetic tmp_tests: C02/M02 out-of-range units attack-move to points -> PASS",
+    "synthetic tmp_tests: C02/C03 regrouping units shoot an in-range enemy instead of moving -> PASS",
+    "replay 01-initial (non-causal): 35/798 unit-target attacks beyond range+allowance (parent 716/961); 03: 101/3246"
+   ]
+  },
+  {
+   "change_id": "C03-commit-disengage-and-regroup-defense",
+   "functions": [
+    "engagement_decision",
+    "local_engagement_metrics",
+    "engagement_committed",
+    "select_army_mode",
+    "begin_retreat",
+    "retreat_conversion",
+    "army_self_defense_threat",
+    "update_defend_episode",
+    "record_combat_exchange",
+    "counter_launch",
+    "launch_army",
+    "launch_blocked",
+    "damaged_unit_control"
+   ],
+   "checks": [
+    "synthetic tmp_tests: C03/M04 ratio >= 1.0 commits (engage) -> PASS",
+    "synthetic tmp_tests: C03/M04 committed fight holds >= 4 s and >= 3 s below 0.5 before retreat -> PASS",
+    "synthetic tmp_tests: C03/M04 ratio 0.7-1.0 holds then disengages after ~8 s -> PASS",
+    "synthetic tmp_tests: C03/M04 ratio < 0.7 disengages immediately -> PASS",
+    "synthetic tmp_tests: C03/M04 within 30 of a townhall the army never retreats -> PASS",
+    "synthetic tmp_tests: C03/M05 regroup with >= 2 enemy supply within 12 enters defend -> PASS",
+    "synthetic tmp_tests: C03/M05 defending regroup units attack, not move -> PASS",
+    "synthetic tmp_tests: C03/M06 chased retreat converts to defend after >= 4 s -> PASS",
+    "synthetic tmp_tests: C03/M06 an unchased retreat ends by 8 s (regroup) -> PASS",
+    "synthetic tmp_tests: C03/M07 defend episode records kills and ends after 5 s quiet -> PASS",
+    "synthetic tmp_tests: C03/M07 won defense launches an immediate counter-attack -> PASS",
+    "synthetic tmp_tests: C02/C03 regrouping units shoot an in-range enemy instead of moving -> PASS"
+   ]
+  },
+  {
+   "change_id": "C04-allin-read-and-defense",
+   "functions": [
+    "record_opening_facts",
+    "allin_evidence",
+    "update_allin_read",
+    "allin_active",
+    "allin_released_burst",
+    "allin_hold_point",
+    "allin_defense_production",
+    "allin_static_defense",
+    "schedule_allin_punish",
+    "execute_opening",
+    "overlord_natural_scout",
+    "worker_target",
+    "gas_demand",
+    "assign_roles"
+   ],
+   "checks": [
+    "synthetic tmp_tests: C04/A01(a) natural absent in [120,175] with sight sets the read -> PASS",
+    "synthetic tmp_tests: C04/A01(a) cleared by a natural with inferred start <= 150 (not a release) -> PASS",
+    "synthetic tmp_tests: C04/A01(b) Roach Warren inferred start <= 165 re-sets the read -> PASS",
+    "synthetic tmp_tests: C04/A01-release no timer release before 345 s -> PASS",
+    "synthetic tmp_tests: C04/A01-release (ii) at 345 s with natural seen and 8 roaches -> PASS",
+    "synthetic tmp_tests: C04/A01 standard natural/warren timings do not set the read -> PASS",
+    "synthetic tmp_tests: C04/A01-response larvae become Roaches, not Drones -> PASS",
+    "synthetic tmp_tests: C04/A01-response worker target capped at 22 -> PASS",
+    "synthetic tmp_tests: C04/A01-response gas demand 1 -> PASS",
+    "synthetic tmp_tests: C04/A01-response no tech, research or Lair while latched -> PASS",
+    "synthetic tmp_tests: C04/A01-response queen target 3-4 -> PASS",
+    "synthetic tmp_tests: C04/A01-response every mobile unit holds in the home role -> PASS",
+    "synthetic tmp_tests: C04/A01-response hold point within 12 of our natural -> PASS",
+    "synthetic tmp_tests: C04/B10 natural spine requested after the Roach Warren exists -> PASS",
+    "synthetic tmp_tests: C04 no Zergling scouting while latched -> PASS",
+    "synthetic tmp_tests: C04/S01 first Overlord moves to 9 cells from the enemy natural at 0:00 -> PASS",
+    "synthetic tmp_tests: C04/S01 stages natural -> main (175 s) -> return (210 s) -> PASS",
+    "synthetic tmp_tests: C04/S01 return ends (done) at the 0.35 lane point -> PASS",
+    "synthetic tmp_tests: C04/S01 Queen within 11 sends the Overlord home -> PASS",
+    "replay read log (non-causal): 05 set 200 s (b), 06 set 204 s (c), 04 set 230 s (e) released 331 s (i); 00/01/02/03/07 never set"
+   ]
+  },
+  {
+   "change_id": "C05-overlord-safety-and-supply",
+   "functions": [
+    "overlord_posts",
+    "overlord_post_actions",
+    "overlord_point_allowed",
+    "lane_projection",
+    "schedule_ling_scouting",
+    "scout_schedule",
+    "scout_actions",
+    "manage_supply",
+    "research_producers",
+    "research_eligible"
+   ],
+   "checks": [
+    "synthetic tmp_tests: C05/S02 no Overlord takes an enemy-side task after 4:00 -> PASS",
+    "synthetic tmp_tests: C05/S02 an Overlord beyond 0.45 of the lane is pulled back to our half -> PASS",
+    "synthetic tmp_tests: C05/S02 untasked Overlords are assigned own-half posts -> PASS",
+    "synthetic tmp_tests: C05/S02 posts stay within 0.45 -> PASS",
+    "synthetic tmp_tests: C05/E03 supply cap below used -> Overlord first -> PASS",
+    "synthetic tmp_tests: C05 Overlord speed research accepts an idle Hatchery/Lair -> PASS",
+    "synthetic tmp_tests: C05 Overlord speed eligible at Lair with 200/200 -> PASS",
+    "synthetic tmp_tests: C05 Overlord speed waits below a 200/200 bank -> PASS"
+   ]
+  },
+  {
+   "change_id": "C06-continuous-expansion-and-bank-use",
+   "functions": [
+    "growth_expansion_due",
+    "resource_bases_in_flight",
+    "expansion_slots_full",
+    "select_expansion",
+    "evaluate_replacement",
+    "selected_gas_targets",
+    "bank_spending",
+    "bank_static_defense",
+    "mining_capacity"
+   ],
+   "checks": [
+    "synthetic tmp_tests: C06/E05 fifth base: not before 13:00, due at 13:20 with 55+ workers and 500 minerals, not at 450 minerals -> PASS",
+    "synthetic tmp_tests: C06/E05 no expansion while home quiet < 15 s -> PASS",
+    "synthetic tmp_tests: C06/E05 maxed rule: 180 supply and 800 minerals -> base 6 -> PASS",
+    "synthetic tmp_tests: C06/E05 two bases may be in flight at >= 2000 minerals -> PASS",
+    "synthetic tmp_tests: C06/E07 bank > 1000 at >= 180 supply builds Spores/Spines at mining bases -> PASS",
+    "synthetic tmp_tests: C06/E02 gas > 2000 with < 300 minerals caps each extractor at 1 worker -> PASS",
+    "synthetic tmp_tests: C06/E02 restores the persistent targets below 600 gas -> PASS"
+   ]
+  },
+  {
+   "change_id": "C07-hive-ultralisk-transition",
+   "functions": [
+    "next_technology",
+    "late_army_type",
+    "late_army_shares",
+    "next_army_type",
+    "research_eligible",
+    "upgrade_line_busy",
+    "ravager_bile"
+   ],
+   "checks": [
+    "synthetic tmp_tests: C07 Ultralisk Cavern build intent after Hive with a 1000/600 bank -> PASS",
+    "synthetic tmp_tests: C07 no Cavern with 3 mining bases and < 1000 minerals -> PASS",
+    "synthetic tmp_tests: C07 Cavern with 4 mining bases -> PASS",
+    "synthetic tmp_tests: C07 with the Cavern ready, Ultralisks are produced first (gas >= 200) -> PASS",
+    "synthetic tmp_tests: C07 no Ultralisk below 200 gas -> PASS",
+    "synthetic tmp_tests: C07 Chitinous Plating eligible at the Cavern with Hive -> PASS",
+    "synthetic tmp_tests: C07 melee upgrades wait for two Ultralisks -> PASS",
+    "synthetic tmp_tests: C07 late shares ultra 30 / hydra 40 / roach 25 / ravager 5 (no air) -> PASS",
+    "synthetic tmp_tests: C07 late shares shift to hydra 45 under air -> PASS",
+    "ids.json: 93 ULTRALISKCAVERN, 109 ULTRALISK, 4/265 CHITINOUSPLATING, 88/263 ANABOLICSYNTHESIS, 53-55/1186-1188 melee"
+   ]
+  },
+  {
+   "change_id": "C08-max-and-trade-launch",
+   "functions": [
+    "max_trade_launch",
+    "track_army_peak",
+    "remax_active",
+    "army_production",
+    "launch_army",
+    "select_army_mode"
+   ],
+   "checks": [
+    "synthetic tmp_tests: C08 maxed army (>= 180 supply, >= 100 army) launches an assault without home cover -> PASS",
+    "synthetic tmp_tests: C08/E03 remax active after a trade below 70% of peak -> PASS",
+    "replay 03-initial (non-causal): launches include counter_launch_after_defense, max_and_trade, anti_stall_150s"
+   ]
+  },
+  {
+   "change_id": "C09-state-pruning",
+   "functions": [
+    "prune_state",
+    "prune_own_unit_records",
+    "prune_scout_tasks",
+    "prune_histories_and_timers",
+    "prune_memory_and_builds",
+    "observation_index",
+    "finish_engagement"
+   ],
+   "checks": [
+    "synthetic tmp_tests: C09 attack_targets bounded by live units -> PASS",
+    "synthetic tmp_tests: C09 tasks flat under churn: 300 tasks added, unassigned ones kept only 180 s -> PASS",
+    "synthetic tmp_tests: C09 formation geometry only for the current route/rally version -> PASS",
+    "synthetic tmp_tests: C09 own_last_seen is a 30 s window (16 replaced units per 3.6 s) and roles bounded by live units -> PASS",
+    "synthetic tmp_tests: C09 state bytes do not grow with elapsed ticks -> PASS",
+    "synthetic tmp_tests: C09 enemy memory bounded by the 120 s window -> PASS",
+    "synthetic tmp_tests: C09 pruning size samples -> PASS",
+    "state_growth.py --match 00-initial --policy output: 6721 ticks, mean 51.9 ms, worst 190.5 ms, total state peaks 465 KB at 23992 loops and falls to 327 KB; no key rises while own_units levels off (parent trace recorded 5.4 MB final state)"
+   ]
+  },
+  {
+   "change_id": "C10-deferred",
+   "functions": [
+    "next_army_type",
+    "late_army_type"
+   ],
+   "checks": [
+    "deferred per plan: AST check shows next_army_type returns only 105/107/110/112 and late_army_type only 109; no Lurker/Infestor/Viper/Brood Lord production or burrow added"
+   ]
+  }
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "interface_notes": [
+  "Weapon range and enemy upgrades are not observed; GROUND_RANGE/AIR_RANGE tables plus own upgrades (Grooved Spines 134) are used. The plan note \"+1 weight per enemy upgrade\" is not implemented because enemy upgrades are not observable.",
+  "Replays feed recorded parent observations, so our intents have no effect there; they measure decision timing, targeting rates and performance, not outcomes."
+ ],
+ "unresolved_limitations": [
+  "No live SC2 game was run (forbidden in this call); all behavior checks are synthetic or non-causal replays.",
+  "The S01 natural-absent evidence (a) was exercised only in synthetic tests; the parent traces never had an Overlord at the enemy natural."
+ ]
+}

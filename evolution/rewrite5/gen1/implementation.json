@@ -1,0 +1,133 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "rewrite5-gen1",
+ "editing_parent": "stage2-run1-gen5",
+ "evidence": [
+  "Parent 8W/7L/1TL vs CheatInsane Zerg. Every early loss (6 of 7) follows early aggression (safe branch, or aggression flagged at 209 s) with 14-27 drones at 10:00; greedy games without aggression went 6/6.",
+  "Replaying the parent on its recorded observations reproduces the cause: manage_larva tries an army unit first and stops when it cannot afford it, and safe-branch gas staffing banks 440-760 gas (seed 008: 14-16 drones 3:00-11:40 with 10-18 idle larvae).",
+  "Attacks before 12:00 sized against a decayed estimate lost 26-67% of the army (seeds 002/013/014); CheatInsane army value 4000-7700 at 10:00 in engine replays."
+ ],
+ "primary_hypothesis": "A drone floor with a priority token, plus the shared gas, supply and research rules, lets early-aggression games reach 38-48 drones by 8:00-10:00 behind Queens, spines and Roaches. An attack gate sized to CheatInsane's army growth keeps that army for the home fights that decide these games. The parent's winning path is otherwise unchanged.",
+ "predicted_observable_change": "In early-aggression games: ready_drones_at_300 about 22-26 (parent 16-24); drones at 10:00 at least 38 (parent 14-43); gas bank at 5:00-8:00 usually at most 350 (parent 440-760); 4 Queens by about 4:00; third base at 30 drones; no 6:30 counterattack below 20 supply or 0.6x prior; no 8:50-9:30 attack below 0.8x prior. In greedy games without aggression, the opening and economy match the parent; the first difference is an A1 attack block (seed 001: 11:06).",
+ "possible_regressions": [
+  "Drone-first below the floor may lose a bane bust at 3:50-4:30 or 6:10-7:15 before emergency production arrives.",
+  "A1 may hold a winning army at home between 9:00 and 12:00 (stale force from 10:30 and maxed attacks still launch).",
+  "Thinner gas in the safe branch could delay Roach/Lair gas.",
+  "Extra Overlords and Queens early cost minerals."
+ ],
+ "offline_checks": [
+  "T1 below-floor no-threat: candidate trains drones, parent does not PASS",
+  "T1 below-floor no-threat: no larva army unit (Queens are hatchery-trained) PASS",
+  "T2a token even + 60 minerals: one drone, token -> 1 PASS",
+  "T2b token odd (army turn) + 60 minerals: no drone steals the roach minerals, token stays 1 PASS",
+  "T2c token odd + 130 minerals: roach then drone (1:1 mix) PASS",
+  "T3 emergency: home_unfavorable set and army trained, no drones PASS",
+  "T4 greedy win 001: identical intents 4:00 until an A1 prior block (no larva/macro change) PASS",
+  "T5 safe branch gas 582/minerals 55: candidate gas_per <= 1, parent 2 PASS",
+  "T6a prior gate 8:50 own 48.7 blocked PASS",
+  "T6b prior gate 8:50 own 70 allowed PASS",
+  "T6c prior gate off from 12:00 PASS",
+  "T7a counterattack 6:36 own 14 supply 17.5 blocked (seed 002) PASS",
+  "T7b counterattack 6:37 own 25.6 supply 27.5 allowed (seed 004) PASS",
+  "T7c counterattack after 12:00 uses parent rule only PASS",
+  "T7d parent defend_peak >= 6 still required PASS",
+  "T8a third base under aggression waits for 30 drones PASS",
+  "T8b third base under aggression at 30 drones, 30 s quiet PASS",
+  "T8c third base blocked 10 s after a home threat PASS",
+  "T8d no aggression: parent rule 24 drones PASS",
+  "T8e hold blocks PASS",
+  "T9 drone schedule 8:00 = 41 normal / 38 after early aggression PASS",
+  "T9b drone floor inactive from 12:00 PASS",
+  "T10 queen target under aggression >= towns+2, parent capped PASS",
+  "T11 larva_turn in 0..5 and tag-keyed maps hold only live own tags (seed 005 full game) PASS",
+  "Full-tree replay of all 16 recorded parent traces (complete games, 1797-6721 ticks each) through the candidate via code_policy.PolicyInstance: no exceptions, every intent validated; policy tick p95 1.4-6.5 ms, max 13.4 ms; state 10-48 KB peak, last 10-32 KB.",
+  "state_growth.py --match seed-700900007 --policy output (longest game, 2400 s): mean 2.6 ms, worst 11.9 ms; no key grows with elapsed time (largest: enemy_units/enemy_structs bounded by visible/remembered enemy, last_cmd by own units).",
+  "Parent-vs-candidate intent comparison on identical recorded observations: seeds 008/014/009 gain drone intents where drones were below the floor (e.g. 008 8:00-10:00); seed 001 (greedy win) intents are identical 0:00-11:06 except for 2 Zerglings -> drones at 3:00-4:00.",
+  "Army-mode replay: candidate blocks counterattacks at 6:28-6:36 with own 14.0/15.8 (seeds 002/013), keeps 004/014 counterattacks (25.6/30.7), and blocks the 8:50 48.7-strength attack in 014 (benchmark 54.0)."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "E1",
+   "functions": [
+    "drone_schedule_value",
+    "drone_floor",
+    "early_aggression_seen",
+    "drone_target",
+    "plan_strategy",
+    "floor_larva_mode",
+    "floor_larva_pick",
+    "train_below_floor",
+    "manage_larva",
+    "initial_state"
+   ],
+   "checks": [
+    "T1 below-floor no-threat drones first (parent trains Roach)",
+    "T2a-c token 1:1 mix, no minerals stolen from the army turn",
+    "T3 emergency army-first",
+    "T4 seed 001 identical intents above the floor",
+    "T9/T9b schedule values and floor off at 12:00",
+    "T11 larva_turn bounded 0..5 over seed 005",
+    "parent-vs-candidate intent comparison seeds 001/008/009/014"
+   ]
+  },
+  {
+   "change_id": "E2",
+   "functions": [
+    "greedy_gas_schedule",
+    "gas_target",
+    "update_gas_staffing",
+    "supply_margin",
+    "research_blocked",
+    "manage_larva"
+   ],
+   "checks": [
+    "T5 safe-branch gas 582/minerals 55 -> gas_per 0 (parent 2)",
+    "full replay of 16 traces without exceptions"
+   ]
+  },
+  {
+   "change_id": "E3",
+   "functions": [
+    "third_base_due",
+    "structure_plan"
+   ],
+   "checks": [
+    "T8a-e third base rule (30 drones + 20 s quiet under aggression; parent 24-drone rule otherwise; hold blocks)"
+   ]
+  },
+  {
+   "change_id": "E4",
+   "functions": [
+    "queen_target",
+    "early_aggression_seen"
+   ],
+   "checks": [
+    "T10 seed 008 at 3:25: queen target 4 (parent 3)"
+   ]
+  },
+  {
+   "change_id": "A1",
+   "functions": [
+    "enemy_prior_strength",
+    "prior_attack_ok",
+    "counterattack_allowed",
+    "update_army_mode"
+   ],
+   "checks": [
+    "T6a-c prior gate (8:50 own 48.7 blocked at 54.0; 70 allowed; off from 12:00)",
+    "T7a-d counterattack gate (002 blocked, 004 allowed, parent rule after 12:00 and defend_peak kept)",
+    "army-mode replay on seeds 002/004/013/014"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live SC2 games were run in this call. Win-rate effects and the calibration of the schedule and prior are untested.",
+  "Replaying recorded observations cannot show how the candidate's own commands change later observations.",
+  "P3 (late-game answer to Ultralisk/Viper/Infestor) is deferred."
+ ]
+}

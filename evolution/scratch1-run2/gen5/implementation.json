@@ -1,0 +1,150 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch1-run2-gen5",
+ "parent_id": "scratch1-run2-gen4",
+ "evidence": [
+  "Parent gen4 went 19/24; it lost 05 CheatVision and 07/15/23 CheatInsane (plan E1).",
+  "Traces 15/23/07: drones flat with 8-48 idle larvae, minerals near 0 and 200-708 gas banked between 4:00 and 12:00 (plan E2, E4, E5).",
+  "Trace 23: Zerglings kept being made after the Roach Warren was ready, and 30 lings died to banelings. Trace 05: enemy Roaches seen at 3:35-4:05 set no intel flag (plan E2, E3).",
+  "Offline: 24-trace replay and state_growth checks of the final policy (plan E8); toy closed-loop calibration (plan E9)."
+ ],
+ "primary_hypothesis": "Economy-first larva allocation with a small hard army floor, a build-mode gate on optional spending and demand-based gas raise drones by 6-15 at 7:00-9:00. Roach-first answers to scouted or real early aggression hold the 3:50-4:45 timings. Together these convert the parent's cheat-level losses without weakening the retained wave/posture/hunt army behavior.",
+ "predicted_observable_change": "Compared with the parent: higher ready_drones_at_600 (>= +5), lower vespene_at_300/600, state gas_off True during gas floats, intel early_roaches when Roaches are seen before 4:30, 2 spines plus 4-6 roaches (not lings) after the Warren under early aggression, a third base delayed under scouted aggression, the Pit by 9:00-11:00 and a Hive in long games. The first wave is still forced at 6:00, and the army leaves home in waves as in the parent.",
+ "possible_regressions": [
+  "Thinner army at 6:30-9:00 (toy: ~16-36 vs ~32-48 army supply) may lose bases to unseen mid-game pokes.",
+  "Den, Lurker Den and +1 may slip 30-60 s in build mode.",
+  "The early-roach flag costs 2 spines + 4-6 roaches and delays the third against AIs that build roaches without attacking.",
+  "Gas on/off hysteresis moves drones and loses some mining time."
+ ],
+ "offline_checks": [
+  "code_policy.py load of policy.py + root.json (via the replay harness): OK, name scratch1-run2-gen5.",
+  "Replay of the final policy over all 24 gen4 traces (recorded observations): 0 exceptions, 0 bad intents (non-own actor, invisible target, off-map point), p95 0.88-3.78 ms, max 20.2 ms, final state 4.1-14.7 KB.",
+  "state_growth.py --policy output on 07-zerg-4 and 06-zerg-2: mean 1.0/1.5 ms, worst 7.2/9.2 ms, total state <= 17 KB, no key growing with time beyond live tumors.",
+  "25 synthetic fixtures S1-S15b (multi-tick where relevant), all PASS; assertions listed per change in implementation_map.",
+  "Targeted replays: trace 05 early_roaches set at ~200 s; trace 15 gas_off engages and incoming = 58 at 600 s; trace 23 decisions inspected.",
+  "Toy closed-loop economic model (no combat) for parent vs candidate, 'none' and CheatInsane-like scenarios to 10:00: no deadlocks, 1 rejected intent; numbers in plan E9. Not SC2 evidence. The candidate toy run showed upgrade 59 twice because the toy uses a fake research ability ID that the policy cannot see; real orders carry the research ability, and the duplicate check is unchanged from the parent."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "hard_army_floor",
+    "econ_minimum",
+    "larva_choice",
+    "larva_production",
+    "army_floor",
+    "economy_recovery",
+    "update_world"
+   ],
+   "checks": [
+    "S1 drones first above hard floor",
+    "S2 threat -> roaches, econ 0, hard >= 30",
+    "S12 hard floor 24 at 8:00 -> roaches",
+    "S13 schedule met -> army",
+    "S14 supply 185 -> econ 0",
+    "S15/S15b estimate term 37.5 / table 17.33",
+    "toy sim drones 44/52/59/66 at 6-9 min (CI-like)"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "structure_plan",
+    "tech_construction",
+    "research_upgrades",
+    "forward_spine_intents",
+    "queen_target",
+    "queen_production"
+   ],
+   "checks": [
+    "S7 build mode: no research/Evo reservation, drones trained",
+    "S7b normal reservation retained at 50 drones",
+    "S11 build-mode forward spines <= 1"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "update_gas_float",
+    "gas_wanted",
+    "gas_worker_limit",
+    "extractor_target",
+    "initial_state"
+   ],
+   "checks": [
+    "S6 gas_off at 400/50 with gas drones returned",
+    "S6b holds at 200",
+    "S6c resumes below 150",
+    "trace 15 replay gas_off engages"
+   ]
+  },
+  {
+   "change_id": "C4",
+   "functions": [
+    "update_intel",
+    "update_pressure",
+    "structure_plan",
+    "emergency_defense",
+    "emergency_roach_target",
+    "emergency_units",
+    "choose_army_unit",
+    "desired_bases"
+   ],
+   "checks": [
+    "S4 pressure + Warren -> >= 4 roach eggs, 0 lings",
+    "S5 banes + Warren building -> <= 6 ling eggs, no drones",
+    "S8/S8b early_roaches -> prepare until 5:30",
+    "S9/S9b third delayed under prepare only",
+    "trace 05 replay early_roaches at ~200 s"
+   ]
+  },
+  {
+   "change_id": "C5",
+   "functions": [
+    "incoming_supply",
+    "update_world",
+    "hard_army_floor",
+    "econ_minimum",
+    "desired_bases",
+    "expansion_construction"
+   ],
+   "checks": [
+    "S3 incoming 16 -> econ 0, hard 20, roaches",
+    "S3b army at enemy natural -> incoming 0",
+    "S3c expiry after 15 s",
+    "trace 15 replay incoming 58 at 600 s"
+   ]
+  },
+  {
+   "change_id": "C6",
+   "functions": [
+    "structure_plan"
+   ],
+   "checks": [
+    "S10 Pit gate at 545 s/52 drones yes, 600 s/40 no, 661 s/40 yes"
+   ]
+  },
+  {
+   "change_id": "C7",
+   "functions": [
+    "initial_state",
+    "update_intel",
+    "update_world"
+   ],
+   "checks": [
+    "24-trace replay: 0 errors, 0 bad intents",
+    "state_growth.py on 07-zerg-4 and 06-zerg-2 bounded <= 17 KB",
+    "root.json name = candidate_id"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live SC2 games were run; all floors and thresholds (HARD_FLOOR, ECON_MIN, gas hysteresis, 15 s incoming window) need calibration from games.",
+  "Incoming detection only works when an enemy army is seen in our half; unseen approaches are still first answered at our bases by the threat floor."
+ ]
+}

@@ -1,0 +1,105 @@
+{
+  "agent_name": "critic_agent",
+  "candidate_id": "stage1-multi-nopostmortem-gen1",
+  "editing_parent_id": "initial",
+  "task": "review",
+  "revision": 1,
+  "review_gate": "high_only",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "plan_alignment_note": "policy.py implements the revised C1, C2 (X1-X4, BO13X, A8), C12 and C13 as written, and keeps C3-C11 as reviewed. One small deviation: the early-army fact uses 22 tiles from the enemy start where plan BO12 says 30 (CR-06, low). The remaining C13 cycling (CR-03) follows the plan's own lock-exit rule ('supply >= 190 with minerals >= 2000'). That rule contradicts the plan's acceptance line 'no more than 2 consecutive max/bank launches into the same remembered force', so the inconsistency is inside the plan; code and plan agree.",
+  "checks": [
+    {"id": "K1_loader_identity", "result": "pass", "detail": "The candidate loads through code_policy.PolicyInstance. root.json name = request.json candidate_id = stage1-multi-nopostmortem-gen1. Full-tree replays of seeds 4, 5, 6, 7 and 8 ran with no exception. Note: INPUT has no TASK.md; the call limit came from the call header (21600 s)."},
+    {"id": "K2_CR01_latch_exit_seed5", "result": "pass", "detail": "Seed-700400005 replayed through the candidate. The latch enters at 207.5 s (early_army_outside_main_9l_0r) and exits at 360.0 s (X3_deadline_6_00_quiet: quiet 55.7 s, 7 roaches). worker_target is 26 before the exit, 35 at 360 s, 38 at 380 s and 44 at 580 s. expansion.reason is 'third' from 360 s and 'fourth' at 660 s. The army leaves natural_hold at 360 s and launches (ratio) at 439.6 s. phase_mid_game at 511.4 s, late_game at 780 s. The hard 7:00 exit is at policy.py:1759."},
+    {"id": "K3_post_exit_lair_decision", "result": "pass_with_caveat", "detail": "Same replay, with the parent's Lair turned back into a Hatchery from 300 s on. next_technology returns {'train', 100} on the exit tick (360.0 s, 195 gas). No Lair intent was sent by 470 s, because the parent's world never held 150 minerals at a moment when the army_floor reservation was free (tech_wait['100'] = 399.6). The decision path is correct. Whether live spending reaches the Lair within 90 s of the exit is unverified."},
+    {"id": "K4_CR02_ledger", "result": "pass", "detail": "update_attack_ledger (policy.py:1718-1727) adds each tag once per latch, and exit_safety_latch clears 'counted' (1771). record_enemy_losses (1049-1079) credits completed army units, queens, spines and spores within 9 (KILL_CREDIT), and home credit counts townhalls under construction (build_progress > 0)."},
+    {"id": "K5_CR03_kinematic_relaunch", "result": "fail_nonblocking", "detail": "Multi-tick fixture: seed-700400004 observation at 735 s. Own units move at unit speed toward their commanded point or unit, with no teleporting. A stationary group of 160 enemy roaches sits at (110.6, 75.0), 30% of the way from the enemy natural toward ours, about 23 tiles from staging. Enemies are visible within 11 tiles, remembered enemy structures are physically present, attrition is simple, and supply is held at 190. With 1000 minerals: failed_launch_1 at 758.6 s, a redirected launch at 764.3 s, failed_launch_2 and trade_lock at 764.6 s, a hold at staging until the lock_timeout launch at about 855 s (90 s). This matches the plan. With 2500 minerals: same sequence up to the lock, then the 190/2000 lock exit relaunches about 1 s after the army regroups (failed_launch_3 at 770.7 s). From 765 s to 1030 s launches go from 3 to 35 and failed_launches reaches 13, while the army centre moves back and forth 16-23 tiles from the same force. See CR-03."},
+    {"id": "K6_attack_departure", "result": "pass", "detail": "Same fixture: the ratio launch at 728.9 s advances the core of 46 from 51 to 11 tiles of the enemy force in 15 s, engages, and retreats on ratio_below_0_6_for_3s. In the seed-5 replay the post-exit army launches at 439.6 s; in the seed-8 replay a counter launch happens at 296.8 s. Departure and approach are functional. The first launch in standard games (728.9 s in the seed-4 replay) depends on the parent's army size in those worlds, so it is unassessed until live games."},
+    {"id": "K7_state_growth_long_game", "result": "pass", "detail": "state_growth.py --match seed-700400004 --policy candidate --every 600: 6453 ticks, mean 12.5 ms, worst 62.2 ms. Total state is 40 -> 137 -> 95 KB. Every key levels off or falls as own_units falls from 250 to 161; enemy_structures peaks at 6 KB. New collections have removal paths: safety.counted is cleared on exit; safety.a8_spines is pruned after 20 s quiet or when the base dies (prune_a8_spines); failed_force is reset on success or structure kill; avoid_point is replaced on every launch; trades is trimmed to [-4:]; failed_launch milestone names are capped at 3."},
+    {"id": "K8_tick_cost", "result": "pass", "detail": "Seed-5 replay to 1000 s: p95 15.6 ms, max 25.7 ms. Seeds 6 and 7 to 480 s: p95 3.0-3.1 ms. Diagnostic only; same machine."},
+    {"id": "K9_aggression_seeds_6_7", "result": "unassessable_offline", "detail": "The seeds 6 and 7 replays classify 'incomplete' at 165 s, because the candidate's scouts do not move in parent observations. Their first home contact is at about 220 s. Whether the drone scout sees the 1:58 warren before 2:45 in live games remains untested (CR-04)."}
+  ],
+  "issues": [
+    {
+      "id": "CR-03",
+      "severity": "medium",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json C13 requirement 3 ('Launch again at supply >= 190 with minerals >= 2000, or ratio >= 1.0, or 90 s'); policy.py launch_check 3689-3696, relaunch_after_failure 3733, retreat_progress 4067-4071",
+      "explanation": "C13 fixes the cycle only when the bank is below 2000. The lock's first exit (supply >= 190 and minerals >= 2000) is the normal state of a maxed late-game army; parent long games banked 7.7-28k at 200/200. In that state the trade lock releases on the tick after the army regroups. The 1-failure gate (0.75 ratio or redirect) only applies when failed_launches == 1. Max and bank launches also skip the 10 s regroup. As a result, a maxed army facing a stronger standing force walks to contact range, retreats with no trade, and relaunches every 5-10 s. Two smaller parts belong to Coding. First, a relaunch can start while 25% of the core is still within contact range (retreat arrival needs only 75% of supply within 12 of staging); failed_launch_2 came 0.3 s after the redirected launch. Second, the redirect checks only that the objective is at least 25 tiles from the force, not that the route avoids it.",
+      "evidence": [
+        "Kinematic fixture, seed-4 observation at 735 s, 160 stationary enemy roaches 23 tiles from staging, supply 190, minerals 2500: failed_launch_1 at 758.6 s, redirected_launch at 764.3 s (objective at the enemy main 142.5,33.5), failed_launch_2 and trade_lock at 764.6 s, failed_launch_3 at 770.7 s. Launches go from 3 to 35 between 765 and 1030 s and failed_launches reaches 13, with the army 16-23 tiles from the same force.",
+        "Same fixture with minerals 1000: lock at 764.6 s, gather with gathering_no_launch_trigger from 770 to 850 s, then a lock_timeout launch at about 855 s. The 90 s hold works only below 2000 minerals.",
+        "Fixture limits: straight-line movement, no regeneration, a stationary enemy, supply and minerals held fixed. Cycle length depends on the distance from staging to the force; a force near the enemy natural gives roughly 40 s cycles."
+      ],
+      "expected_behavior": "Per the plan's C13 acceptance: no more than 2 consecutive max/bank launches into the same remembered force without an objective change or a hold, even when maxed with a bank.",
+      "actual_behavior": "With 190 supply and 2000 or more minerals, the launches continue without limit, and each cycle costs marching time with no trade.",
+      "repair_requirement": "Planner: make the lock's 190/2000 exit apply only after a minimum hold (for example 30-45 s), or only when the force has been reinforced since the lock (supply or power above the value at lock time), or require view ratio >= 0.75 against failed_force for every max/bank relaunch while failed_launches >= 1. Coding: require at least 90% of the core within 12 of staging and no core unit within contact range before a relaunch. Verify with the 2500-mineral fixture above: at most 2 launches into the same force before a hold of 30 s or more."
+    },
+    {
+      "id": "CR-04",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan.json BO12/C1; policy.py overlord_watch 3277-3308, observe_enemy_natural 898-929, classify_early_build 1645-1681",
+      "explanation": "The geometry part is fixed: the watch point is 8 tiles from the enemy natural, viewers count within 10, and absence needs 3 s of continuous viewing. Latch entry accuracy is still unverified before games. The overlord flies about 125 tiles at 0.902 per second, so it arrives around 2:18. That is close to the 2:21-2:24 natural timing of the aggressive builds, so natural absence is a race. In seed-6-type games the enemy army leaves the main after 3:45 (first fight at 4:09), which means only a warren seen by the drone scout before 2:45 can trigger the latch.",
+      "evidence": [
+        "The seed 5, 6 and 7 replays all classify 'incomplete' at 165 s ('no_enemy_facts_by_2_45'); the candidate's scouts do not move in parent observations. Seed 5 latches through the early-lings rule at 207.5 s.",
+        "seed-700400006 digest: enemy RoachWarren at 1:58, natural at 2:21, first engagement at 4:09.",
+        "Map geometry: our overlord starts at (36.5,135.5); the watch point is at about (137.3,62.0)."
+      ],
+      "expected_behavior": "In live traces, facts.enemy_natural is set by 2:30 in at least 7 of 8 games, and latch entry matches the replay AI's warren and natural times.",
+      "actual_behavior": "Unverified before games.",
+      "repair_requirement": "No pre-game change. After games, compare the milestones early_build_classified, enemy_natural_fact and drone_scout_point_N with the replay build timings."
+    },
+    {
+      "id": "CR-05",
+      "severity": "low",
+      "category": "risk",
+      "owner": "coding_agent",
+      "blocking": false,
+      "location": "policy.py update_production_mode 1925 (threat = ... or home.enemies and home.ratio < 1.0), A8 milestone 1936-1939",
+      "explanation": "Any visible enemy army unit within 25 of a townhall starts the E2/A8 army-only switch, held for 20 s, when no own army is within 16 (home ratio 0). A single scouting zergling (0.5 supply) therefore stops drone production for 20 s and is logged as a post-latch wave. After the catch-up this costs a few larvae per scout. It is not a game-losing defect, but it weakens BO13X droning and makes the a8_post_latch_wave milestone misleading for post-game analysis.",
+      "evidence": [
+        "Seed-5 replay: milestone a8_post_latch_wave at 384.6 s with enemy_supply 0.5 and home_ratio 0.0; production_mode is army_only at 400 s and balanced at 420 s."
+      ],
+      "expected_behavior": "Army-only switches respond to a real wave (for example enemy combat supply >= 2, or damage to own units or structures).",
+      "actual_behavior": "A single ling triggers 20 s of army-only production.",
+      "repair_requirement": "Require enemy combat supply >= 2, or home_damage, for the home-ratio branch of the threat test. Log A8 only for real waves. Verify on the seed-5 replay that 384.6 s no longer logs a wave."
+    },
+    {
+      "id": "CR-06",
+      "severity": "low",
+      "category": "risk",
+      "owner": "coding_agent",
+      "blocking": false,
+      "location": "policy.py remember_enemies 851-853",
+      "explanation": "Plan BO12 counts early lings and roaches 'farther than 30 from the enemy start'. The code uses 22. The enemy natural on Acropolis is about 25 tiles from the enemy start, so lings gathered at the enemy's own natural count as 'outside the main'. That can cause false latches in ling-heavy standard openings. The cost of a false latch is now bounded by the 6:00/7:00 exits.",
+      "evidence": [
+        "policy.py:851 'distance(e, enemy_home) > 22'; plan.json BO12 says 'farther than 30 from the enemy start'.",
+        "Map: enemy natural (144.5,58.5) to enemy start (142.5,33.5) is 25.1 tiles."
+      ],
+      "expected_behavior": "Use the planned threshold of 30.",
+      "actual_behavior": "The threshold is 22.",
+      "repair_requirement": "Change the threshold to 30 (or have Planner approve 22 explicitly). Verify that the seed-5 latch entry (lings outside the main at 207 s) is unchanged."
+    }
+  ],
+  "resolved_issues": [
+    {
+      "id": "CR-01",
+      "evidence": "Seed-700400005 replay through the candidate: the latch enters at 207.5 s and exits at 360.0 s (X3_deadline_6_00_quiet). worker_target is 35 at 360 s, 38 at 380 s and 44 at 580 s; expansion.reason is 'third' from 360 s; natural_hold ends at 360 s; the first launch is at 439.6 s; phase_mid_game at 511.4 s. In the replay with the Lair removed, next_technology returns Lair on the exit tick. Exits X1/X2/X4 and the 7:00 deadline are at policy.py:1749-1762, and the latch is never re-entered once exited_at is set (1663)."
+    },
+    {
+      "id": "CR-02",
+      "evidence": "policy.py:1718-1727 counts each tag once per latch in safety.counted, which is cleared at exit (1771). record_enemy_losses (1049-1079) credits spines, spores, queens and army units within 9 (completed only), and home credit counts townhalls under construction. In the seed-5 replay, entered_value stays at 950 at the exit despite the loitering ling/bane group."
+    }
+  ],
+  "historical_notes": [
+    "Registered prior issues were CR-01 to CR-04 (strategy_context.review_issue_context). CR-01 and CR-02 are resolved with replay and code evidence. CR-03 (medium) and CR-04 (low) are retained with updated evidence. CR-05 and CR-06 are new and low. Plan labels C1-C13, BO13S/BO13X, A8, X1-X4 and P1-P5 are plan identifiers, not review issues.",
+    "Gate high_only: no critical or high issue remains, so the verdict is approve. Medium and low issues are nonblocking feedback for the next round.",
+    "This is a pre-game review in the no_postmortem ablation and claims no game performance. All replay checks feed the parent's recorded observations to the candidate, so the candidate's commands never change those worlds. The C13 result comes from a simplified kinematic fixture, not a game.",
+    "Per AGENTS.md, after games Critic must confirm real attacks from replay records (leaving base, advance, contact, structure damage). A launch in an offline fixture does not count."
+  ]
+}

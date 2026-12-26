@@ -1,0 +1,41 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "rewrite3-gen1",
+  "editing_parent_id": "stage2-run1-gen5",
+  "evidence": [
+    "Parent 8-7-1 vs CheatInsane Zerg; the 8 Baneling-opener games went 1 win / 1 time limit / 6 defeats (evidence/DIGEST.md, per-game digests).",
+    "Offline replay of the parent on the seed-8 trace: Roach-only spending with 9-16 idle larvae, 0-125 minerals and 366-730 gas from 285 s to 615 s; safe-branch gas hysteresis kept 2-3 workers per extractor.",
+    "Policy state transitions: early counterattacks at 388-405 s with 17-31 supply in seeds 2, 4, 7, 13, 14 (3 of 4 resolved ones lost 9-11 Roaches)."
+  ],
+  "primary_hypothesis": "Guaranteeing drones a share of larvae while the economy is below a time floor and no home fight is on, thinning banked gas, keeping 2 Queens per base after early aggression and holding small early counterattacks lets Baneling-opener games reach the parent's winning drone counts and its Lurker mid/late game.",
+  "predicted_observable_change": "Baneling-opener games: >= 26 drones at 6:00 and >= 38 at 10:00, vespene_at_600 <= 300, >= 3 queens at 300 s, no attack before 450 s with < 30 supply, Lair before 7:30. Non-Baneling games: mostly unchanged decisions (offline: seeds 1, 15, 16 identical; in 180-720 s the floor is active for 28-182 of 1513 ticks in seeds 3, 5, 11 and for 540 ticks in seed 10, 330 in seed 6, where drones were below the floor).",
+  "possible_regressions": [
+    "Too few Roaches at the AI's ~6:15 Zergling/Baneling wave because larvae went to drones.",
+    "Protected third Queen delays early drones by 150 minerals.",
+    "Thinner gas delays Lair or Roach speed.",
+    "Seed-4-like early counterattack wins become longer games."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads; root name rewrite3-gen1; UNIT_TYPES contains every parent entry.",
+    "tmp_tests.py (removed after use): 41/41 assertions passed - larva_split 3:1 and 2:1 patterns; economy_floor_active reasons active/met/home_threat/core (eggs counted)/outnumbered/time/end_game; counterattack_allowed held at 400 s with 27 supply vs est 30, allowed with 40 supply/60 own, parent rule after 450 s; aggression_queens 4/6/0/expired.",
+    "Multi-tick fixture from the seed-8 400 s observation with 10 added Roaches and 24 free supply: 60 minerals -> 1 drone; 160 minerals -> 2 drones then the army turn waits; army turn with 60 minerals -> no drone and turn unchanged; 80 minerals -> Roach and turn+1; gas 0 army turn -> drone with turn unchanged; gas_per <= 1 with 582 banked; 30 enemy Zerglings at the townhall -> econ_floor 'home_threat', army (Queen+Roach) trained, no drone, army_mode defend.",
+    "update_army_mode fixture: defend->gather with counters_held+1 for 20 supply vs est 30 at 401 s; 60 supply vs est 20 -> attack counterattack_after_defense; gather at 417 s with 36 supply vs est 40 -> no launch.",
+    "E4 fixture: after aggression the third queen reserves minerals ahead of drones at 60 minerals; at 260 minerals a Queen is trained.",
+    "Full replays of all 16 recorded traces through the candidate (decision-level, observations not altered by our intents): no exception, max tick 18.6 ms, final state 10.6-32.2 KB; parent wins 1, 15, 16 identical decisions; early counterattacks/launches before 450 s removed in seeds 2, 4, 13, 14 (seed 7 keeps its 660 s counterattack).",
+    "state_growth.py --match seed-700900007 --policy output (6721 ticks): mean 3.2 ms, worst 18.1 ms; total state 9-37 KB following own units, no key growing with elapsed time.",
+    "Not run: live SC2 games (not allowed in this call); the outcome effect is untested."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "E1", "functions": ["drone_floor", "defensive_core", "economy_floor_active", "larva_split", "econ_floor_larva", "manage_larva", "plan_strategy", "compute_army_need"], "checks": ["T2 larva_split patterns", "T2 economy_floor_active reason cases", "T3 multi-tick seed-8 fixture drone/army/wait/gas-blocked cases", "T3 home threat disables floor", "16-trace replay econ_floor reason counts"]},
+    {"change_id": "E2", "functions": ["update_gas_staffing", "mineral_drones_scarce", "gas_bank_band"], "checks": ["T3 gas_per <= 1 with 582 gas banked", "16-trace replay gas_per distribution (safe-branch seeds now 0-1 while banked)"]},
+    {"change_id": "E3", "functions": ["counterattack_allowed", "update_army_mode"], "checks": ["T2 counterattack_allowed cases", "T4 defend->gather hold, superior army counterattacks, 417 s launch held", "16-trace replay attack starts before 450 s"]},
+    {"change_id": "E4", "functions": ["aggression_queens", "queen_target", "manage_queens"], "checks": ["T2 aggression_queens cases", "T5 queen_target 4 with 2 towns", "T6 protected third-queen reservation and training"]},
+    {"change_id": "E5", "functions": ["initial_state", "observe_world"], "checks": ["T1 load/name/UNIT_TYPES/new state keys scalar", "state_growth.py on seed-700900007"]}
+  ],
+  "unresolved_limitations": [
+    "Calibration values (DRONE_FLOOR, DEFENSIVE_CORE, 2.0 enemy ratio, 1.6 counter margin) are set from parent traces, not live tests.",
+    "Late-game losses (seeds 6, 7) are not addressed (plan priority P3 deferred)."
+  ]
+}

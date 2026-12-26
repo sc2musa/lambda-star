@@ -1,0 +1,77 @@
+{
+  "agent_name": "coding_agent",
+  "candidate_id": "stage1-multi-gen1",
+  "editing_parent_id": "initial",
+  "task": "repair",
+  "revision": 1,
+  "decision": "candidate",
+  "repair_base": "input/candidate/policy.py and root.json (sha256 08383df9... / 76361b62...). root.json is unchanged. policy.py changes are limited to the review issues below.",
+  "evidence": [
+    "prior_review CR-1 (high, blocking): replaying the prior draft on recorded observations reproduces the bug. With one enemy Zergling placed near every base for one tick (seed-700400004, 1500 s), the prior draft enters end_game. The fixed policy stays in late_game (synthetic check cr1.bug_reproduced_on_prior_draft vs cr1.transient_enemy_near_all_bases_no_end_game).",
+    "Recorded replays through the fixed policy (parent observations; our intents are not executed). end_game entry times: seed 1 none (prior draft 873.9 s, depleted); seed 2 none (921.8 s); seed 4 none (753.6 s); seed 5 none (616.1 s); seed 3 1522.5 s by dominance (prior draft 1292.9 s, depleted); seed 8 1130.0 s by dominance (unchanged).",
+    "CR-4: across all 8 replays, no squad exists while home_threat.active with ratio <1.2 or army mode defend (0 violations). In seed 2 at 900-1000 s (home attack, enemy weight up to 36.8, ratio 0.87) no squad exists. Squads persisted under a home threat only with ratio >=1.31 while the main army was attacking (seed 1: 62 ticks, seed 3: 246, seed 8: 208).",
+    "CR-2: seed-700400007 replay with enemy Roaches and the Roach Warren hidden before 240 s: medium at 165 s, cleared to macro at 270 s, then high at 283.2 s from six_army_units_left_enemy_base. worker_target fell 32 -> 25 -> 16. The prior draft stayed 'cleared'. Without filtering, high is still reached at 203.6 s from enemy_roach_by_3_55 (seed 6: 218.9 s)."
+  ],
+  "resolved_review_issues": [
+    {"id": "CR-1", "resolution": "economic_depletion() uses the minerals and patches of all owned townhalls, with no 'safe' flag. The low condition (>=500 s, <=1 base with >=4 patches or <6000 minerals) must hold for 60 s with no resource Hatchery in flight and no available replacement site (our-half sites only before 20:00). enter_or_leave_end_game() latches only dominance and time_and_supply. A depletion end_game returns to late_game after 30 s of recovery, and manage_squads then dissolves the hunter and end_game_flank squads. end_game_sweep_ready() requires end_game, >=60 army supply, no stronger remembered enemy army, no home threat and the army not defending. hunter_lings_due() is false under a home threat. manage_squads forms no squad while home_threat.active."},
+    {"id": "CR-2", "resolution": "clear_medium_threat() moves medium to 'macro', not to terminal 'cleared'. update_threat_level keeps evaluating AD1 facts at 'macro', so 'six units left the enemy base' and 'four units near our natural' (before 6:00) still escalate to high. The post-clear Drone priority (army_production) also applies after a medium clear."},
+    {"id": "CR-4", "resolution": "home_defense_needs_squads() is true when home_threat.active and (ratio <1.2 or army mode defend). In that case manage_squads dissolves every squad via dissolve_squad(reason home_defense_recall). Members become 'home' units: walk back under the M2 leash, defend, and count in the home force. They are tracked in state.squad_recalled until the defense episode ends. No squad forms while home_threat.active."},
+    {"id": "CR-3", "resolution": "Not changed. CR-3 is owned by planner_agent: the plan's fixed 4:30 medium clear (AD2) is kept as written. The CR-2 fix narrows the risk, because AD1 army-movement facts can now escalate after 4:30."}
+  ],
+  "primary_hypothesis": "As in the reviewed draft, the army leaves home on M4 triggers, advances on M5 targets and fights with M6 hysteresis. The repair removes the false mid-game end_game: one army stays committed against an intact enemy army, and squads split off only after dominance or 25:00 with >=150 army supply. A home attack recalls squads instead of leaving the base undefended. A missed early Roach sighting can still escalate to high when the enemy army is seen leaving its base.",
+  "predicted_observable_change": "In traces: endgame.reason is 'dominance' or 'time_and_supply'. 'depleted' appears only after endgame.depleted_since has persisted for >=60 s with no replacement site, and can be followed by milestone end_game_exit_depletion_recovered. No 'flank' or 'hunter' squad appears in state.squads while home_threat.active with ratio <1.2 or army mode defend; last_squad_end.reason=home_defense_recall and squad_recalled entries appear instead. No end_game_sweep launch has cohort_supply <60. In late-natural games without an early Roach sighting, threat goes medium -> macro (threat_medium_cleared_to_macro) -> high (six_army_units_left_enemy_base) before 6:00.",
+  "possible_regressions": [
+    "Fewer games enter end_game, so flank and hunter squads and the grid sweep run later. Cleanup after a broken enemy army waits for dominance (60 s at <25% plus a killed townhall) or 25:00 with >=150 army supply.",
+    "A raid squad (AD8) or end_game squad keeps raiding while the home force alone holds ratio >=1.2 and the main army is attacking. Small harassment is left to Queens, Spines and home units.",
+    "Squad recall dissolves every squad (not only the nearest) when the home ratio is <1.2, which can abandon a raid near completion.",
+    "Escalation from 'macro' to high after 4:30 can fire on a large enemy army moving between its own bases before 6:00. That holds Drones (cap <=26) and delays Lair until the AD1 clearance.",
+    "Previously reviewed launch thresholds, threat thresholds and kill attribution remain uncalibrated against live SC2."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads; root name stage1-multi-gen1; all 7 root leaves are registered in ACTIONS; root.json is byte-identical to the reviewed draft.",
+    "AST scan: 210 functions, 0 undefined names; parent UNIT_TYPES retained plus 93; no new integer literals (no new unit, ability or upgrade IDs) compared with the reviewed draft.",
+    "Synthetic scenarios on recorded late-game states, full tree each tick, 21/21 pass:",
+    "  - cr1.bug_reproduced_on_prior_draft: prior draft enters end_game on a one-tick enemy near all bases (seed 4, 1500 s).",
+    "  - cr1.transient_enemy_near_all_bases_no_end_game: the fixed policy stays in late_game.",
+    "  - cr1.depletion_needs_60s: late_game at 59.0 s of depletion.",
+    "  - cr1.depletion_end_game_after_60s: end_game 'depleted' at 60.5 s.",
+    "  - cr1.depletion_end_game_held_during_30s_recovery_dwell.",
+    "  - cr1.depletion_end_game_returns_to_late_game: at 31 s, exits=1.",
+    "  - cr1.end_game_only_squads_dissolved_on_exit: hunter and flank dissolved.",
+    "  - cr1.low_minerals_with_replacement_site_no_end_game.",
+    "  - cr1.dominance_end_game_latched.",
+    "  - cr1.sweep_blocked_below_60_supply, cr1.sweep_allowed_60_supply_no_estimate, cr1.sweep_blocked_enemy_stronger, cr1.sweep_blocked_home_threat.",
+    "  - cr1.hunter_lings_blocked_home_threat, cr1.hunter_lings_allowed_quiet_end_game.",
+    "  - cr4.squads_exist_before_threat: flank 21 in end_game, seed 8, 1240 s.",
+    "  - cr4.no_squad_while_home_threat_ratio_below_1_2_or_defend: 32 Roaches at the main.",
+    "  - cr4.recalled_members_become_home_guard: 21 recalled, role home.",
+    "  - cr4.recalled_members_physically_return: coarse kinematics at 1.4 tiles per tick; mean distance to the nearest townhall 37.6 -> 25.8, members within 30 rose 6 -> 18 in 9 s.",
+    "  - cr4.recall_records_cleared_after_defense: squad_recalled empty and roles back to army after the defense episode.",
+    "  - cr4.last_squad_end_reason: home_defense_recall.",
+    "  - Every intent passed code_policy.validate_intent.",
+    "  - Side check: with a 16-Roach attack the home ratio stayed 1.31, so the flank squad was correctly kept (the allowed case).",
+    "Recorded replays of all 8 matches through the fixed policy (parent observations, intents not executed): 0 exceptions; mean 2.9-12.5 ms per tick, worst 56.8 ms; final state 37-111 KB. End_game and squad results are listed under evidence.",
+    "seed-700400007 Roach-hidden replay (CR-2 verification): high at 283.2 s with worker_target <=25 from then on. roach_floor() returns 10-12 at high (code path).",
+    "python -B input/state_growth.py --policy output: seed-700400005 (6721 ticks) total 37 -> 146 -> 74 KB, mean 10.4 ms, worst 51.1 ms; seed-700400001 (6721 ticks) 43 -> 151 -> 93 KB, mean 12.5 ms, worst 58.0 ms. No key keeps rising while own_units levels off. New state squad_recalled is pruned by prune_tag_collections and cleared when the defense ends; last_squad_end and endgame fields are fixed-size."
+  ],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["threat_facts", "update_threat_level", "set_threat_level", "clear_medium_threat", "clear_threat", "roach_floor", "natural_spine_goal", "enemy_natural", "overlord_posts", "overlord_scout_actions", "ling_scout_routes", "execute_opening", "natural_spines", "worker_target", "army_production", "selected_gas_targets", "lair_allowed"], "checks": ["seed-700400007 Roach-hidden replay: medium 165 s -> macro 270 s -> high 283.2 s (six_army_units_left_enemy_base), worker_target <=25 after", "seed-700400007/6 unfiltered replays: high at 203.6/218.9 s from enemy_roach_by_3_55", "prior draft synthetic suite (opening/one_base/late_natural/mirror) from the reviewed draft; not rerun in this call"]},
+    {"change_id": "C2", "functions": ["home_assessment", "update_defense_episode", "select_army_mode", "defend_actions", "home_guard_actions", "within_leash", "queen_actions", "assign_roles"], "checks": ["cr4.recalled_members_become_home_guard", "cr4.recalled_members_physically_return", "seed-700400002 replay 900-1000 s: defend mode, no squad"]},
+    {"change_id": "C3", "functions": ["expansion_sites", "own_natural", "desired_resource_bases", "expansion_candidates", "select_expansion", "manage_expansion", "record_site_failure", "site_depleted", "resource_base_in_flight", "transfer_to_new_mining_base", "expansion_escort"], "checks": ["cr1.low_minerals_with_replacement_site_no_end_game (depletion routes to replacement)", "8-match replay robustness"]},
+    {"change_id": "C4", "functions": ["update_bank_sink", "static_goal", "defensive_structures", "forward_bases", "macro_hatchery_due", "queen_target", "macro_actions"], "checks": ["8-match replay robustness (0 exceptions)", "unchanged from reviewed draft"]},
+    {"change_id": "C5", "functions": ["launch_readiness", "end_game_sweep_ready", "launch_army", "select_target", "engagement_metrics", "begin_retreat", "select_army_mode", "set_army_mode", "dispatch_reinforcements", "reinforcement_actions", "ravager_bile", "fight_micro", "choose_weapon_target", "ranged_spacing_control"], "checks": ["cr1.sweep_blocked_below_60_supply", "cr1.sweep_allowed_60_supply_no_estimate", "cr1.sweep_blocked_enemy_stronger", "cr1.sweep_blocked_home_threat", "replay launches: seeds 1/3/4/5/8 launch by dominance/max_timing/counterattack; no end_game_sweep launch occurred in any replay"]},
+    {"change_id": "C6", "functions": ["assign_roles", "army_units", "army_unit_actions", "air_wing_control", "queen_heal_target", "elective_morph_actor"], "checks": ["8-match replay robustness", "unchanged from reviewed draft"]},
+    {"change_id": "C7", "functions": ["next_technology", "ultra_cavern_due", "research_eligible", "research_actors", "tech_and_research", "next_army_type", "prerequisites"], "checks": ["static: no new IDs; prior ids.json validation retained", "8-match replay robustness"]},
+    {"change_id": "C8", "functions": ["select_phase", "economic_depletion", "enemy_army_broken", "enter_or_leave_end_game", "manage_squads", "home_defense_needs_squads", "dissolve_squad", "squad_target", "squad_actions", "hunter_lings_due", "grid_points", "grid_target", "target_done", "update_site_clear", "rescout_actions"], "checks": ["cr1.transient_enemy_near_all_bases_no_end_game", "cr1.depletion_needs_60s", "cr1.depletion_end_game_after_60s", "cr1.depletion_end_game_returns_to_late_game", "cr1.end_game_only_squads_dissolved_on_exit", "cr1.dominance_end_game_latched", "cr1.hunter_lings_blocked_home_threat", "cr4.no_squad_while_home_threat_ratio_below_1_2_or_defend", "cr4.recall_records_cleared_after_defense", "8-match replay end_game entry times and 0 squad-recall violations"]},
+    {"change_id": "C9", "functions": ["prune_tag_collections", "record_enemy_memory", "reconcile_builds", "reconcile_requests", "reconcile_abilities", "remember_resources", "army_production", "is_morphing", "assign_roles"], "checks": ["state_growth.py seed-700400005 and seed-700400001", "cr4.recall_records_cleared_after_defense (squad_recalled emptied)"]},
+    {"change_id": "C10", "functions": ["milestone", "set_threat_level", "clear_medium_threat", "clear_threat", "launch_army", "manage_expansion", "expansion_actions", "manage_squads", "dissolve_squad", "enter_or_leave_end_game"], "checks": ["replay outputs show endgame.reason/depleted_since, threat_medium_cleared_to_macro, last_squad_end and squad_recalled"]}
+  ],
+  "changed_files": ["policy.py", "proposal.json", "response.md", "tool_journal.json", "static_validation.json", "root.json (copied unchanged)"],
+  "unresolved_limitations": [
+    "No live SC2 execution. Replays feed recorded parent observations and do not execute our intents. Synthetic scenarios use coarse straight-line kinematics, not SC2 pathing or combat.",
+    "In every replay the threat model records no_scouting_information_by_2_45, because parent observations do not contain our Overlord at the watch point. This is an artifact of the replay method.",
+    "The reviewed draft's 73-assertion synthetic simulator was deleted by the prior call and was not rerun. Its behavior areas (opening, expansion placement, abilities) are unchanged by this repair and were exercised only by the 8-match replay robustness run.",
+    "CR-3 (planner-owned) is unchanged: medium still clears at 4:30 per AD2.",
+    "Engagement, threat and depletion thresholds remain uncalibrated heuristics from the plan."
+  ]
+}

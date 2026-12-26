@@ -1,0 +1,50 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage1-league2-gen3",
+  "editing_parent_id": "stage1-league2-gen2",
+  "evidence": [
+    "Edited from input/parent/policy.py (stage1-league2-gen2). All parent functions, UNIT_TYPES (41 IDs), the 7-leaf parallel root and the opening, macro, tech and attack doctrine are retained except where plan.json C01-C07 changes them.",
+    "Final bundle identity: code_sha256 6f93c699eed99c109d1367a0fbc2d93a3c585b95390725e594dbc508185b2c65, root_sha256 a7fb274394d28961622ee51078ffa778f472e7f5eae6ea7b20355b28ef2aba19; root.json name stage1-league2-gen3.",
+    "Open-loop replay of 04-stage1-league2-gen2 at 1545-1700 s: the parent's army target flipped between the remembered Hatchery (102.5,33.5) and the enemy start. The candidate keeps the Hatchery as its target and issues attack commands toward it.",
+    "Open-loop replay of 06-stage1-league2-gen2 at 8:00-12:00: the candidate emits 29 Drone and 3 army train intents; the parent on the same observations emits 14 and 10. Recovery is active from 480 s and never on the healthy 00-zerg-2 trace.",
+    "06 replay at 284-345 s: the candidate defense plan holds at the Spine anchor (114.6,62.8) from 286 s. The parent engaged at (104,72) until 288 s.",
+    "Every supplied trace was replayed through the full tree with code_policy.PolicyInstance.tick: 32 matches, 39 traces including several opponent slots. There were no exceptions; p95 tick time 1.3-4.7 ms; worst 13.9 ms; final state 7.7-22 KB."
+  ],
+  "primary_hypothesis": "Fixing four mechanical gaps should remove the parent's only computer loss pattern, shorten its 28-35 minute wins below 25 minutes and give an asymmetric edge in the mirror against the parent, without touching the computer-winning opening and macro:\n- The end-game target lifecycle (C01) and split hunting (C02).\n- Threat-driven economic recovery (C03).\n- Defense at the static-defense anchor with Queens (C04) and a counter-attack after a defended push (C05).\n- An earlier first Evolution Chamber with +1 Missile (C06).",
+  "predicted_observable_change": "In games: after the enemy main falls, army['target'] stays on remembered enemy townhalls until they are destroyed, and the 28-35 minute wins end before 25:00. Two hunting groups appear when two remembered bases are 30 or more apart and the remembered enemy army is weak. In a 06-type game, drones rise from about 14 toward 30 or more by 9:00 once no enemy is on our half, with 2 natural Spines. Early pushes are met beside the natural Spine with Queens at the anchor. After a defended push from 6:00 on with at least 24 army supply and strength of at least 0.9 x the estimate, the army attacks with reason 'counter'. The first Evolution Chamber starts around 6:15-7:00 and +1 Missile completes before 10:30.",
+  "possible_regressions": [
+    "The early Evo spends 175 minerals and 100 gas around 6:15, about 3 Drones' worth, which could weaken the response to the AI's 5:00-7:00 aggression. It is blocked by the rush flag for 150 s and by home threats.",
+    "Recovery mode lowers the time-based army floor while no enemy is on our half. An unscouted push could meet fewer Roaches; it switches off as soon as enemy ground units are remembered on our half or a threat appears.",
+    "The 2.0x outside-base engage factor before 7:00 can let a poke damage outlying structures before the army engages; inside-base threats still engage at 0.6x.",
+    "A counter-attack into a defended enemy base can lose the army; the retreat rules (ratio <0.45 in contact, <0.7 after a 15 s dwell) still apply.",
+    "Split hunting halves the army; it requires 50 or more supply and twice the remembered enemy army (or the estimate before 15:00)."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output') loads policy.py and root.json: API v1 syntax rules, literal globals, 7 registered action leaves, name stage1-league2-gen3, 41 UNIT_TYPES.",
+    "Full-tree replay of all 32 evidence matches (every focal player-1 trace plus 7 opponent-slot traces): no exceptions; validate_intent ran on every emitted intent inside tick; p95 1.3-4.7 ms, max 13.9 ms, final state 7.7-22 KB.",
+    "state_growth.py --match 04-stage1-league2-gen2 and --match 07-stage1-league2-gen2 --policy output: total state 7-24 KB with no key growing with elapsed ticks (last_cmd follows own units, enemy_units follows the 180 s window); mean tick 2.1 ms, worst 11.1 ms.",
+    "behavior_tests (43 assertions, all PASS). C01: target change resets progress (best_d 37.5 instead of the old 0.5); unreached structure kept at 21 s and skipped at 40 s; cliff route with distance first increasing is not skipped; oscillating army skipped at 92 s; no skip with an enemy Roach within 12; expired skip pruned by prune_state; stale_site returns 's15' (not 'start') when every site was visited 5 s ago; remembered townhall target carries its tag key.",
+    "behavior_tests C02: two remembered bases 85 apart give 2 groups with targets (102.5,33.5) and (146.5,118.5) that partition 30 Roaches; one base, a remembered 20-Roach army, or <50 supply give 1 group.",
+    "behavior_tests C03: 06 trace at 540 s recovery=True (13 drones, target 43) with floor 9.4 < army supply 23.5; 2 remembered enemy Roaches at our natural turn recovery off; 8:00-12:00 open-loop 29 Drone vs 3 army train intents (parent 14 vs 10); recovery never active on the 00 trace to 900 s; recovery Spine count 2 at 500 s and 0 at 800 s.",
+    "behavior_tests C04: threat inside the natural with own 18.9 vs threat 20 gives engage; vanguard outside the base at 290 s (own 15.4 vs 2 x 15) gives hold at a point within 4 of the Spine; at 500 s own 15.4 vs 1.1 x 12 gives engage; hysteresis on gives engage at 16 and off gives hold; Queen anchoring true within 30 without enemies, false with a harmful enemy, with an engage plan, or beyond 30.",
+    "behavior_tests C05 (multi-tick select_army_mode): defend with a 20 threat, then 5 clear ticks with 15 Roaches gives attack/reason 'counter' and peak reset to 0; 6 Roaches, peak 5, or time 300 s give gather.",
+    "behavior_tests C06: early_evolution_due true at 280 s with 28 drones; false at 250 s, 27 drones, rush flag 50 s ago, home threat, or unfinished natural. The full tree on the 02 trace emits an EVO build (near placement) at 378 s and research 59 from the Evolution Chamber at 438 s.",
+    "Not run: live SC2 games (prohibited in this call). All replay checks are open-loop: recorded observations do not respond to the candidate's commands, so physical movement, combat results and economy growth are not verified offline."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C01", "functions": ["attack_target", "remembered_structure_rows", "nearest_keyed", "stale_site", "track_progress", "reset_target_progress", "engageable_enemy_near", "initial_state"], "checks": ["behavior_tests C01 (6 assertions) and S04 stale_site fallback", "open-loop replay of 04-zerg-2 at 1545-1700 s keeps target (102.5,33.5)"]},
+    {"change_id": "C02", "functions": ["hunting_groups", "hunting_reference", "split_structure_targets", "structure_hunting_groups"], "checks": ["behavior_tests C02 (5 assertions)"]},
+    {"change_id": "C03", "functions": ["economy_recovery_active", "recovery_drone_threshold", "enemy_ground_on_our_half", "plan_strategy", "army_floor", "planned_natural_spine_count", "planned_natural_spines"], "checks": ["behavior_tests C03 (6 assertions)", "parent vs candidate train-intent comparison on the 06 trace 480-720 s", "replay_all recovery seconds per trace (0 on healthy 00-03, 05, 07 gen2 traces)"]},
+    {"change_id": "C04", "functions": ["defense_plan", "defense_anchor_point", "queen_joins_anchor", "queen_actions", "army_actions"], "checks": ["behavior_tests C04 (9 assertions)", "06 replay defense decisions at 280-345 s"]},
+    {"change_id": "C05", "functions": ["select_army_mode", "counter_attack_ready"], "checks": ["behavior_tests C05 (4 multi-tick assertions)", "counter_diag over sp00-p1 defend exits (army too small, no counter)"]},
+    {"change_id": "C06", "functions": ["technology", "early_evolution_due"], "checks": ["behavior_tests C06 (8 assertions including full-tree build/research intents)", "replay_all Evo build intent times per trace"]},
+    {"change_id": "C07", "functions": ["initial_state", "prune_state", "army_actions"], "checks": ["state_growth.py on 04-zerg-2 and 07-zerg-2", "replay_all final state sizes and tick times on all 32 matches", "behavior_tests C07 expired skip pruned"]}
+  ],
+  "unresolved_limitations": [
+    "No live game verification; all checks are open-loop on parent traces.",
+    "Calibration values are untested in live play: recovery thresholds, the 2.0/1.1/0.6 defense factors, 0.85 hysteresis, counter thresholds, and the split reference after 15:00.",
+    "The early Evo's measured start (6:13-9:40 in replays) is later than a 5:00 Evo would be, because the 28-drone gate depends on the economy; +1 Missile may complete just after 10:00 in slower games."
+  ]
+}

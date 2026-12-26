@@ -1,0 +1,40 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage2-run2-gen5",
+  "parent_id": "stage2-run2-gen1",
+  "evidence": [
+    "plan.json evidence (DIGEST.md, replay.jsonl stats, parent policy traces 01/02/05 285-420 s, parent state at 300 s in all 8 games, gen4 games).",
+    "Shadow replay of the 16 recorded traces through parent and candidate: 0 differing ticks in matches 03/04/07 (both the parent and gen4 traces); roach matches 00/01/02/05/06 diverge from 210-300 s exactly where the false-aggression posture and the window apply."
+  ],
+  "primary_hypothesis": "Classifying the AI opening and, for the roach-macro class only, committing every larva to Roach/Ravager reinforcements from the 4:48 launch until the wave ends or 7:00 (no drones, third base, Lair, Evolution Chamber, extra Queen or research meanwhile), with caster/drone-pull aware targeting, turns more first waves into crippling ones; crippled games keep the parent's pressure rules, uncrippled games consolidate at home. Aggressive-class games keep the parent's exact behaviour.",
+  "predicted_observable_change": "Aggressive-opening seeds: identical intents to the parent on every tick (verified on recorded observations). Roach seeds: opening.class 'macro' at 200 s, no natural Spine/third Queen before launch, window open from ~285 s, Roach/Ravager trains only (no Drone/Hatchery/Lair/Evo/Queen/research) until the wave retreats or 7:00, then Lair/third base/Evo/front Spines/queens towns+2 when uncrippled; peak_army_in_enemy_half >= 18 and more enemy workers killed before 7:00 than the parent's 0-6 in failed waves.",
+  "possible_regressions": [
+    "Frozen drones (~20-23) during the window leave the uncrippled consolidation ~5 drones behind the parent at 7:00.",
+    "A late-attacking AI classified 'macro' gets no pre-emptive natural Spine (real threats still trigger defence).",
+    "Caster chase may pull 3 Roaches per Infestor into Queens/Spines.",
+    "Inferred kill overcount could latch 'crippled' and resume parent re-attacks against an intact AI.",
+    "Roach seeds are chaotic: the parent's time-limit seed may still be lost."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads policy.py + root.json (name stage2-run2-gen5, 41 UNIT_TYPES retained).",
+    "Shadow replay parent vs candidate on recorded observations: matches 03/04/07 (gen1 and gen4 traces) 0 differing ticks of 1561-2121; classes aggressive at 128-175 s.",
+    "Full-tree replay of all 16 traces without exceptions; roach traces: class macro at 200.0 s, window opens 285.4-296.4 s and closes on retreat (340-401 s) or time (420 s).",
+    "Kill ledger vs replay truth (enemy worker loss): 01 24 inferred by 390 s (truth 22 drones), 02 7 (6), 05 3 (4), 03 14 by 480 s (~13), 00/06 0 (0).",
+    "Behaviour tests tmp_tests.py 47/47 pass: T1a-h classification and early_aggression gate; T2a-d seed 02 macro, no natural spine, window open with frozen cap 21; T3a-e window with 2000/1000 bank -> 6 of 6 larvae Roach, no Drone/Hatchery/Lair/Evo/Queen/research, plan without expand/lair/evo, drone target 21, queen target 2; T4a-d window stays open 0.5 s after leaving attack, closes after 2 s (wave_over_retreat), never reopens, closes at 421 s while attacking; T5a-g uncrippled cap 60 (Lair, 3 bases), queens towns+2, rally = staging, tech/expansion requested, front spine schedule, benchmark includes AI prior; T6a-c crippled branch uses parent caps/benchmark; T7a-e kill counted once, not far away, latch at 12, no latch after 510 s; T8a-k fight point excludes workers (macro only), melee drone rank 2 (macro only), <= 3 chasers per Infestor, Roach ignores flying Viper, Hydra chases it, bile on Infestor (macro only).",
+    "state_growth.py --match 01-stage2-run2-gen1 (40-minute game): mean 2.0 ms, worst 10.6 ms per tick, state 5-32 KB with no key growing with elapsed time (enemy_units/enemy_structs follow live AI units/structures).",
+    "Shadow replay timing: candidate tick mean 0.8-2.2 ms, max 2.5-11.6 ms across traces; state 2-34 KB."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "Z1", "functions": ["aggressive_opening_signal", "classify_opening", "macro_plan", "early_aggression", "aggression_hold", "queen_target", "gas_bank_band", "static_wanted", "structure_plan", "observe_world"], "checks": ["T1a-T1h", "T2a-T2b", "shadow replay 03/04/07 zero differing ticks (gen1 and gen4 traces)"]},
+    {"change_id": "Z2", "functions": ["update_window", "window_open", "window_done", "build_up_army_first", "drone_target", "queen_target", "structure_plan", "window_structure_filter", "third_base_due", "lair_due", "execute_structures", "research_blocked"], "checks": ["T2c-T2d", "T3a-T3e", "T4a-T4d", "roach-trace window logs (open 285-296 s, close on retreat or 420 s)"]},
+    {"change_id": "Z3", "functions": ["remember_enemies", "update_crippled", "observe_world"], "checks": ["T7a-T7e", "kill ledger vs replay worker losses 00/01/02/03/05/06"]},
+    {"change_id": "Z4", "functions": ["macro_uncrippled", "macro_drone_cap", "enemy_near_home_strength", "compute_army_need", "gas_target", "queen_target", "gather_point", "macro_front_spines", "static_wanted", "structure_plan", "third_base_due", "lair_due", "pressure_ready", "ai_army_prior", "pressure_benchmark", "retreat_destination", "near_own_structures", "update_army_mode"], "checks": ["T5a-T5g", "T6a-T6c"]},
+    {"change_id": "Z5", "functions": ["target_rank", "focus_target", "caster_chase_target", "fight_unit", "ravager_bile", "wave_fight_point", "control_army"], "checks": ["T8a-T8k", "shadow replay 03/04/07 zero differing ticks (micro unchanged outside macro)"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run; combat effects of the window and Z5 micro are untested beyond recorded observations (recorded observations do not react to our intents).",
+    "Kill inference counts enemies that vanish next to our units; it cannot distinguish a kill from leaving vision at the same moment."
+  ]
+}

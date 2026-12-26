@@ -1,0 +1,168 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage3-run1-gen3",
+ "evidence": [
+  "Parent: defeats in 07 and 09, both in early home fights.",
+  "gen2 won both, but ordered 101 and 66 Corruptors in games 02 (time limit) and 05 (defeat) and lost 34350 and 25200 value there in unequal defence fights."
+ ],
+ "primary_hypothesis": "The early changes of gen2 repair both defeats of the parent. Its two late failures come from one wrong counter-unit rule and one wrong defence rule, not from the strategy. With both repaired, gas stays in Hydralisks and Lurkers and the army fights as one group, so the long games should be won like the other fourteen.",
+ "predicted_observable_change": "Against the parent: more Transfuse casts and tumors, army supply near 51 at 9:00, fewer idle larvae at 10:00. Against gen2: no Corruptors or Spire without four Brood Lords, regrouping at a safe base instead of single units walking to an outlying base, up to 12 extractors in long games.",
+ "possible_regressions": [
+  "Four or more Brood Lords at once would meet an army without a ready Spire for about 70 s.",
+  "An outlying base that a small group could have saved may be given up.",
+  "Mutalisk groups (10-28 seen in old games) are met by Hydralisks, Queens and Spores only.",
+  "Two more extractors take six Drones from minerals and can slow the Zergling reserve.",
+  "Waiting up to 25 s for eggs gives the AI the same time.",
+  "S7-S9 were checked on recorded observations and a simple movement fixture, not in SC2."
+ ],
+ "implementation_map": [
+  {
+   "change_id": "S1",
+   "functions": [
+    "queen_duties",
+    "inject_wanted",
+    "queen_transfuse",
+    "keeper_queen",
+    "queen_guard_point",
+    "queen_support_goal",
+    "queen_energy_reserve"
+   ],
+   "checks": [
+    "Compared intents tick by tick with gen2 on the 32 recorded games: no different tick before 13:00 in 29 games; 47 and 31 ticks in the two versions of game 09 and 1 in 12-zerg-2, all from the new Mutalisk rule.",
+    "Evidence from 16 live gen2 games: 12.4 Transfuse casts before 18:00 per game (parent 1.0)."
+   ]
+  },
+  {
+   "change_id": "S2",
+   "functions": [
+    "build_context",
+    "queen_creep",
+    "creep_limit"
+   ],
+   "checks": [
+    "Compared intents tick by tick with gen2 on the 32 recorded games: no different tick before 13:00 in 29 games; 47 and 31 ticks in the two versions of game 09 and 1 in 12-zerg-2, all from the new Mutalisk rule.",
+    "Live gen2 games: 6.6 tumors at 10:00 on average (parent 1.0)."
+   ]
+  },
+  {
+   "change_id": "S3",
+   "functions": [
+    "pre_wave",
+    "army_share",
+    "supply_margin",
+    "cheaper_roach_ok",
+    "note_wave_met",
+    "mineral_dump_ok"
+   ],
+   "checks": [
+    "Compared intents tick by tick with gen2 on the 32 recorded games: no different tick before 13:00 in 29 games; 47 and 31 ticks in the two versions of game 09 and 1 in 12-zerg-2, all from the new Mutalisk rule.",
+    "Live gen2 games: army supply 51.4 at 9:00 (parent 44.3)."
+   ]
+  },
+  {
+   "change_id": "S4",
+   "functions": [
+    "wave_spending_hold",
+    "fourth_base_hold",
+    "structure_plan",
+    "attack_threshold",
+    "research_ready"
+   ],
+   "checks": [
+    "Compared intents tick by tick with gen2 on the 32 recorded games: no different tick before 13:00 in 29 games; 47 and 31 ticks in the two versions of game 09 and 1 in 12-zerg-2, all from the new Mutalisk rule.",
+    "Live gen2 game 09 won; home fights 8:00-11:00 at 0.44 lost per killed (parent 0.79)."
+   ]
+  },
+  {
+   "change_id": "S5",
+   "functions": [
+    "saving_for_roaches",
+    "pull_enemies",
+    "pull_size",
+    "worker_defense",
+    "queen_outnumbered",
+    "queen_fall_back"
+   ],
+   "checks": [
+    "Compared intents tick by tick with gen2 on the 32 recorded games: no different tick before 13:00 in 29 games; 47 and 31 ticks in the two versions of game 09 and 1 in 12-zerg-2, all from the new Mutalisk rule.",
+    "Live gen2 game 07 won; home fights 3:00-5:30 at 0.12 (parent 0.61)."
+   ]
+  },
+  {
+   "change_id": "S6",
+   "functions": [
+    "incoming_attack",
+    "staging_point"
+   ],
+   "checks": [
+    "Compared intents tick by tick with gen2 on the 32 recorded games: no different tick before 13:00 in 29 games; 47 and 31 ticks in the two versions of game 09 and 1 in 12-zerg-2, all from the new Mutalisk rule."
+   ]
+  },
+  {
+   "change_id": "S7",
+   "functions": [
+    "corruptors_wanted",
+    "choose_army_unit",
+    "structure_plan",
+    "update_flags",
+    "escort_army",
+    "fight_unit"
+   ],
+   "checks": [
+    "Fixture from game 05-zerg-2 at 18:00 (Spire present, 3 Brood Lords known): wanted Corruptors 0, 0, 0, 6, 8 for 0, 1, 3, 4, 9 Brood Lords; with 12 Mutalisks and 1 Brood Lord the choice is not a Corruptor.",
+    "A Corruptor facing only a ground unit moves to the army center; facing a Brood Lord it fights.",
+    "32 replays: 0 Corruptor orders and 0 Spires (recorded policies ordered up to 101)."
+   ]
+  },
+  {
+   "change_id": "S8",
+   "functions": [
+    "update_regroup",
+    "remembered_threat",
+    "regroup_base",
+    "largest_group_weight",
+    "leaves_lost_fight",
+    "plan_defense",
+    "control_defense",
+    "fallback_base",
+    "staging_point",
+    "maxed_launch_supply",
+    "update_army_mode"
+   ],
+   "checks": [
+    "32 replays: 27 and 21 regroups in games 02-zerg-2 and 05-zerg-2, 0-3 in each other game.",
+    "Movement fixture (speeds, 0.36 s order delay, one new Roach per 2 s, enemies that stay) from four recorded states: scattered groups joined at the regroup base, left together when the group matched the known enemy weight, and arrived as one group (example 02-zerg-2 24:56: largest group 8 to 58 in 47 s, then 62 at the threat). Start 22:38 of game 05: the threat left sight after 4 s, the army gathered and attacked at 23:33.",
+    "Main or natural threatened, or before 14:00: no regroup. The hub is cleared on leaving defend; the fallback record expires or is dropped when its base is gone.",
+    "maxed_launch_supply returns 72, then 50 after 25 s, and 50 before 14:00."
+   ]
+  },
+  {
+   "change_id": "S9",
+   "functions": [
+    "extra_gas_due",
+    "gas_target",
+    "structure_plan"
+   ],
+   "checks": [
+    "Fixture: 600 minerals, 30 gas, 76 Drones, six bases give target 12 with regular target 10; false with 60 Drones, 200 gas or 100 minerals."
+   ]
+  }
+ ],
+ "offline_checks": [
+  "Both files load with the supplied code_policy.py; root name is stage3-run1-gen3; all names used in functions are defined; UNIT_TYPES equals the parent's.",
+  "Replayed all 32 recorded games (3,352-6,721 ticks each, 1,973 for the shortest defeat) through the complete tree: no exception, never two commands for one unit in a tick, no intent with a dead actor or an invisible unit target.",
+  "Compared intents tick by tick with gen2 on the 32 recorded games: no different tick before 13:00 in 29 games; 47 and 31 ticks in the two versions of game 09 and 1 in 12-zerg-2, all from the new Mutalisk rule.",
+  "Unit fixtures for S7, S8, S9, full-supply launch and fallback expiry: all assertions passed.",
+  "Movement fixture from four recorded late states: regroup, release and joint return reached in three; in the fourth the threat left sight and the army gathered and attacked.",
+  "state_growth.py on 02-zerg-2 (40:00): state 5 to 39 KB, level from 21:00 on while units rise to 350; mean tick 3.5 ms, worst 13.6 ms. With 14 replays in parallel: worst p95 12.3 ms, worst tick 30.3 ms."
+ ],
+ "unresolved_limitations": [
+  "No SC2 game was run. S1-S6 have live evidence from gen2; S7-S9 only from replayed observations and the movement fixture, which has no combat.",
+  "Thresholds of S8 (0.8, 1.0, 0.7, 12-30 s memory) are calibration values."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ]
+}

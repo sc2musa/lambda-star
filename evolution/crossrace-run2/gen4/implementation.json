@@ -1,0 +1,43 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "crossrace-run2-gen4",
+  "editing_parent_id": "crossrace-run2-gen2",
+  "evidence": [
+    "plan.json evidence: our launch into an AI that had not attacked lost or stalled every time (0 wins / 2 time limits / 4 defeats: 03-2, 07-2, 10-2, 15-2, 00-3, 10-3). Every parent Terran/Protoss win met the AI's wave on our side first.",
+    "Traces 10-2/15-2: attack/threshold_met at 634 s from the 'maxed' rule after PRE_WAVE_UNTIL, while sitting at 199/200 supply with 1250-3300 banked minerals.",
+    "Trace 05-2: a beaten 9:12-9:44 Terran wave left defend_peak at 14-18, below WAVE_PEAK 20, so wave_met stayed False.",
+    "Traces 01-2/02-2: 300-485 banked gas against 10-270 minerals at 24-33 Drones. In 02-2 minute 5 (Banshees) the policy queued 0 Drones and 3 Roaches."
+  ],
+  "primary_hypothesis": "Holding a supply-full army at the front base until the CheatInsane AI's first big wave is beaten (13:00 at the latest), then counterattacking, turns the launch-first losses into defence-first games like the parent's wins. Keeping gas thin and Drones flowing in harassed openings reduces early collapses.",
+  "predicted_observable_change": "Against Terran/Protoss there is no army_mode attack before wave_met_at or 13:00, and counts.hold_blocks > 0 in games where the AI waits. The first big engine fight is 'P1 side/base/middle' instead of '2base/2side'. wave_met_at is set about 9:30-10:45 in games where the AI attacks, followed by counter_window/counterattack launches. Two to four spines appear at the front base during a maxed hold. In harassed openings gas_per drops below 3 earlier and more Drones are queued under air-only harass. Zerg games and Terran/Protoss games where the AI attacks first keep the parent's behaviour: identical modes on 12-2 through 700 s, and on 05-2 the counterattack comes at 588 s instead of the parent's 630 s.",
+  "possible_regressions": [
+    "If the AI never attacks before 13:00, our first launch is later and into the same maxed AI. Fewer attacks fit before 40:00, so there is a risk of more time limits.",
+    "Games won by the 10:30 launch meeting the AI's army in the middle (18-3) become defence games.",
+    "wave_peak may end the hold early if a large AI force passes near an outer base during a small defence.",
+    "Thinner gas below 40 Drones before 10:00 delays tech in harassed games. Hold spines cost Drones.",
+    "Droning under air-only harass can lose Drones if Spores or Queens arrive late."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads; name crossrace-run2-gen4; 42 UNIT_TYPES (parent list retained). bundle_sha256 32447c419fce87eda15d9be630905bf3dc6c4ee583d20a968afbf35ac7335ed0.",
+    "diff against parent: 12 parent lines replaced, about 123 added (docstring, constants, hold_for_wave, defence_wave_weight, hold_front_spines, low_economy_gas, air_only_home_threat and their call sites). LF line endings as in the parent.",
+    "Shadow replay of all 40 recorded traces through the full tree (recorded observations, commands not executed): 0 exceptions. Mean tick 0.8-6.4 ms, worst 45.1 ms (03-3; parent 37.8 ms on the same trace). Sampled state 9-48 KB.",
+    "Shadow first-attack comparison, parent -> candidate: 10-2 630 s threshold_met -> no launch until wave_met 792 s; 15-2 630 -> 722 s after wave_met; 03-2 630 -> 793 s (13:00 fallback); 00-3 630 -> 780 s; 07-2 630 -> 723 s after wave_met; 05-2 630 -> 588 s counter_window after wave_met 581 s; 11-2, 12-2, 13-2, 14-2, 16-2, 06-2, 08-2 unchanged. Later shadow events are indicative only, because the recorded observations follow the parent's real commands.",
+    "tmp_tests.py, 26 of 26 assertions pass. hold_for_wave truth table: T, P and unknown race hold; Zerg does not; ends at 780 s and with wave_met. 10-2 multi-tick replay: no attack before 700 s; hold_blocks > 0 and hold_blocked_at set; the parent launches at 625-640 s on the same observations. 12-2: modes identical to the parent through 700 s. 05-2: wave_met at 581 s and a counter launch before 630 s. Forced defend end with wave_peak 9 during the hold stays in gather without wave_met; with wave_peak 35 it sets wave_met and launches counterattack_after_defense. hold_front_spines returns 4 at 195 supply with 900 minerals, and 0 below 400 minerals, below 180 supply or after wave_met. Spine build intents are emitted at 560-575 s in 10-2. Gas band is [200,100] at 330 s in 02-2 (29 Drones, Lair) and [400,200] after 600 s. drone_target is 66 under an air-only threat and frozen at 29 under a ground threat. Larva emergency against air-only harass with the Hydralisk Den ready trains only Hydralisks ([107,107,107,107]).",
+    "02-2 shadow, 295-420 s (Banshee harass): Drone train intents 5 (parent) -> 11 (candidate). gas_per ticks at 0/1: parent 206 of 351, candidate 285 of 351.",
+    "state_growth.py --match 00-crossrace-run2-gen2 --policy output (40-minute game): 6721 ticks, mean 2.8 ms, worst 11.5 ms. Total state 2-42 KB and follows own units (25-42 KB from 180-387 units); no key grows with elapsed time."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "Z4-C1", "functions": ["hold_for_wave", "defence_wave_weight", "note_wave_met", "open_counter_window", "incoming_attack", "update_army_mode"], "checks": ["hold_for_wave truth table (6 assertions)", "10-2 multi-tick replay: no attack before 700 s, hold_blocks > 0, parent launches at ~630 s", "12-2 replay identical to parent through 700 s", "05-2 replay wave_met at 581 s and counter_window at 588 s", "forced defend end: small raid -> gather; big wave -> wave_met and counterattack", "40-trace shadow first-attack comparison"]},
+    {"change_id": "Z4-C2", "functions": ["hold_front_spines", "static_wanted", "manage_static_defense", "request_static"], "checks": ["hold_front_spines: 4 / 0 below 400 minerals / 0 below 180 supply / 0 after wave_met", "spine build intents at 560-575 s in the 10-2 replay"]},
+    {"change_id": "Z4-C3", "functions": ["low_economy_gas", "gas_bank_band", "update_gas_staffing"], "checks": ["gas band [200,100] at 330 s in 02-2 and [400,200] after 600 s", "02-2 shadow gas_per 0/1 ticks 206 -> 285 of 351"]},
+    {"change_id": "Z4-C4", "functions": ["air_only_home_threat", "air_only_threat", "drone_target", "manage_larva"], "checks": ["drone_target 66 with air-only threat vs 29 with ground threat", "emergency vs air-only harass trains only Hydralisks", "02-2 shadow Drone intents 5 -> 11 during Banshee harass"]},
+    {"change_id": "Z4-C5", "functions": ["initial_state", "update_army_mode"], "checks": ["loader check and root name", "40-trace shadow replay without exceptions", "state_growth.py on a 40-minute game: bounded, no growing key"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run. Outcomes, engine acceptance of spine placements and the AI's attack timing against a holding army are untested.",
+    "HOLD_FOR_WAVE_UNTIL=780, HOLD_FRONT_SPINES=4, LOW_ECONOMY_GAS_BAND [200,100] and AIR_ONLY_SHARE 0.8 are calibration values.",
+    "Late-game attrition against a maxed AI (plan P3) is deferred."
+  ]
+}

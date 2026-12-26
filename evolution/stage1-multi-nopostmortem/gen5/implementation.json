@@ -1,0 +1,71 @@
+{
+  "agent_name": "coding_agent",
+  "candidate_id": "stage1-multi-nopostmortem-gen5",
+  "editing_parent_id": "stage1-multi-nopostmortem-gen2",
+  "decision": "candidate",
+  "evidence": [
+    "planner/plan.json C1-C6 implemented in policy.py on top of the parent stage1-multi-nopostmortem-gen2; root.json is the parent tree renamed to the frozen candidate id.",
+    "Offline only: open-loop replay of the 8 recorded parent traces (00-07-stage1-multi-nopostmortem-gen2) plus a synthetic forward simulator written for this call. None of these results come from live SC2.",
+    "Open loop, all 8 traces: 0 exceptions, 0 stale actors / invisible unit targets / off-map points; per-tick policy time p95 14-31 ms, max 28-64 ms (8 runs in parallel); final state 124-154 KB.",
+    "state_growth.py --match 05-stage1-multi-nopostmortem-gen2 --policy output: 5143 ticks, mean 9.1 ms, worst 40 ms, total state 140-160 KB once own_units levels off (241-361 units); no key keeps growing (milestones is keyed by milestone name; launch_projection credits expire after 180 s)."
+  ],
+  "primary_hypothesis": "After the safety latch exits, a protected drone-first rebuild (Lair, 10 roaches, drones to 34, queens to 3) plus third/extractor gates gives a working economy by ~8:00 instead of a 20-drone army-only base. A replay-calibrated projection floor stops premature ratio launches from 8:30-10:20 against an unseen enemy army. A collapse end game (main first, two 8-unit townhall squads, forced sweep at 32:00) closes out won games quickly instead of leaving the army at home.",
+  "predicted_observable_change": "Latch games (opponent BO13S pattern, e.g. traces 04-06): econ_rebuild_enter at latch exit, Lair ordered in the first purchases after the exit (only Overlords bought before it), 30+ drones by 7:30 and 34+ by ~8:00 (synthetic sim 05: 31/37 drones at 450/480 s vs parent 20/23; 06: 30/38 vs 20/25), banked larvae at 9:00 drop from 31-38 to 8-12, third Hatchery not before 28 completed drones, extractors 2 at 22 drones and 3-4 at 32. First ratio launch moves from 8:30-10:20 to 10:24-13:14 in open loop (all first launches <= 810 s). Won games enter end_game(enemy_collapse) earlier (05 open loop: 1286 s vs parent's late_game until 1765 s), the objective goes to the enemy main, and squad_formed / squad_new_townhall events appear.",
+  "possible_regressions": [
+    "Synthetic sim shows 7.9 s of supply block during the drone ladder (parent 0 s); the ladder lets the Overlord go first when ledger supply + pending Overlords < 3, but the sim has no real build timing.",
+    "When exit minerals are low, the Lair goes down 9-19 s after the latch exit, later than the plan's 15 s target in some cases (05: exit 335.7 s, 25 minerals, Lair 354.6 s).",
+    "The projection floor can delay attacks against an opponent who really is weak but unscouted; the floor is lifted by kill credits (70%, 180 s), by 2 townhall kills in 5 min, and in the end game.",
+    "Collapse mode can flicker back to late_game when the enemy army reappears (05: end_game 1286 -> late_game 1381 -> end_game 1402); the 20 s dwell limits churn.",
+    "Squads take 16 roaches/hydras out of the main army; detaching requires main power >= 60% of the total, and squads retreat at enemy power > 0.8x theirs.",
+    "During the rebuild the parent's air-threat rule still asks for at least 3 extractors at >= 24 workers (kept deliberately, which may run ahead of the 32-drone gate)."
+  ],
+  "offline_checks": [
+    "code_policy.py load of output: loads stage1-multi-nopostmortem-gen5, 328 functions, 43 UNIT_TYPES, root.json tree valid - PASS",
+    "Suite part 1 (49/49 PASS): C1 frozen latch/defense functions byte-identical to the parent; latch constants identical; intents identical to the parent on every tick before the latch exit (05: 940 ticks, 06: 919 ticks); C2 exit fixture trains only Lair/Roach/Drone-type spending within budget, no Ravager/spine; synthetic sim drone counts, larva bank, queen cap, exit drones_34; wave suspension/resume and exit on the 3rd suspension; 180 s / 10:00 / no-entry-after-10:00 exits; overlord-first supply rule; C3 gas demand 1/2/2/4 at 21/22/31/32 drones, gas cap toggling, no third/extra extractor below the gates in 05 open loop; C4 floor values 4080/2680/0, refund, 180 s credit expiry, suspension after 2 town kills, unknown towns -> factor 0.8",
+    "Suite part 2 (21/21 PASS): C4 no ratio launch near the parent's early launches in 06 (533/617), 00 (500), 03 (513) and still a launch by 810 s; C5 05 end_game at 1285.7 s with the objective at the enemy main (142.5,33.5); squads formed (8 members each); new enemy townhall assigned to a squad within one tick and that squad given orders within 3 ticks; squad below 4 members dissolves with a 30 s re-form wait; squad facing >0.8x its power retreats with move orders; collapse dwell 20 s and exit on >= 30 visible enemy supply; forced sweep at 32:00 enters end_game(forced_sweep) and launches hunt groups; end-game overlord posts over unowned own-half bases; no raid in end_game; C6 invariants over the full 05 game (credits <= 180 s, kill times <= 300 s, squad tags live and non-empty, known_towns remembered)",
+    "Full open-loop replay of all 8 parent traces with the final code: 0 exceptions, 0 invalid intents; first launches 653/580/424/617/722/789/794/637 s; end_game entries 687/724/762/731/959/1286/1275/821 s; rebuild entered in 04/05/06",
+    "state_growth.py --match 05-stage1-multi-nopostmortem-gen2 --policy output: no growing key; total ~150 KB at the end",
+    "Not run: any live SC2 game (forbidden in this call)."
+  ],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": ["update_safety_latch", "latch_exit_gate", "exit_safety_latch", "classify_early_build", "update_defense_decision", "defend_orders"],
+      "checks": ["frozen latch/defense functions byte-identical to the parent", "intents identical to the parent before latch exit (05, 06)", "root.json name = stage1-multi-nopostmortem-gen5 and loader PASS"]
+    },
+    {
+      "change_id": "C2",
+      "functions": ["enter_econ_rebuild", "update_econ_rebuild", "exit_econ_rebuild", "rebuild_ladder", "rebuild_lair", "rebuild_roaches", "rebuild_drones", "rebuild_drone_cap", "rebuild_natural_reservation", "rebuild_worker_floor", "rebuild_gate_open", "queen_target", "roach_floor", "army_supply_floor", "morph_actions", "update_production_mode", "safety_structures", "recovery_spines"],
+      "checks": ["C2 exit fixture spending", "synthetic sim 05/06 drones, larvae, Lair timing, no Ravager while active, queens <= 3", "wave suspension/resume/3rd-suspension exit", "180 s, 10:00 and late-entry exits", "overlord-first supply rule"]
+    },
+    {
+      "change_id": "C3",
+      "functions": ["expansion_plan", "gas_demand", "selected_gas_targets", "update_econ_rebuild"],
+      "checks": ["gas demand 1/2/2/4 at 21/22/31/32 drones", "gas cap on/off and <= 2 targets", "05 open loop: no third before 28 drones, no extractor above the gates", "sim third Hatchery at 32 drones"]
+    },
+    {
+      "change_id": "C4",
+      "functions": ["projection_prior", "projection_town_factor", "assumed_enemy_towns", "reconcile_projection_credits", "projection_floor_suspended", "update_launch_projection", "record_enemy_losses", "remember_enemies", "launch_check", "launch"],
+      "checks": ["floor values 4080/2680/0", "kill refund and 180 s expiry", "suspension after 2 town kills in 300 s", "no ratio launch at the parent's early launch times in 00/03/06; launches by 810 s in all 8 traces"]
+    },
+    {
+      "change_id": "C5",
+      "functions": ["collapse_entry_reason", "enemy_collapse_over", "enter_end_game", "leave_end_game", "select_phase", "update_end_game_memory", "end_game_objective_candidates", "objective_candidates", "select_army_mode", "form_squad", "squad_orders", "squad_actions", "assign_new_townhalls", "dissolve_squad", "squad_victim", "overlord_posts", "combat_actions"],
+      "checks": ["05 end_game at 1285.7 s with the main objective", "squad formation, new-townhall assignment and orders, dissolve/re-form, retreat", "collapse dwell and exit", "forced sweep entry and hunt groups", "end-game overlord posts", "no raid in end_game"]
+    },
+    {
+      "change_id": "C6",
+      "functions": ["prune_squads", "prune_unit_records", "reconcile_projection_credits", "update_big_army_sighting", "log_event"],
+      "checks": ["C6 invariants over the full 05 game", "state_growth.py on 05: no growing key", "open loop on 8 traces: final state 124-154 KB"]
+    }
+  ],
+  "resolved_issues": ["CR-01", "CR-02"],
+  "interpretation_notes": [
+    "Rebuild drone gates count completed drones.",
+    "The ladder's 5 s quiet timer starts from the latch exit gate's quiet test, so the Lair is not delayed by parent rules spending first.",
+    "The rebuild ends on the 3rd army_only suspension.",
+    "Main-first objective and squads apply in every end_game reason.",
+    "Lair protection gives way to an active 'supply' reservation."
+  ],
+  "changed_files": ["policy.py", "root.json"]
+}

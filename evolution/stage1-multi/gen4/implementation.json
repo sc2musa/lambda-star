@@ -1,0 +1,57 @@
+{
+  "agent_name": "coding_agent",
+  "candidate_id": "stage1-multi-gen4",
+  "editing_parent_id": "stage1-multi-gen1",
+  "decision": "candidate",
+  "evidence": [
+    "Offline open-loop replay (recorded observations; our intents are not executed) of 04-stage1-multi-gen3 (seed 5): HIGH at 243.6 s, soft clear at 282.1 s opens the counter window; it re-evaluates every tick (94 evaluations) and requests threat_clear_counter at 315.4 s with launching supply 16 by rule A (own 15.61 >= 1.3 x enemy 12.0). The gen3 one-shot test there evaluated 12 supply at 282.1 s and never fired.",
+    "Replay of 05-stage1-multi-gen3 (seed 6): soft clear and request at 390.0 s (supply 36, own 36.0 vs enemy 21.5). Replay of 06-stage1-multi-gen3 (seed 7): request at 327.5 s (supply 22, own 21.47 vs enemy 13.65).",
+    "Replay of the parent's lost seed-7 trace 06-stage1-multi-gen1: window opens at 333.6 s, pauses on the soft-clear re-arm at 345.4 s, and requests at 381.8 s (supply 16). The parent's one-shot clear_threat test produced no counter in that game.",
+    "C3 replays: 03-stage1-multi-gen1 (seed 4) still launches dominance at 460.0 s with 53 supply; 07-stage1-multi-gen1 (seed 8) shows awaiting_supply_floor from 435.0 s (supply 40, floor 50) and no dominance launch below 50 supply before 900 s; 00-stage1-multi-gen1 (seed 1) launches dominance at 520.4 s with 53.5 supply instead of the parent's 41-supply 418.9 s launch.",
+    "All 16 traces replayed to the end with the candidate and all 8 parent traces with the parent: no leaf exception, 0 intents with a non-own actor, a non-own/non-visible unit target or an off-map point; final state 78-140 KB; paired p95 tick within +0% to +14% of the parent (seed 8: 26.03 vs 22.85 ms).",
+    "51/51 behaviour fixtures pass (real trace observations edited per case) covering the C1 ledger order, Drone floor, extractor cancel, gas pull and lock, every C2 window transition, rule B, home-unit release, the C3 floor, C4 Pit/Hive/K7/Cavern/Spire gates, C5 gas 7/8 and the filler before/after 720 s, plus memory pruning."
+  ],
+  "primary_hypothesis": "Implementing the Planner's C1-C7 on the parent turns every HIGH hold into a counter inside the post-hold window while keeping >= 18 Drones. Low-supply dominance hits before 15:00 are removed, and long games get Hive and 7-8 extractors earlier. Parent behaviour that won 7 of 8 is otherwise retained.",
+  "predicted_observable_change": "HIGH seeds: high_ledger cycles inject_queens -> early_roaches -> drone_floor -> spines -> roach_floor; milestones high_soft_clear, counter_window_open and counter_window_request appear; a threat_clear_counter launch follows in about 300-400 s (offline: 315.4 / 390.0 / 327.5 s on seeds 5/6/7). Macro seeds: army.reason awaiting_supply_floor near 420-440 s and no dominance launch_inputs with supply < 50 before 900 s. Long games: pit_due milestone and the Infestation Pit start; gas demand reaches 7-8 at >= 4 mining bases; filler Zergling pairs only after 720 s when gas-blocked. Note from the traces: the Harder AI showed Infestors at 7:34-8:00 in seeds 1 and 4, so the plan's AD11 rule (Infestor seen, workers >= 44, now >= 480 s) moves the Pit to about 8:00 rather than 10:00 in those games. This is plan-conformant ('no Pit before 8:00'), but the T5 10:00 gate will rarely bind.",
+  "possible_regressions": [
+    "AD11 fires at about 8:00 in observed macro games (enemy Infestors), so the Pit (100/100) and Hive (200/150) tech reservations compete with the 7:00-10:00 army more than the plan's 10:00 estimate assumed.",
+    "C3 delays the first non-counter hit in macro seeds 1, 2 and 8 (planned risk); a later hit may meet more enemy tech.",
+    "The C1 Drone floor and early-Roach order thin the first hold (fewer Roaches at the first clear); emergency_defense and the soft-clear re-arm remain.",
+    "Under HIGH, static_goal adds no reactive Spines (ported gen3 rule; natural Spines are funded by the ledger).",
+    "The filler keeps the larva loop running after 12:00, so tick cost rises with banked larvae (open-loop seed-8 replay p95 +14%)."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads; root name stage1-multi-gen4; 42 UNIT_TYPES retained.",
+    "AST checks: no undefined global names; every call to a module function matches its arity.",
+    "ids.json: unit 90/94/101/102/111/499/92/93, ability 314/1216/1218/1223/251, upgrades 61/58/53/54/55/66/62/4/88 verified.",
+    "Full open-loop replay of all 16 evidence traces (candidate) and 8 parent traces (parent): 0 exceptions, 0 invalid intents; final state 78-140 KB; paired p95 ms candidate/parent: 00 12.36/11.47, 01 18.02/17.01, 02 16.08/15.85, 03 10.40/9.39, 04 6.72/6.73, 05 8.93/8.69, 06 16.62/15.64, 07 26.03/22.85.",
+    "state_growth.py --match 07-stage1-multi-gen1: no key grows while own_units levels off; total 134-185 KB vs parent 131-158 KB.",
+    "C2 replay acceptance: seed 5 request at 315.4 s (plan: by ~342 s), seed 6 at 390.0 s, seed 7 at 327.5 s; window record stays one dict and ends 'launched'.",
+    "C3 replay acceptance: seed 4 dominance at 460.0 s / 53 supply; seed 8 awaiting_supply_floor at 435.0 s, no dominance < 50 before 900 s.",
+    "51/51 behaviour fixtures (temporary script, removed): see static_validation.json for the case list."
+  ],
+  "changed_files": ["policy.py", "root.json", "proposal.json", "response.md", "tool_journal.json", "static_validation.json"],
+  "implementation_map": [
+    {"change_id": "C1",
+     "functions": ["initial_state", "update_threat_level", "update_soft_clear", "high_ledger_active", "high_soft_cleared", "living_drones", "home_fight_active", "high_hold_clear_time", "roach_floor", "natural_spine_goal", "worker_target", "gas_demand", "selected_gas_targets", "update_gas_pull", "execute_opening", "ledger_hold_allowed", "ledger_fund_unit", "ledger_fill", "high_ledger_item", "high_threat_ledger", "high_ledger_spare_queen", "natural_spines", "lair_allowed", "next_technology", "army_production", "larva_drone_turn", "static_goal", "extractor_cancel_due", "recovery_actions", "macro_actions", "start_hold_rescout", "hold_rescout_actions", "overlord_scout_actions", "assign_roles", "prune_time_windows"],
+     "checks": ["fixture: ledger order Queen first, then early Roaches, no Drones ahead (seed-7 obs at 200 s, Queens removed)", "fixture: drone floor funds Drones after 6 Roaches (14 Drones, 9 larvae)", "fixture: cancel 314 of a 10% extractor under the ledger", "fixture: gas pull activates at 400 gas, zero view, lock after >4 toggles", "replay seeds 5/6/7: ledger items early_roaches/drone_floor/spines/roach_floor, high_soft_clear milestone, worker_target >= 18 under HIGH"]},
+    {"change_id": "C2",
+     "functions": ["record_enemy_memory", "track_casualties", "symmetric_launch_units", "symmetric_strength", "open_counter_window", "close_counter_window", "counter_window_pause_reason", "evaluate_counter_rules", "update_counter_window", "clear_threat", "update_soft_clear", "choose_plan", "assign_roles", "launch_readiness", "release_home_units", "launch_army"],
+     "checks": ["replay seed 5 request 315.4 s, seed 6 390.0 s, seed 7 327.5 s, parent seed 7 381.8 s after a pause", "fixtures: pause on home_threat and on re-arm, closes_at = hard clear + 60, expiry at +60 and at 600 s, never opens after 600 s", "fixture: rule B passes when rule A fails; supply < 16 blocks the request", "fixture: counter launch releases home units, window 'launched', release kept by assign_roles while attacking", "fixture: enemy_army_memory decays after 120 s"]},
+    {"change_id": "C3",
+     "functions": ["launch_readiness", "dominance_supply_floor", "select_army_mode"],
+     "checks": ["fixture: 40 supply at 1.5x before 900 s -> no dominance, floor wait recorded; 52 supply -> dominance; after 900 s 42 supply -> launch", "replay seed 4 dominance 460.0 s / 53 supply; seed 8 awaiting_supply_floor 435.0 s; seed 1 first dominance 520.4 s / 53.5 supply"]},
+    {"change_id": "C4",
+     "functions": ["next_technology", "hive_path_item", "enemy_late_tech_seen", "lair_unit_for_hive", "preemptive_spire_due", "ultra_cavern_due", "research_eligible", "research_actors", "production_actor", "update_intel"],
+     "checks": ["fixtures: no Pit before 600 s without AD11; AD11 at >= 480 s with 44 workers, not at 470 s; Pit at 610 s with 3 mining bases/55 workers; none with 50 workers; none under home threat", "fixtures: Hive item on an idle Lair with a ready Pit; hive_waiting_lair_busy blocker; 62 and Queens never on the Lair after the Pit", "fixtures: Cavern due at 3 resource-capable bases with Hive; Spire on enemy Greater Spire", "replay: pit_due milestone at 480-517 s from real enemy Infestor sightings (AD11)"]},
+    {"change_id": "C5",
+     "functions": ["operating_extractors", "gas_demand", "manage_gas", "worker_target", "army_production", "gas_blocked_only", "mutalisk_dominant", "mineral_filler", "filler_spore", "record_filler_packet", "reconcile_requests", "static_goal", "research_eligible", "melee_upgrades_wanted", "update_intel", "prune_time_windows", "larva_actor"],
+     "checks": ["fixture: gas demand >= 7 at 4 mining bases with 69 workers and Lair; 8 at 5 mining bases", "fixture: gas-blocked filler trains Zergling pairs at 1300 s with filler-flagged requests; none before 720 s", "fixture: filler samples pruned after 300 s", "replay seed 8: filler samples only after 1840 s, lings_5min drives melee/metabolic gates; state bounded"]},
+    {"change_id": "C6",
+     "functions": ["launch_army", "select_army_mode", "update_counter_window", "open_counter_window", "close_counter_window", "milestone"],
+     "checks": ["fixture: launch_inputs {at, kind, own, estimate, supply, floor, counter_rule} and contact_x/contact_y/contact_ratio fields present", "replay: milestones counter_window_open/request/closed and first_dominance_floor_wait recorded; state stays one dict per record"]},
+    {"change_id": "C7",
+     "functions": ["initial_state", "prune_tag_collections", "prune_time_windows", "root.json"],
+     "checks": ["loader: root name stage1-multi-gen4, parallel root with 7 action leaves unchanged", "TECH_SEEN_TYPES contains 90; UNIT_TYPES unchanged (42 IDs)", "state_growth and 24 full replays: no growing key, 0 invalid intents", "grep: no post_hold_window, expansion departure reservation, concentrated defense, behind state, detection escort or Queen cap code"]}
+  ]
+}

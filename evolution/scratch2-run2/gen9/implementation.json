@@ -1,0 +1,53 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run2-gen9",
+  "parent_id": "scratch2-run2-gen8",
+  "evidence": [
+    "Parent gen8 went 17/24 vs CheatInsane Zerg. Ling-flood seeds 08/12/15/20/22 went 0/5 and 06/23 were also lost; macro-read seeds won 12/12 (feedback.json, evidence/DIGEST.md).",
+    "In the losses the economy sat at 20-30 drones from 4:00 to 8:30 with 6-42 idle larvae, ~60 minerals and 95-220 gas. Minerals spent 200-500 s were 4800-6950 in losses vs ~7700-9900 in wins with similar tech/army spend: clock-driven spines, tech, research and extra queens took the income while the parent's recovery leaf stopped at 20 drones (per-game digests, replay_report builds/timeline).",
+    "Open-loop replay of all 24 gen8 traces through the final candidate: 11/12 macro traces tick-identical to the parent; macro trace 05 differs only in gas-worker pulls and which node orders 2 Overlords; ling-flood traces propose 2-7x more Drone trains."
+  ],
+  "primary_hypothesis": "Most of the parent's losses come from an economy that never recovers after early ling floods, not from army control. Rebuilding drones to 30/38/42 by 5:00/6:00/7:00 (capped at mining capacity) ahead of fortress spines, research, extra queens and the soft army floor should leave the post-flood game with enough income for the parent's roach/ravager/hydra army. The emergency defense, hard army floor, inject queens, Lair and Overlords remain funded.",
+  "predicted_observable_change": "In games that read early_lings/early_roaches and survive the first wave, the ready drone count should be higher at 5:00 and 10:00 (ready_drones_at_300 +2, ready_drones_at_600 +3 paired mean). Idle larvae and the float of 60 minerals with 100-200 gas between 4:00 and 8:00 should fall. Fewer fortress spines and later research are expected in those games. At most 3 drones should mine gas while recovering below 30 drones, and no new extractor should start below 26 drones. Macro-read games should behave like the parent. The behavior tree and all unit-control leaves are unchanged.",
+  "possible_regressions": [
+    "Fewer fortress spines and a smaller soft-floor army during recovery could lose more drones to a second ling/bane wave between 5:00 and 7:30. Emergency defense and the hard floor still have priority.",
+    "Later Lurker Den/research in flood games (open-loop proposals for b504 dropped), so the mid-game army may be weaker in tech when it first moves out.",
+    "Gas pulled to minerals while recovering delays roach/ravager gas spending in roach-read games 03/09/11/17/21 (small open-loop differences).",
+    "The open-loop replays do not show the candidate's own economy; actual outcomes require live games."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output'): loads, root name scratch2-run2-gen9, UNIT_TYPES retained (21 entries).",
+    "_tests.py behavior fixtures on recorded observations (final code): 25/25 PASS. T1 at 300 minerals, 7:00 in trace 12: candidate trains 2 drones from the recovery node, parent 0 (parent spends on spine/research), bank respected. T2 the hard floor is trained before drones. T3 recovery is silent when a home threat outmatches; army in defend mode. T4 Overlord before drones, drones limited by supply. T5 inject queen funded in the same tick. T6 gas drones pulled back to minerals (cand 2 vs parent 0). T7 macro trace 00 at 6:00 not recovering, intents identical. T8 recovery_target 20/30/42/30 and capacity bound. T9 no new extractor while recovering below 26 drones. T10 Lair proposed while recovering (trace 20, 4:22). T11 an unaffordable hard-floor unit blocks recovery drones; with gas, roaches are trained.",
+    "_ident.py open-loop per-tick parent-vs-candidate replay of all 24 gen8 traces on a frozen snapshot of the final files. Macro traces 00/01/02/04/07/10/13/14/16/18/19: diff_ticks=0. Trace 05: 119 diff ticks (gather pulls + 2 Overlords from the recovery node), identical totals. Ling-flood traces: Drone proposals 08 34->92, 12 41->158, 15 52->285, 20 56->109, 22 38->214, 23 76->267. Roach traces 03/06/09/11/17/21: 120-264 diff ticks. No exceptions; worst candidate tick 32.4 ms; final state <= 19 KB.",
+    "input/state_growth.py --policy final snapshot: 09-zerg-8 (5607 ticks, 40k loops) mean 1.7 ms, worst 15.1 ms, state 4->21->16 KB bounded; 23-zerg-8 mean 0.8 ms, worst 7.8 ms, 14 KB.",
+    "plan.json structural check: required fields, B1-B17, five phases, all strategy areas nonempty, success_criteria metrics present in strategy_context.metric_definitions."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {
+      "change_id": "C1",
+      "functions": ["recovery_target", "update_world", "economy_recovery", "recovery_safe", "recovery_hard_floor_units", "recovery_keep", "recovery_queen_want", "lair_due", "expansion_due"],
+      "checks": ["T1", "T2", "T3", "T5", "T7", "T8", "T10", "T11", "_ident.py 24-trace replay", "state_growth 09/23"]
+    },
+    {
+      "change_id": "C2",
+      "functions": ["gas_worker_limit", "manage_gas", "extractor_target"],
+      "checks": ["T6", "T9", "_ident.py trace 05 gather-only differences"]
+    },
+    {
+      "change_id": "C3",
+      "functions": ["supply_lookahead", "overlord_due", "overlord_intents", "supply_production", "economy_recovery"],
+      "checks": ["T4", "T5", "_ident.py macro traces tick-identical (supply node unchanged)"]
+    },
+    {
+      "change_id": "C4",
+      "functions": ["root.json name", "policy.py module docstring", "UNIT_TYPES"],
+      "checks": ["loader from_directory name check", "diff vs parent root.json: only name changed"]
+    }
+  ],
+  "unresolved_limitations": [
+    "No live SC2 games were run (not allowed in this call); outcome effects are untested.",
+    "Plan priority P2 (wave launched in defensive posture on a decayed enemy estimate, game 06) is deferred and unchanged."
+  ]
+}

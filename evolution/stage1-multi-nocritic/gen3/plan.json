@@ -1,0 +1,373 @@
+{
+  "agent_name": "planner_agent",
+  "decision": "plan",
+  "candidate_id": "stage1-multi-nocritic-gen3",
+  "editing_parent_id": "initial",
+  "next_match": "AcropolisLE.SC2Map vs builtin Zerg Harder, ai_build=game_default, game_step 8, 2400 s game-time limit",
+  "hypothesis": "initial went 2 wins, 4 losses and 2 time limits against Harder Zerg. Its standard opening, larva use and roach/hydra macro reach 190 supply by 12-14 min in 6 of 8 games, and it won when it held the AI's attack at home and counter-attacked. It loses for three reasons, in order of impact. (1) Its fights are mechanically lost. choose_weapon_target sorts targets by type before distance within 10 cells, so 74-90% of unit-targeted attacks name an enemy outside the attacker's weapon range (01: 737/918, 07: 4213/5871, 02: 5128/6902; gen2 07: 782/868). Roaches and hydras walk into the enemy army toward Infestors, Vipers and Hydras instead of firing. The army also retreats mid-fight after a 20% cohort HP drop or 2 s below a 0.85 ratio, and it moves rather than shoots while in regroup or retreat. Maxed armies therefore lose home fights 2:1 to 3:1 (01 15:18: 12425 lost vs 5200; gen2 07 14:49: 16800 vs 4675, 65 units down to 13 in 13 s under fungal while targeting Infestors). The previous candidate added Infestor-first targeting, made this worse and lost 8/8. (2) It dies by 8:00 to one-base roach/ling all-ins (seeds 6 and 7: P2 RoachWarren 1:58, natural 2:21; 18 lings and 9 roaches at 5:00 against our 4 roaches, about 6 lings and 1 Queen, with about 200 gas unspent). gen2's 'natural absent at 145 s' read separated the three aggressive seeds from the five standard ones, but its suspect tier expired at 285 s before the 4:09-5:00 attack, and its spine-first response delayed the Roach Warren to 3:43. (3) Long games leak: 45-90 scouting Overlords die per long game (03: 90, 47 on the enemy side), so the supply cap is below supply used in about 27% of samples. Expansion stops at 4 bases (growth_expansion_due) while the AI takes 12. Banks of 8-28k idle while bases mine out (03/04: 0 minerals by 30-33 min). Roach/hydra never adds a Hive-tier unit against Ultralisk/Infestor/Brood Lord armies. Keeping the parent's opening, macro, roach/hydra core and defend-then-counter doctrine, while fixing in-range targeting, commit/disengage, regroup self-defense, the all-in read and response, Overlord safety, continuous expansion with bank use, a max-and-trade launch and an Ultralisk transition, should turn the even max-army fights into wins, survive the all-ins, and convert time limits into wins.",
+  "evidence": [
+    "evidence/DIGEST.md: parent initial results: 2 Victory (02, 07 = seeds 3 and 8), 4 Defeat (01, 03, 05, 06), 2 time limits (00, 04). Candidate stage1-multi-nocritic-gen2: 8 Defeat. feedback.evaluation: 4 regressed pairs, 4 tied, retain_parent.",
+    "Targeting scan (temporary script over policy-player-1.jsonl.gz, combat_actions attack intents with unit targets, range table roach 4 / hydra 6 / ravager 6 / queen 7 / ling 0.5, +1.5 allowance): 01-adaptive 181 in range vs 737 out of range (286 priority types); 07-adaptive 1658 vs 4213; 02-adaptive 1774 vs 5128; gen2 07 86 vs 782; gen2 02 374 vs 860.",
+    "parent/policy.py:2566-2585 choose_weapon_target: candidates are all enemies within 10, sorted by (baneling, weight, type not in [107,126,114,111,499,503], workers, towns, hp, distance). Type outranks distance, and no weapon-range test is made.",
+    "parent/policy.py:2348-2359: retreat on mean_hp<0.5 or hp_drop>=0.2 with threats, and on ratio<0.85 for 2 s. Lines 2815-2817: move (not attack) to formation slots in retreat/regroup. Lines 1094-1110: home recall only if enemies are within 25 of a townhall and the assessment is unfavorable.",
+    "01-adaptive trace 700-998 s: engage -> retreat 'unfavorable_exposed_front' -> regroup oscillation. At 905-914 s, 41-48 enemies are visible while mode=regroup and combat intents are mostly move. At 917 s the enemy enters, and the army falls 65->11 units by 934 s (digest fight 11: lost 12425 vs 5200; enemy 4 Ultralisk, 4 Infestor, Viper).",
+    "gen2 07 trace 886-900 s: 43 attack intents at 890 s, buff 17 (fungal) on 10-25 own units, unit targets dominated by Infestor (111) and Mutalisk (108). Roaches 21->5 and hydras 36->12 in 10 s while visible enemy Roach/Hydra counts rose.",
+    "05/06-adaptive digests: P2 Pool 1:06-1:07, Extractor 1:21, RoachWarren 1:58-2:00, natural 2:21-2:24, first fight 4:09/4:57. At 5:00, P1 had 4 Roach, 4-6 Zergling and 1 Queen; P2 had 18 Zergling, 9 Roach and 1 Queen. P1 vespene 204-284 unspent at 4:00-4:30, first Roach 3:41, natural Hatchery dead 5:21/5:37, Lair started 5:24/5:37 under attack, eliminated 7:55/8:04. At 4:09 in 05, 6 lings died on the P2 side.",
+    "Enemy-natural scan (temporary script, parent traces): RoachWarren first seen at 200 s complete (inferred start <=161 s) only in 05; first enemy Roach seen at 204/219 s in 05/06 vs 251-287 s in standard games.",
+    "gen2 state.early_read: 'standard' at 145 s in matches 00-03 and 07; 'suspect' at 143-155 s in 04 (ling/bane, natural 2:24), 05 and 06; suspect expired at 285 s in 05/06 without escalating; 06 'allin' only at 287 s reactively; gen2 06 built a SpineCrawler at 2:38 and the RoachWarren at 3:43.",
+    "Overlord losses in replay fights: 00: 80, 01: 12, 02: 45, 03: 90, 04: 71, 07: 23; 03 by area: P2 side 47, middle 19, P2 base 6. Stats samples with supply cap < used: 21/81, 22/81, 22/78, 27/81 in 00/02/03/04.",
+    "Base counts: parent ends long games on 0-6 bases vs AI 9-12 (00, 03, 04); 03 bank 12535m at 24:00 on 4 bases, 0 minerals at 33:00; 04 20 minerals at 30:00 and P1 bases 5->0; growth_expansion_due (policy.py:3039-3047) stops at usable_bases 4, and evaluate_replacement requires capacity < workers+8.",
+    "Composition: AI late armies include Ultralisk (01: 4-8), Infestor 4-8, Viper 1-2, Brood Lord 4-6 (03/04), Lurker 1-3. Parent armies stay Roach/Hydra/Ravager/Queen with 9 upgrades max (UPGRADES list); 04 added 10-13 Corruptors after Brood Lords.",
+    "Wins: 02 (seed 3) and 07 (seed 8) held the AI's attack at home (12:17 and 16:15, 5800 vs 3000 and 8950 vs 5750) and then counter-attacked; post-max army in the enemy half 67%/78% of samples vs 14-29% in losses (army_activity summaries).",
+    "Performance: parent final_policy_state_bytes 2.9-5.8 MB, policy_tick_ms_p95 80-372 ms. gen2 prune_state cut these to 0.15-0.25 MB and 21-81 ms with 0-2 rejected intents (feedback.evaluation prediction_results 'met').",
+    "API.md and python_sc2_reference.capability_limits: weapon range/cooldown, ability availability, creep and pathing are not in the observation; unit radius is not exposed; casts are not availability-checked. ids.json: ULTRALISKCAVERN 93, ULTRALISK 109, CHITINOUSPLATING 4, ANABOLICSYNTHESIS 88, OVERLORDSPEED 62, ZERGMELEEWEAPONSLEVEL1-3 53-55, RESEARCH_CHITINOUSPLATING 265, RESEARCH_ANABOLICSYNTHESIS 263, RESEARCH_ZERGMELEEWEAPONSLEVEL1-3 1186-1188, ZERGBUILD_ULTRALISKCAVERN 1159, TRANSFUSION 1664, EFFECT_INJECTLARVA 251, EFFECT_CORROSIVEBILE 2338, MORPH_OVERSEER 1448."
+  ],
+  "priorities": [
+    {
+      "id": "P1-fight-mechanics",
+      "problem": "Maxed armies lose even fights 2:1 to 3:1. Units walk out of range toward priority targets, retreat mid-fight on HP drop, and move instead of shooting while regrouping or retreating, so the enemy follows them home and wins there.",
+      "evidence": [
+        "74-90% of unit-target attacks out of weapon range (01, 02, 07 parent; 02, 07 gen2)",
+        "01 fight 11: 12425 lost vs 5200; gen2 07: 65->13 units in 13 s",
+        "policy.py:2348-2359 retreat triggers, 2815-2817 regroup move orders",
+        "gen2's Infestor-first targeting went 8/8 defeats with fight value ratios of 0.4-0.65"
+      ],
+      "expected_win_impact": "high: home or mid-map max fights decide 01, 03, 00, 04 and every gen2 loss; winning them is the route from time limits and losses to wins",
+      "confidence": "high: direct trace counts of out-of-range targeting and visible move-order oscillation; the size of the gain is medium-confidence",
+      "reason": "Every other improvement (economy, tech, attack timing) is converted to results only through fights. This is the most frequent and most costly failure."
+    },
+    {
+      "id": "P2-early-allin",
+      "problem": "One-base roach/ling all-ins kill the parent by 8:00. It neither reads them early nor converts banked gas into roaches, and it moves out and techs during the attack.",
+      "evidence": [
+        "05/06 digests: eliminated 8:04/7:55",
+        "gen2 early_read suspect at 143-155 s in aggressive seeds only, expired at 285 s",
+        "parent 200+ gas unspent at 4:00"
+      ],
+      "expected_win_impact": "high: 2 of 8 parent games are lost before 10 min",
+      "confidence": "medium: the discriminator is validated on 8 gen2 traces; the defense has not been tested in a game",
+      "reason": "These losses happen before any mid-game improvement can matter, and the fix changes nothing in standard games when the read is correct."
+    },
+    {
+      "id": "P3-long-game-economy",
+      "problem": "Overlord bleeding, a 4-base expansion stop, slow replacement of depleted bases and an idle bank collapse the economy after 25 min while the AI reaches 12 bases.",
+      "evidence": [
+        "45-90 overlords lost per long game; cap < used in about 27% of samples",
+        "03/04 0-20 minerals at 30-33 min on 4-5 bases",
+        "growth_expansion_due stops at 4 bases"
+      ],
+      "expected_win_impact": "medium: decides 03 and 04 and the late collapse in 00",
+      "confidence": "medium: the mechanisms are verified; their effect depends on P1 holding fights",
+      "reason": "Once fights are even, the side with more bases and remax capacity wins the 25-40 min game; time limits score only 0.5."
+    },
+    {
+      "id": "P4-late-composition-and-pressure",
+      "problem": "The army stays roach/hydra at Hive against Ultralisk/Infestor/Brood Lord, never spends its 3-14k gas bank on Hive-tier units, and stays home after maxing (regroup/defend 50-77% post-max in losses).",
+      "evidence": [
+        "01/03/04 compositions at 15-35 min",
+        "gas bank 3-14k in long games",
+        "army_activity post-max: enemy half 14-29% in losses vs 67-78% in wins"
+      ],
+      "expected_win_impact": "medium: improves the 15-40 min fights and the frequency of attacks",
+      "confidence": "medium: Ultralisk value is game knowledge, not yet observed in this bot",
+      "reason": "Uses resources that are already idle and turns maxed time into pressure; depends on P1 for fight quality."
+    },
+    {
+      "id": "P5-policy-performance",
+      "problem": "Unpruned state reaches 5.8 MB and tick p95 reaches 372 ms.",
+      "evidence": [
+        "feedback metrics final_policy_state_bytes and policy_tick_ms_p95",
+        "gen2 pruning met both predictions"
+      ],
+      "expected_win_impact": "low: wall time only at non-realtime stepping",
+      "confidence": "high: measured in gen2",
+      "reason": "Cheap to port and makes traces faster to produce, but it does not decide games."
+    }
+  ],
+  "selected_priority": "P1-fight-mechanics",
+  "selection_reason": "P1 decides the most games (4 parent non-wins and all 8 gen2 losses) and has the clearest mechanism evidence (out-of-range targeting counts, regroup move orders). P2 is implemented in the same round because it is independent, decides 2 more games and has a validated discriminator. P3/P4 are included because the parent's long games end with mined-out bases and idle banks, which an improved army must still convert into a win.",
+  "parent_retention": [
+    {"area": "build_order/opening", "status": "retain with one branch change", "evidence": "Standard opening (Pool 1:14-1:16, natural 1:46-1:55, Extractor 1:46, RoachWarren 2:36-2:41) was not punished in 6 of 8 games. It changes only when the all-in read fires (05/06 losses) and adds a fixed Overlord #1 scouting path."},
+    {"area": "economy_and_expansion", "status": "retain up to 4 bases; change after", "evidence": "Workers 59-66 by 12:00 and 190 supply by 12-14 min work. Expansion stops at 4 bases and depleted-base replacement is late (03/04 mined out at 30-33 min)."},
+    {"area": "construction", "status": "retain placement and retry; add statics at new bases, an Ultralisk Cavern and an extra macro Hatchery driven by the bank", "evidence": "Placement and retry show no failures in digests. The bank is idle (8-28k)."},
+    {"area": "technology", "status": "retain Lair/Hydra Den/Evo/Hive and the upgrade list; add Overlord speed, Ultralisk Cavern, Chitinous, Anabolic and melee upgrades", "evidence": "Upgrade list maxes at 9; Hive is already reached at 14-16 min but buys nothing except +3s; gas bank idle."},
+    {"area": "army_composition", "status": "retain roach/hydra/ravager/queen core and the corruptor response; add an Ultralisk share after Hive and a defensive roach floor during an all-in", "evidence": "The core reaches equal army value at 12:00 (6150-6600 vs 6425-6925). Late compositions lose to Ultralisk/Infestor/Brood Lord (01/03/04)."},
+    {"area": "scouting", "status": "change overlord duty; retain ling and resource scouting", "evidence": "45-90 overlords lost per long game, mostly in the enemy half; gen2's overlord-at-natural timing produced a valid read at 143-155 s."},
+    {"area": "micro/targeting", "status": "change", "evidence": "74-90% of unit-target attacks out of range; move orders while regrouping."},
+    {"area": "attack/defense doctrine", "status": "retain defend-then-counter; change the retreat triggers, regroup handling and post-max launch gate", "evidence": "Wins came from home holds plus counters. Losses come from retreat/regroup oscillation and from staying home post-max."},
+    {"area": "abilities", "status": "retain inject, transfuse, creep, bile, overseer morph and structure cancel", "evidence": "No failure attributed to them; bile and transfuse appear in traces."},
+    {"area": "state/performance", "status": "change (prune)", "evidence": "5.8 MB state, 372 ms p95; gen2 pruning measured safe."}
+  ],
+  "strategy": {
+    "win_condition": "Play a 2-base into 4-base roach/hydra macro game (parent economy) that is safe against one-base all-ins through a scouted, latched roach/spine/queen defense. Defend the AI's first big attack on our creep with in-range focus fire and no mid-fight retreat, then counter-attack immediately (the pattern of both parent wins). Once maxed with a bank, trade armies continuously at the AI's outer bases and remax from more bases and larvae, adding Ultralisks and +3 upgrades at Hive. Win when the AI's base count and army collapse, then hunt remaining structures with map.expansions. Economic tradeoff: fewer drones than the AI early (parent 59-66 vs 69-75) are accepted for a safer army. The equalizer is cost-efficient fights plus 5-6 mining bases after 15 min, not a larger early economy.",
+    "build_order": [
+      {"id": "B01-drones-to-13", "trigger": "Game start (0:00), 12 drones, 1 hatchery, 3 larvae", "action": "Train drones from larvae until 13 supply; send all 12 drones to mine at once (parent harvest split).", "prerequisites": [], "completion": "13/14 supply observed (about 0:12)", "recovery": "If minerals pile above 100 with larvae available, keep training drones; never idle the larvae for the overlord before 13 supply."},
+      {"id": "B02-overlord-13", "trigger": "supply_used >= 13 and supply_cap 14 and minerals >= 100", "action": "Train 1 Overlord (parent manage_supply 'first' rule). Send the starting Overlord to the S02 enemy-natural watch point at 0:00.", "prerequisites": ["B01-drones-to-13"], "completion": "Overlord egg seen in pending(106) or a second Overlord exists", "recovery": "If not pending by 0:25, reissue; drones continue only while supply_left >= 1."},
+      {"id": "B03-drones-to-17", "trigger": "Overlord pending", "action": "Drones to 16-17 supply as larvae allow (parent worker_target 16, plus builders).", "prerequisites": ["B02-overlord-13"], "completion": "16-17 supply", "recovery": "Supply-blocked >5 s before pool: emergency Overlord."},
+      {"id": "B04-spawning-pool", "trigger": "living workers >= 14 and minerals >= 200 (about 1:10-1:16)", "action": "Build Spawning Pool in the main with a mining drone (parent home_placement, 'near' placement); reserve 200 minerals.", "prerequisites": ["B03-drones-to-17"], "completion": "SpawningPool (89) structure observed with build_progress > 0; tech complete about 46 s later", "recovery": "If no foundation is seen 8 s after the build intent, retry with a different drone and placement step (parent build retry). If destroyed, rebuild immediately at higher priority than drones."},
+      {"id": "B05-natural-and-gas", "trigger": "Pool started and minerals >= 300 (about 1:45)", "action": "Build the natural Hatchery at map.expansions[1] (the nearest base other than our start) and an Extractor on the main geyser nearest the start once minerals >= 25 after the hatchery is reserved.", "prerequisites": ["B04-spawning-pool"], "completion": "Natural Hatchery foundation (86, progress > 0, resource base) and Extractor (88) foundation observed", "recovery": "Natural blocked or worker killed: retry with a new drone after 10 s; if blocked twice, place 'near' the expansion point; if the natural dies later, rebuild it when the area is safe (no enemy army within 25 for 20 s). The Extractor retries after 8 s on the same geyser."},
+      {"id": "B06-drones-overlord-19", "trigger": "Natural and Extractor placed", "action": "Drones to 19-20; second Overlord at 19 supply (parent lead rule). 3 drones into the Extractor on completion.", "prerequisites": ["B05-natural-and-gas"], "completion": "19-20 supply, Extractor saturated with 3", "recovery": "Supply-blocked: Overlord gets priority over drones."},
+      {"id": "B07-queens-lings", "trigger": "SpawningPool complete (about 2:02)", "action": "One Queen from the main immediately and one from the natural when it completes (parent base_queen_coverage); 6 Zerglings (3 pairs) for the scout and home roles (parent ling_goal 6).", "prerequisites": ["B04-spawning-pool"], "completion": "2 Queens queued or ready, 6 lings seen", "recovery": "If a Queen is lost, replace it before the next tech step."},
+      {"id": "B08-roach-warren", "trigger": "Pool complete and workers >= 18 with an Extractor (parent), about 2:30-2:40; IMMEDIATELY when Pool completes if A01 all-in is read", "action": "Build the Roach Warren in the main, reserving 150 minerals.", "prerequisites": ["B04-spawning-pool"], "completion": "RoachWarren (97) foundation observed; tech complete about 39 s later", "recovery": "Retry after 8 s with a new drone. If destroyed, rebuild before any Lair or Evo."},
+      {"id": "B09-roach-floor", "trigger": "RoachWarren complete", "action": "Standard: roaches to 4 before more drones (parent floor), then the parent larva cycle. All-in read (A01): continuous roaches with every larva while gas >= 25 until 8 roaches by about 4:30 and 12 by about 5:15; lings only with surplus minerals when gas < 25.", "prerequisites": ["B08-roach-warren"], "completion": "Roach count reaches the branch target", "recovery": "If the roach count is below 6 at 4:30 in the all-in branch, add 1 more spine and stop drones until 8 roaches."},
+      {"id": "B10-allin-defense-statics", "trigger": "A01 read active and natural Hatchery complete, and the Roach Warren already started", "action": "1 SpineCrawler on natural creep 5-6 cells from the natural toward the map center (placement 'near'); a second spine if a reactive threat (>= 6 enemy army supply within 40 of our bases) or roach evidence (A01 b/c) exists and minerals >= 150 after roach production; 3rd Queen (defensive) at the natural.", "prerequisites": ["B05-natural-and-gas", "B08-roach-warren"], "completion": "Spine foundations observed on creep; Queen 3 queued", "recovery": "Placement failure: retry 'near' 4 cells closer to the hatchery; never delay the Roach Warren for a spine."},
+      {"id": "B11-lair", "trigger": "Standard: workers >= 24, >= 4 ready roaches, queen coverage, 2 usable bases, home_quiet >= 15 (parent, about 5:00-6:45). All-in branch: only after A01 releases.", "action": "Morph the main Hatchery to Lair (ability 1216 via train 100).", "prerequisites": ["B09-roach-floor"], "completion": "Lair morph in progress (the Hatchery has order 1216, or type 100 is observed). This is a town morph, not a lost base (parent is_town_morph).", "recovery": "If cancelled or the hatchery dies, retry when safe; never start it while the A01 read is active or under home pressure."},
+      {"id": "B12-hydra-den-evo-third", "trigger": "Lair complete, roaches >= 8, workers >= 28 (Hydra Den); Lair or 28 drones (Evo 1); parent third-base gate (workers >= 34, 8 roaches, Hydra Den planned, 2 hydras)", "action": "Hydralisk Den, Evolution Chamber 1, third Hatchery at the next safe expansion, Overseer when hydras >= 4 (parent next_technology), extractors 3-4.", "prerequisites": ["B11-lair"], "completion": "Hydra Den (91) and Evo (90) foundations; third base foundation with resource_capable", "recovery": "Parent build retries; a third base under threat waits for home_quiet >= 20."},
+      {"id": "B13-upgrades-fourth-base", "trigger": "Hydra Den complete with 6 hydras; workers >= 44 with 4 operating extractors", "action": "Hydra range/speed (134/135), Glial (2), missile +1 and armor +1 in 2 Evos (parent), Overlord speed (62) when Lair is done and the bank is >= 200/200. Fourth base at workers >= 55 (changed from 60) with army supply >= 70.", "prerequisites": ["B12-hydra-den-evo-third"], "completion": "Research orders observed on the producers; upgrade IDs later appear in obs.upgrades", "recovery": "Research rejected or producer died: retry_at +10 s (parent research_attempts); rebuild a lost Evo before the next upgrade."},
+      {"id": "B14-hive-ultra", "trigger": "Parent hive_economy (workers >= 60, 3 mining bases, army supply >= 80, home_quiet >= 20)", "action": "Infestation Pit -> Hive; at Hive: Ultralisk Cavern, Chitinous Plating (4) then Anabolic Synthesis (88); missile/armor +2/+3; melee +1..+3 (53-55) once 2 Ultralisks exist and the bank is >= 400/400.", "prerequisites": ["B13-upgrades-fourth-base"], "completion": "Hive type 101 observed; Cavern (93) complete; Chitinous in obs.upgrades", "recovery": "Cavern destroyed: rebuild when home is quiet; Ultralisk production pauses and hydra/roach shares absorb the larvae."},
+      {"id": "B15-transition-out", "trigger": "Phase late_game (>= 3 mining bases, 60 workers, 80 army supply, or >= 15:00)", "action": "Switch to the late macro rules E05-E08 (continuous expansion, statics, macro hatch), the T-late composition and the C08 max-and-trade launch.", "prerequisites": ["B14-hive-ultra"], "completion": "Fifth base requested or in flight by about 14:00-16:00 in games without a home crisis", "recovery": "If home defense is active, expansion waits for home_quiet >= 15 but retries every 10 s."}
+    ],
+    "economy_and_expansion": [
+      {"id": "E01-worker-targets", "rule": "RETAIN parent worker_target: 16 on one base; 22 with the natural in flight; 28 on 2 usable bases; 32 at Lair; 44 with 4 extractors; 60-66 on 3+ bases. CHANGE: 70 when mining_bases >= 5 and the phase is late/end (calibrate 66-75). All-in branch (A01): cap 22 (2 bases) or 16 (1 base) until release, then a drone burst: worker turns get 2 of every 3 larvae until the target is met."},
+      {"id": "E02-gas", "rule": "RETAIN parent gas_demand (1 at 16 workers after the natural, 2 at 24 workers with 4 roaches, 3 at Lair, 4 with the Hydra Den, 5-6 on 3 mining bases). All-in branch: 1 extractor only, with 3 workers. CHANGE late: demand 7-8 when the Ultralisk Cavern is planned and mining_bases >= 5. Pull 2 workers per extractor to minerals when gas bank > 2000 and minerals < 300 (re-add at gas < 600)."},
+      {"id": "E03-larva-allocation", "rule": "RETAIN parent larva cycle (2/3 drones below 28 workers, 1/2 below 60, 1/3 above) with these overrides in order: (1) supply buffer: when supply_cap < supply_used or cap < min(200, used + lead), Overlords first; (2) A01 all-in branch: roaches first; (3) home defense with an unfavorable ratio: army first, drones only below 12 workers; (4) remax: after a trade (army supply < 70% of the pre-fight peak) and minerals >= 600, army until supply >= 180, with drones only to replace losses up to the target."},
+      {"id": "E04-queens", "rule": "RETAIN parent queen_target: 1 per operating base plus 1-2 spares, 4th Queen in the all-in branch, cap 8 home Queens late. Queens inject (251) their assigned base whenever energy >= 25, transfuse at home (E-ability rules in abilities) and spread creep with spare energy (parent)."},
+      {"id": "E05-continuous-expansion", "rule": "CHANGE growth_expansion_due after the 4th base. Request the next resource base when home_quiet >= 15, no resource base is in flight (2 allowed at minerals >= 2000), and either (a) mining_bases < 5 and t >= 780 s and workers >= 55 and minerals >= 500, or (b) supply_used >= 180 and minerals >= 800 and mining_bases < 6. Site: the nearest safe cluster to existing bases from state['clusters'] (parent select_expansion) with >= 4 patches and >= 2000 minerals, no enemy army seen within 25 in the last 20 s; remote sites keep the 2-roach escort rule."},
+      {"id": "E06-depletion-replacement", "rule": "CHANGE evaluate_replacement: a mining base is 'depleting' when remaining minerals < 35% of its first remembered total or it has <= 5 patches. Start one replacement as soon as any base is depleting (not only when capacity < workers + 8), and treat a base with <= 2 patches as nonmining (its workers transfer). A Hatchery built for larvae (macro) never counts as a resource base; Lair/Hive morphs never count as base loss."},
+      {"id": "E07-bank-use", "rule": "Spending ladder when minerals > 1000 and supply >= 180: (1) next base per E05; (2) static defense at each mining base: 1 SporeCrawler + 1 SpineCrawler, and 2 spines + 1 spore at the two bases nearest the enemy start; (3) one extra macro Hatchery when larvae < 3, minerals >= 1500 and the last macro Hatchery was > 60 s ago; (4) a 3rd Evolution Chamber for melee upgrades when gas > 1000. Never spend the reserve needed for an in-progress tech reservation."},
+      {"id": "E08-worker-safety", "rule": "RETAIN parent worker transfer to new bases, gas refill, emergency worker surround and builder evacuation. Under an air threat with air_ratio < 1.2, freeze drone production (parent). When a base is lost, its workers transfer to the nearest safe base and the base is re-requested once the area is quiet for 30 s."}
+    ],
+    "construction": [
+      {"id": "K01-placement", "rule": "RETAIN parent home_placement for tech (main, mineral-line corridor clear), 'near' placement with deterministic find_placement, and Extractor builds by geyser unit target only."},
+      {"id": "K02-statics-on-creep", "rule": "Spine/Spore placement uses point = toward(base, map center, 5-6) for spines and toward(base, mineral centroid, 3) for spores, with placement 'near'. Creep is not observable: place only within 8 cells of a completed Hatchery/Lair/Hive (inside its creep). On 2 placement failures, retry 2 cells closer to the townhall."},
+      {"id": "K03-production-structures", "rule": "Production comes from larvae: macro Hatcheries per the parent macro_hatchery_due rule plus E07(3). Tech counts: Pool 1, Roach Warren 1, Lair 1, Hydra Den 1, Evo 2 (3rd per E07), Infestation Pit 1, Hive 1, Ultralisk Cavern 1, Spire only on heavy air (parent)."},
+      {"id": "K04-confirm-retry-rebuild", "rule": "A build counts as started only when a foundation of that type is observed (build_progress > 0); a morph only when the order/type change is observed. Retry after 8 s with a new drone; after 2 failures at a site, back off that site for 60 s (parent construction_backoff). Rebuild order after loss: Pool > Roach Warren > Lair (if Hydra Den lost) > Hydra Den > Evo > Cavern. A cancel (314) is used only for a structure below 35% HP that is losing HP against an unfavorable local ratio (parent)."}
+    ],
+    "technology": [
+      {"id": "T01-path", "rule": "Pool -> Roach Warren -> Lair -> Hydra Den + Evo -> (Evo 2) -> Infestation Pit -> Hive -> Ultralisk Cavern. All-in branch: Lair, Evo and gas 2 wait until A01 releases. The Spire is reactive only (parent heavy_air)."},
+      {"id": "T02-upgrades", "rule": "RETAIN the parent UPGRADES list and gates for 2/59/134/135 and missile/armor 1-3. CHANGE: armor/missile gates drop from 44 to 40 workers and from 4 to 3 operating extractors, so 2 Evos run in parallel from about 8:30. ADD: Overlord speed 62 (Hatchery/Lair research, 100/100) after Lair when the bank is >= 200/200; Chitinous Plating 4 (150/150, producer 93, ability 265, prerequisite Hive) right after the Cavern; Anabolic Synthesis 88 (150/150, ability 263); melee 53/54/55 (100/100, 150/150, 200/200 at an Evo; 54 needs Lair, 55 needs Hive) once 2 Ultralisks exist."},
+      {"id": "T03-gas-demand", "rule": "Ultralisk tier: Cavern 150/200, Ultralisk 275/200 each. Long games show 3-14k idle gas, so the gas is covered by E02's late demand."},
+      {"id": "T04-production-during-tech", "rule": "Tech reservations use the parent single-slot ledger, and army/drone production continues with unreserved resources. Tech never starts under home pressure or in the all-in branch."},
+      {"id": "T05-information-changes", "rule": "Brood Lords seen (>= 2 remembered) -> Spire/corruptors per parent heavy_air, and the Ultralisk share falls to 15%. Mutalisks >= 4 -> hydra floor of 2 x mutas and spores at every base. Burrowed Lurker or unexplained damage -> 2 Overseers with the army (parent detection). A Swarm Host-heavy AI (00) -> keep attacking (locusts are temporary), no change."}
+    ],
+    "army_composition": [
+      {"id": "A-early", "rule": "Opening/early (to Lair): 6 lings (2 scouts and 4 home), 4 roaches (floor), 2 Queens + 1 spare. All-in branch: 8 roaches by 4:30, 12 by 5:15, 3-4 Queens, 1-2 spines, lings from surplus minerals only."},
+      {"id": "A-mid", "rule": "Mid (Hydra Den to Hive): RETAIN parent next_army_type with roaches >= 8, hydras >= 8, then supply shares roach 60 / hydra 30 / ravager 10 (default), ranged 60/25/15, swarm 75/15/10, air 35/60/5. The roach frontline absorbs damage, hydras supply DPS and anti-air, and ravagers bile static or clumped targets. 1-2 Overseers for detection, 4 lings + 2 roaches at home (parent home roles)."},
+      {"id": "A-late", "rule": "Late (Cavern ready): supply shares ultra 30 / hydra 40 / roach 25 / ravager 5, with Ultralisks produced first while their share is below target and gas >= 200. Ultralisks tank and splash against roach/hydra/ling; hydras cover air. If Brood Lords >= 2: ultra 15 / hydra 45 / roach 25 / corruptor per parent goal (6-14). If Ultralisks >= 4 are remembered on the enemy side: keep hydra 45 and roach 35 (hydras out-range Ultralisks) and add ravager bile on Ultralisks."},
+      {"id": "A-omissions", "rule": "Banelings: omitted; the AI's roach/hydra cores punish them and the control cost is high. Mutalisks: omitted; harassment control is not in the API's strengths. Infestors/Vipers/Lurkers: deferred (C10); their spell and burrow control needs ability-availability observations the adapter does not give. Swarm Hosts: omitted. Brood Lords: deferred; Ultralisks reuse the existing a-move control."},
+      {"id": "A-strength-accounting", "rule": "Force comparisons use the parent WEIGHTS times HP (not raw counts), adding Infestor 3.5, Viper 3, Lurker 6, Swarm Host 2 and Ultralisk 7. Our Ultralisk weight is 7, and +1 is added per completed relevant upgrade level difference when known (own obs.upgrades only; enemy upgrades are unknown, so none are assumed)."}
+    ],
+    "phases": [
+      {"phase": "opening", "entry": "Game start", "objective": "Reach Pool + natural + gas + Roach Warren with about 19-20 drones, and read the enemy build with Overlord #1 by about 2:30.", "priorities": ["drones to 17, then Pool and natural on time (B01-B06)", "Overlord #1 at the enemy natural by about 2:20 (S01)", "2 Queens and 6 lings at Pool completion", "commit to A01 at the first all-in evidence"], "transition": "Pool, Roach Warren and a Queen ready, with 2 mining bases or the natural waiting 30 s (parent select_phase -> early_game)", "fallback": "If the natural is denied twice, play 1 base: Roach Warren immediately, 16 drones, 6 roaches, and retake the natural once roaches >= 6 and the area is quiet."},
+      {"phase": "early_game", "entry": "early_game per parent select_phase", "objective": "Standard: drone to 28-32 on 2 bases behind 4 roaches + Queens, Lair at about 5-6:30, Hydra Den. All-in read: hold the natural with roaches, spines and Queens, then punish.", "priorities": ["A01 defense when read: roach production first", "standard drone/tech per E01/T01", "home defense on creep with in-range targeting (M01-M04)", "scouting lings at the enemy natural/third (S03)"], "transition": "Hydra Den done with >= 6 hydras and army supply >= 40, or an assault launch departed (mid_game)", "fallback": "If the natural is lost: defend the main ramp with Queens and spines, keep roach production, rebuild the natural once the attack is repelled (home_quiet 30 s), and skip the Lair until roaches >= 10."},
+      {"phase": "mid_game", "entry": "mid_game per parent select_phase", "objective": "Take the 3rd and 4th bases, upgrades +1/+1 and hydra upgrades, reach 190 supply by about 12-13 min, hold the AI's first max attack at home and counter immediately.", "priorities": ["fight on our creep against attacks (M05); counter-launch after a won defense (M07)", "3rd base (parent gate) and 4th at 55 workers", "2 Evos in parallel (T02)", "parent launch readiness for recon/assault before max"], "transition": ">= 3 mining bases, 60 workers and 80 army supply, or 15:00 (late_game)", "fallback": "If an attack fails with losses > 1.5x kills, return to the defend posture at the forward base, remax (E03 remax), and relaunch only through the C08 gate after 60 s."},
+      {"phase": "late_game", "entry": "late_game per parent select_phase", "objective": "Hive, Ultralisks, +3/+3, 5-6 mining bases, and continuous max-and-trade at the AI's outer bases until its base count collapses.", "priorities": ["C08 max-and-trade launches; never idle at max for > 150 s", "E05-E07 expansion, replacement and statics", "A-late composition with the Brood Lord/air reaction", "remax from bank and macro hatcheries"], "transition": "end_game when our mining bases <= 1 or safe minerals < 6000 with a replacement due, or 2+ enemy resource sites have been cleaned with no visible enemy army (parent)", "fallback": "If 2 consecutive launches lose more than 1.5x what they kill, hold 60 s at the forward base, add a spine/spore line there, raise the hydra/ravager share, and relaunch at full supply."},
+      {"phase": "end_game", "entry": "end_game per parent select_phase", "objective": "Finish the game: hunt every remaining structure, or rebuild the economy if mined out.", "priorities": ["cleaned case: split into a main army plus 2 hunting groups (6 roach/ling each) visiting all map.expansions not inspected in the last 60 s, nearest first, then the corners and the enemy start", "depleted case: replacement bases first (E06), drones move to the new base, army preserved and engaging only with a ratio >= 1.2 until income recovers", "keep 2 spores and 2 spines at each remaining base against air"], "transition": "Game end", "fallback": "If no enemy structure is known for 60 s: rotate search over expansions by last-inspected time, use Overlords (now safe) over the map edges, and keep the army on the most recent enemy sighting."}
+    ],
+    "scouting": [
+      {"id": "S01-overlord-1", "rule": "The starting Overlord moves at 0:00 to a point 9 cells from the enemy natural (map.expansions entry nearest enemy_starts[0], excluding the start) on the side toward our start, arriving about 2:15-2:25. It records natural presence and build_progress (inferred start = seen_t - progress x 71.4 s). It then moves to 10 cells outside the enemy main toward our side to spot the Roach Warren/gas until 3:30, or until an anti-air unit (Queen, Spore, Hydra) is within 11, then returns to own-half post O1 (S02)."},
+      {"id": "S02-overlord-posts", "rule": "CHANGE: after 4:00 Overlords take only own-half duties: posts above each own base, our natural choke, our third/fourth approach and 2 lane points at 40% of the start->enemy-start vector. No Overlord task may target a point whose projection on that vector exceeds 0.45 (except the post-game hunt in the cleaned end_game). A post with an anti-air enemy within 11 is abandoned for 60 s."},
+      {"id": "S03-ling-scouts", "rule": "RETAIN the parent 2 ling scouts (enemy_ground routes). CHANGE cadence: from 3:00 a ling visits the enemy natural/third every 60 s; from 6:00 lings rotate through all expansions in the enemy half not inspected in 90 s. A lost scout is replaced (max 2 losses per 60 s, parent rule). Lings abort and hide 8 cells away when enemy army >= 4 supply is within 8."},
+      {"id": "S04-army-and-overseer", "rule": "The Overseer accompanies the main army (parent detector_control). The army itself refreshes enemy base memory during launches. A second Overseer stays home after Lurkers/stealth are suspected."},
+      {"id": "S05-memory", "rule": "Keep enemy structures as last-seen memory with seen time (parent enemy_buildings); keep mobile army as last-seen with a 10 s threat window (parent safe()) and a 90 s 'army estimate' (sum of weights of distinct enemy army tags seen in the last 90 s near any location) for launch decisions. A building memory is confirmed destroyed only when its location is visible and it is absent. Inferred builds (all-in, tech) are flagged as inferences with their evidence."},
+      {"id": "S06-information-sought", "rule": "By 2:30: natural timing (A01a). By 3:40: Roach Warren timing and first roach (A01b,c), early ling count (A01d). By 6:00-8:00: third base timing, Lair/Spire/Hydra Den (parent tech_seen). Continuously: army approach lanes via own-half posts, enemy base count and new expansions via ling rotation, and air/stealth tech for T05."},
+      {"id": "S07-recovery", "rule": "If all scouts are dead: train 2 lings (parent scout_replacement_due) and reuse the latest base memory. Attack objective selection always has a fallback (enemy_starts[0], then expansions by distance from the enemy start), so a launch never waits for scouting."}
+    ],
+    "micro": [
+      {"id": "M01-in-range-targeting", "rule": "Replace choose_weapon_target. Candidates are can_hit enemies within weapon_range(unit) + 1.5 (ling 2.0, Ultralisk 2.5, center distance). Ranges: roach 4, ravager 6, hydra 5 (+1 if 134 in obs.upgrades), queen 5 ground / 7 air, corruptor 6 air, ultralisk 1, spine 7. Priority within range: (1) banelings within 4 (non-ling units); (2) Infestor 111, Viper 499, Lurker 502/503, Ravager 688, Swarm Host 494, Queen 126, Hydralisk 107; (3) other combat units including spines/spores; (4) workers; (5) other structures. Ties: lowest health+shield, then nearest, then tag. Overkill: assign damage packets (roach 16, hydra 12, ravager 16, queen 8, ling 5, ultra 35, corruptor 14) up to 1.2 x target HP; extra attackers fall through to the next target."},
+      {"id": "M02-no-far-unit-targets", "rule": "If no candidate is in range, issue a point attack-move (not a unit target) toward the nearest relevant enemy within 12, else to the formation slot, so the engine auto-acquires. Never issue a unit-target attack beyond range + 2, except structures when no enemy combat unit is within 12 of the attacker."},
+      {"id": "M03-retarget-hysteresis", "rule": "Keep a unit's current unit-target while the target is alive, visible and within range + 1. Switch only when it dies or leaves range, or a baneling enters 4. Keep the parent 0.7 s command cadence. This avoids cancelling attack cycles every tick."},
+      {"id": "M04-commit-disengage", "rule": "At contact (relevant enemy within 14 of the core), compute local_ratio from score_force with allies within 12 of the contact plus reinforcements within 20 and, near home, Queens and statics. engaged_fraction = core supply within (enemy range + 2) of an enemy / core supply. Pre-commit (engaged_fraction < 0.25): commit if ratio >= 1.0 (>= 0.8 when maxed with a bank >= 1500/500, or within 25 of our townhall); hold an attack-move at the anchor for <= 8 s waiting for reinforcements if 0.7-1.0; disengage if < 0.7. Committed: no retreat for 4 s, then retreat only if ratio < 0.5 for 3 continuous seconds or core supply < 30% of entry supply with ratio < 0.8. The parent standalone retreats (mean_hp < 0.5, hp_drop >= 0.2, ratio < 0.85 for 2 s) apply only before commit and in transit. Within 30 of our townhalls, never retreat. Values need calibration."},
+      {"id": "M05-regroup-self-defense", "rule": "In assemble/regroup/retreat, if a relevant enemy with >= 2 total supply is within 12 of any army unit, or within 20 of the rally, or any enemy army >= 4 supply is within 30 of a townhall, enter mode 'defend' with home_point = enemy center. All main/reinforcement/home units fight with M01/M02. home_recall no longer needs an unfavorable assessment for threats >= 4 supply."},
+      {"id": "M06-retreat-execution", "rule": "Retreat (move) to retreat_point for at most 8 s. If after 4 s enemies remain within 8 of >= 25% of retreating supply, or the retreat point is within 30 of our townhall, switch to defend and fight. Injured withdrawal (parent damaged_unit_control) is suspended in defend mode and in committed fights, except for units under 25% HP with a Queen within 12 (those step 3 cells back for a transfuse)."},
+      {"id": "M07-counter-launch", "rule": "When a defend episode ends (no enemy within 30 of townhalls for 5 s), killed_value >= 1.3 x lost_value during the episode, and own army supply >= 60, launch an assault immediately. Skip the home_cover and regroup timers, and target the enemy base nearest our forward base (their third/natural). Episode values come from tags that disappeared within 10 cells of our units (enemy) and own tags lost (own)."},
+      {"id": "M08-unit-specific", "rule": "Roaches lead the formation (parent slots) and hydras stay behind them (parent ranged_spacing_control). Lings flee banelings within 8 (parent) and surround only small ground groups (parent ling_surround). Ravagers bile stationary, clustered or structure targets (parent ravager_bile). Ultralisks attack-move at the front and are never pulled for injury. Corruptors only target air within the hydra/queen support radius (parent). Queens at home transfuse (abilities) and stay within 12 of their base unless in defend."},
+      {"id": "M09-grouping-and-reinforcement", "rule": "RETAIN parent roles (main, reinforcement, home, scout, raid, detector) and reinforcement waves. Reinforcements rally to the forward safe point and join when the wave has >= 12 supply or has waited 30 s. Home keeps 4 lings + 2 roaches + Queens. Static defense and Queens cover home during launches."},
+      {"id": "M10-attack-routes", "rule": "RETAIN parent movement_destination with march-stall detours and route inspection. Objectives prefer remembered enemy townhalls ordered by distance from our forward base; avoid objectives with >= 4 remembered spines within 10 unless our army supply >= 150; rotate objective after 20 s with no effect (parent)."}
+    ],
+    "abilities": [
+      {"id": "AB01-inject", "rule": "Queen EFFECT_INJECTLARVA 251 on her assigned townhall when energy >= 25 and the inject lock has expired (parent inject_locks, 29 s). Priority 1 for inject queens outside defend mode. Confirm by the energy drop / larva increase; retry after the lock."},
+      {"id": "AB02-transfuse", "rule": "TRANSFUSION_TRANSFUSION 1664 (50 energy, range 7): the caster is any Queen with energy >= 50, the target an own unit or structure under 50% HP missing >= 75 HP and within 7. It outranks inject and creep during home fights. A 1 s heal lock per target (parent heal_locks) prevents double casts."},
+      {"id": "AB03-creep", "rule": "BUILD_CREEPTUMOR_QUEEN 1694 with 25 spare energy when no inject is due within 5 s and home is quiet; tumor spread follows the parent creep_connections. Creep is not observable, so tumors are placed within 8 of a townhall or an existing tumor (calibration)."},
+      {"id": "AB04-bile", "rule": "EFFECT_CORROSIVEBILE 2338 (range 9, about 7 s cooldown tracked in state): the caster is a Ravager with a target that is stationary >= 1 s, structural, a spine/Lurker/Queen, or a cluster of >= 3, with no own unit within 2.5 and <= 2 biles assigned per point (parent). Ultralisks are added as a bile target when >= 2 Ultralisks are clustered."},
+      {"id": "AB05-overseer", "rule": "MORPH_OVERSEER 1448 from an Overlord at Lair (50/50) per parent next_technology (1, or 2 at >= 80 army supply / stealth). Changelings are not used (no observation benefit beyond vision)."},
+      {"id": "AB06-morphs-cancel", "rule": "Lair 1216 / Hive 1218 via train type 100/101 (parent). Ravager morph (train 688 from a roach, parent). Cancel 314 for doomed structures (parent). Morphing units are tracked as 'morph' and never counted as lost or idle."},
+      {"id": "AB07-not-used", "rule": "Burrow, Ultralisk burrow charge, Infestor/Viper spells: not used this round (C10); availability and cooldown are not observable and the strategy does not depend on them."}
+    ],
+    "adaptation": [
+      {"id": "A01-allin-read", "rule": "Set allin_read when any of these hold: (a) S01 has the enemy natural expansion point within its sight (distance <= 10) at t in [120,175] s and no enemy Hatchery is within 6 of it; (b) an enemy Roach Warren is observed with an inferred start (t - progress x 39.3) <= 165 s, or it is complete when first seen at t <= 240 s; (c) an enemy Roach is seen at t <= 240 s; (d) >= 8 distinct enemy Zergling tags are seen at t <= 200 s; (e) reactive: >= 6 enemy army supply within 40 of our bases before 6:00. A natural later seen with an inferred start <= 150 s clears evidence (a) only. Record which evidence fired."},
+      {"id": "A01-response", "rule": "While allin_read is set: E01 cap 22 drones, 1 extractor, Roach Warren immediately (before any spine), continuous roaches (B09), 1-2 spines at the natural after the Roach Warren starts (B10), 3-4 Queens, no Lair/Evo/second gas, scouting lings back home after the read, and every army unit in the 'home' role positioned within 12 of the natural between the hatchery and the choke. Fights only on our creep, with M01-M05."},
+      {"id": "A01-release", "rule": "Release allin_read only on positive evidence: (i) an attack is repelled (episode killed >= 600 resource value and home_quiet >= 25 s), or (ii) t >= 345 s, no enemy army >= 6 supply within 40 of our bases has been seen, an enemy natural has been seen, and our roaches >= 8; or (iii) t >= 420 s with no enemy army sighting near our bases at all. On release: drone burst (E01), Lair, gas 2-3, third base when workers >= 34. There is no timer-only release before 345 s (gen2's 285 s expiry failed)."},
+      {"id": "A01-punish", "rule": "After (i), if roaches >= 10, killed >= 1.5 x lost, and the remembered enemy army near us is destroyed, launch all roaches at the enemy natural immediately (assault) while droning at home. Retreat per M04."},
+      {"id": "A02-economic-ai", "rule": "Enemy third base seen before 7:00 or >= 3 enemy townhalls remembered with no army sighting near us: keep the standard build, take our 4th at 50 workers, and launch the first recon at 6:00 per parent (recon at now >= 360)."},
+      {"id": "A03-timing-attack-defense", "rule": "Any enemy army >= 4 supply within 30 of a townhall: defend mode (M05). A ratio < 0.8 at home: all larvae to army (E03), spines +1 at the threatened base if minerals >= 150, Queens join. After a hold: M07 counter."},
+      {"id": "A04-tech-switch", "rule": "Air (mutas/corruptors/brood lords) -> parent state['air']/heavy_air: hydra floors, spores per base, Spire/corruptors on Brood Lords, Ultralisk share 15%. Lurkers -> Overseer with the army, ravager bile on 503, and objectives with a burrowed Lurker are entered only with detection (parent). Ultralisks -> hydra/roach heavier mix (A-late)."},
+      {"id": "A05-no-oscillation", "rule": "Mode changes use hysteresis. allin_read releases only on evidence and never re-arms after release, except through evidence (e). Commit/disengage uses the 4 s minimum commit and the 3 s ratio window. A launch cannot repeat within 20 s of a retreat unless M07 fires. The C08 anti-stall forces at most one launch per 150 s."}
+    ],
+    "capability_gaps": [
+      {"gap": "Weapon range, cooldown and unit radius are not in the observation.", "fallback": "A constant range table from game data (M01) with hydra range +1 when 134 is in obs.upgrades and a +1.5 center-distance allowance; calibrate the allowance from out-of-range counts in traces."},
+      {"gap": "Ability availability, energy cooldowns and cast success are not observable; cast intents are not availability-checked.", "fallback": "Energy thresholds, per-caster cooldown timestamps in state (bile 7 s, inject 29 s lock, transfuse 1 s per target), and confirmation by energy drop or effect on later ticks; retry after the lock."},
+      {"gap": "Creep and pathing grids are not exposed.", "fallback": "Place statics/tumors within 8 of completed townhalls using 'near' placement; use the parent march-stall detours and route inspection for pathing."},
+      {"gap": "Enemy upgrades, energy-before-sight and hidden units are not observable.", "fallback": "No enemy upgrade advantage is assumed; Infestor/Viper weights are fixed; burrowed units are handled through Overseer detection and the parent unexplained-damage stealth points."},
+      {"gap": "Engine acceptance of intents is not returned to the policy.", "fallback": "Confirm by the next observations (orders, build_progress, new tags, energy) and retry with backoff (parent reconcile_requests)."}
+    ]
+  },
+  "changes": [
+    {
+      "id": "C01-identity-and-retention",
+      "title": "Candidate identity and explicit parent retention",
+      "requirements": [
+        "root.json name = 'stage1-multi-nocritic-gen3' (frozen request.json candidate_id). The policy docstring names the candidate and parent initial.",
+        "Edit the parent policy.py (not gen2). Keep POLICY_API_VERSION=1, the parallel BT (observe_world, choose_plan, macro_actions, queen_actions, scout_actions, harvest_actions, combat_actions) and all parent UNIT_TYPES; add 93 (ULTRALISKCAVERN) and any other IDs needed for unit_data costs (109 is already present).",
+        "Retain unchanged: execute_opening order and timings (except the A01 branch), worker_target table (except E01 overrides), gas_demand (except E02), queen_target, larva cycle ratios (except E03 overrides), first three expansion gates, next_army_type mid shares, parent launch_readiness for pre-max launches, reinforcement waves, march-stall navigation, detection, inject/transfuse/creep/bile/cancel logic, harvest management."
+      ],
+      "evidence": ["evaluation retain_parent", "parent wins seeds 3/8", "gen2 regressions"],
+      "functions": ["root.json", "UNIT_TYPES", "initial_state"]
+    },
+    {
+      "id": "C02-in-range-targeting",
+      "title": "Weapon-range-aware target selection, attack-move fallback and retarget hysteresis",
+      "requirements": [
+        "New constants: RANGES {'105':0.5,'110':4,'688':6,'107':5,'126_ground':5,'126_air':7,'112':6,'109':1,'98':7}, packet damage {105:5,110:16,107:12,688:16,126:8,109:35,112:14}. Hydra range +1 when 134 is in obs.upgrades.",
+        "choose_weapon_target(obs,state,unit,enemies,packets): candidates = enemies with can_hit and distance <= weapon_range + allowance (1.5 ranged, 2.0 ling, 2.5 ultralisk). Order by M01 priority tiers, then health+shield, distance, tag; overkill budget 1.2 x HP. Returns None if no candidate is in range.",
+        "Keep the current target (state['attack_targets'][tag] = {target, at}) while it is alive, visible and within range + 1 (M03). Prune entries for dead own or enemy tags.",
+        "All callers (main combat loop, home role branch, regroup/defend branches) use point attack-move toward the nearest relevant enemy within 12 (or the formation slot) when choose_weapon_target returns None (M02). Structures may be unit-targeted only when no enemy combat unit is within 12.",
+        "Do NOT port gen2 TARGET_TIERS Infestor-first targeting."
+      ],
+      "evidence": ["out-of-range counts 74-90%", "policy.py:2566-2585", "gen2 07 fight"],
+      "functions": ["choose_weapon_target", "combat_actions", "ling_surround (unchanged)", "new weapon_range helper"]
+    },
+    {
+      "id": "C03-commit-disengage-and-regroup-defense",
+      "title": "Trade-based commit/disengage, regroup self-defense, retreat-to-fight and counter-launch",
+      "requirements": [
+        "select_army_mode: add an engagement record {committed, committed_at, entry_supply, entry_ratio, low_ratio_since}. Compute engaged_fraction and local_ratio per M04 from encounter_geometry/score_force; apply the commit/hold/disengage thresholds; standalone hp_drop/mean_hp/ratio<0.85 retreats apply only while not committed.",
+        "Never begin_retreat while the core anchor is within 30 of an operational townhall; use 'defend' instead.",
+        "M05: in assemble/regroup/retreat, trigger defend per the M05 distances; home_assessment sets home_recall=True for any home threat with >= 4 enemy army supply (full recall when the ratio is unfavorable, nearest-units recall otherwise).",
+        "combat_actions: in regroup/assemble, units with an in-range target (C02) attack it instead of moving; retreat lasts at most 8 s and converts to defend per M06.",
+        "damaged_unit_control: no withdrawal in defend mode or committed engagements except the <25% HP + Queen-within-12 step-back.",
+        "M07 counter-launch: track defend episodes {started_at, killed_value, lost_value}; on episode end with killed >= 1.3 x lost and army supply >= 60, launch an assault at once (bypass home_cover, regroup_coherent and rebuild_until timers) toward the nearest remembered enemy base from our forward base."
+      ],
+      "evidence": ["policy.py:2348-2359, 2815-2817, 1094-1110", "01 trace 700-998 s", "wins 02/07 counter pattern"],
+      "functions": ["select_army_mode", "home_assessment", "begin_retreat", "combat_actions", "damaged_unit_control", "new engagement/defend-episode helpers"]
+    },
+    {
+      "id": "C04-allin-read-and-defense",
+      "title": "Overlord natural read, latched roach/spine/queen defense, evidence-based release and punish",
+      "requirements": [
+        "scout_actions/scout_schedule: Overlord #1 task S01 at 0:00 (priority 0, flying), using map.expansions to find the enemy natural; record natural observation {seen_at, progress, inferred_start, absent_at}. gen2's opening_facts recording may be reused for this.",
+        "observe_world: record Roach Warren first-seen progress, first enemy Roach time, distinct ling tags before 200 s, and reactive enemy supply near our bases; compute allin_read per A01 with the evidence list.",
+        "Branch effects per A01-response: worker_target cap, gas demand 1, Roach Warren trigger at Pool completion, roach production first (count < 8 by 270 s, < 12 by 315 s), spines (B10) only after the Roach Warren foundation exists, queen_target +1 (max 4), Lair/Evo/gas blocked, all mobile army in the home role at the natural position.",
+        "Release per A01-release (no timer release before 345 s); punish per A01-punish.",
+        "Lings sent out at the read return home; no 'assemble/launch' of fewer than 8 units before release."
+      ],
+      "evidence": ["05/06 digests", "gen2 early_read traces", "enemy natural / Roach Warren / roach timing scan"],
+      "functions": ["scout_schedule", "observe_world", "worker_target", "gas_demand", "execute_opening", "defensive_structures", "next_army_type", "next_technology", "assign_roles", "queen_target"]
+    },
+    {
+      "id": "C05-overlord-safety-and-supply",
+      "title": "Own-half Overlord posts, ling scouting cadence, Overlord speed and supply priority",
+      "requirements": [
+        "scout_schedule: after 240 s, no flying task targets a point with projection > 0.45 along start->enemy_start (except S01 before 210 s and end_game cleaned search). Enemy-side scouting tasks use ground (ling) family only. Abandon a post with an anti-air enemy within 11 for 60 s.",
+        "Ling scout cadence per S03.",
+        "UPGRADES: add Overlord speed [62, 86, 1223 (RESEARCH_PNEUMATIZEDCARAPACE), 100, 100, 0, 100], gated on Lair and bank >= 200/200. The producer may be any idle Hatchery/Lair/Hive (types 86/100/101): extend the research actor lookup to accept TOWNS for this row, and never use a townhall that is morphing (1216/1218) or due an inject-queen larva cycle.",
+        "manage_supply: when supply_cap < supply_used, or cap < 200 and supply_used >= 180, allow Overlord production ahead of army and drones (E03 rule 1)."
+      ],
+      "evidence": ["overlord losses 45-90 per long game; 47 of 90 on the P2 side in 03", "cap < used in about 27% of samples"],
+      "functions": ["scout_schedule", "reconcile_scout_tasks", "manage_supply", "UPGRADES", "research_eligible"]
+    },
+    {
+      "id": "C06-continuous-expansion-and-bank-use",
+      "title": "Fifth/sixth bases, early depletion replacement, statics per base, bank-driven macro hatch",
+      "requirements": [
+        "growth_expansion_due: keep the parent gates up to 4 bases (4th at workers >= 55 instead of 60, army >= 70 instead of 90); add the E05 rules (a) and (b); allow 2 resource bases in flight at minerals >= 2000.",
+        "evaluate_replacement: depletion per E06 (remaining < 35% of the first remembered total, or <= 5 patches) starts one replacement regardless of capacity.",
+        "defensive_structures: add the E07 static targets per mining base when minerals > 1000 and supply >= 180 (or immediately at a new base when the bank is >= 400): 1 spore + 1 spine; 2 spines + 1 spore at the two bases nearest the enemy start.",
+        "macro_hatchery_due: add the bank trigger E07(3).",
+        "worker_target 70 at mining_bases >= 5 in late/end phase (E01); gas_demand 7-8 when the Cavern is planned (E02); gas-to-mineral rebalancing at gas > 2000 and minerals < 300."
+      ],
+      "evidence": ["growth_expansion_due policy.py:3039-3047", "03/04 0-20 minerals at 30-33 min", "bank 8-28k idle"],
+      "functions": ["growth_expansion_due", "evaluate_replacement", "defensive_structures", "macro_hatchery_due", "worker_target", "gas_demand", "harvest_actions"]
+    },
+    {
+      "id": "C07-hive-ultralisk-transition",
+      "title": "Ultralisk Cavern, Ultralisk share, Chitinous/Anabolic, melee upgrades, upgrade gate relaxation",
+      "requirements": [
+        "next_technology: after Hive is complete, build an Ultralisk Cavern (93) when mining_bases >= 4 or the bank is >= 1000/600, and home_quiet >= 15.",
+        "UPGRADES rows: [4, 93, 265, 150, 150, 0, 101], [88, 93, 263, 150, 150, 4, 101], melee [53, 90, 1186, 100, 100, 0, 89], [54, 90, 1187, 150, 150, 53, 100], [55, 90, 1188, 200, 200, 54, 101]. Melee is eligible only when count(109) >= 2 and the bank is >= 400/400 and both missile/armor lines are researching or done.",
+        "research_eligible: missile/armor gates use 40 workers and 3 operating extractors (T02).",
+        "next_army_type: when the Cavern is ready, use the A-late shares including 109 (supply 6) with Brood Lord / enemy Ultralisk adjustments; WEIGHTS gains 111:3.5, 499:3, 494:2 (109 already 7); SUPPLY gains 109:6; MOBILE includes 109 (combat roles, launch supply, targeting).",
+        "combat: Ultralisks are never withdrawn as injured and use a melee allowance of 2.5 in C02."
+      ],
+      "evidence": ["01/03/04 late enemy compositions", "gas bank 3-14k idle", "9-upgrade cap"],
+      "functions": ["next_technology", "UPGRADES", "research_eligible", "next_army_type", "WEIGHTS/SUPPLY/MOBILE", "damaged_unit_control"]
+    },
+    {
+      "id": "C08-max-and-trade-launch",
+      "title": "Post-max launch override, anti-stall launch and remax priority",
+      "requirements": [
+        "launch_readiness: if supply_used >= 180 (or >= 170 with minerals >= 1500) and core supply >= 100 and home_quiet >= 10, return 'assault' with cohesion >= 0.6 and mean HP >= 0.7, without the home_cover requirement.",
+        "Anti-stall: if supply_used >= 150, no launch in the last 150 s and home_quiet >= 20, return 'recon' toward the nearest remembered enemy base (fallback expansions near enemy_starts).",
+        "Objective selection per M10 (avoid >= 4 remembered spines unless army supply >= 150).",
+        "E03 remax: after a trade, larvae go to army until supply >= 180."
+      ],
+      "evidence": ["post-max enemy-half share 14-29% in losses vs 67-78% in wins", "AGENTS.md: the main army staying home is the primary problem"],
+      "functions": ["launch_readiness", "select_army_mode", "select_objective", "army_production"]
+    },
+    {
+      "id": "C09-state-pruning",
+      "title": "Relevance-based state pruning (port from gen2)",
+      "requirements": [
+        "Port gen2 prune_state, called once per tick at the end of observe_world: terminal tasks older than 120 s, scout failures/breadcrumbs older than 180 s, engagement/offense/combat history beyond 300 s, cast/heal/inject locks and roles/slots/injured/commands/attack_targets for dead own tags, enemy_previous/enemy_mobile older than 60 s; enemy_buildings memory is kept until confirmed absent.",
+        "Never prune keys read by the new C02-C08 logic within their windows (allin evidence, defend episodes, engagement record, last launch time)."
+      ],
+      "evidence": ["parent final state 2.9-5.8 MB, p95 80-372 ms", "gen2 0.15-0.25 MB, 21-81 ms, met predictions"],
+      "functions": ["observe_world", "new prune_state"]
+    },
+    {
+      "id": "C10-deferred",
+      "title": "DEFERRED: Lurker/Infestor/Viper/Brood Lord and burrow play",
+      "requirements": [
+        "Not implemented this round. Revisit if, with out-of-range targeting below 15% and the C03 doctrine active, 2+ games are still lost to Infestor/Viper/Brood Lord armies at max, or time limits persist with the AI on 10+ bases."
+      ],
+      "evidence": ["capability gaps on ability availability", "Ultralisks reuse existing a-move control"],
+      "functions": []
+    }
+  ],
+  "measurable_predictions": [
+    {"id": "MP01", "prediction": "Out-of-range unit-target attack intents (same scan: range table + 1.5) fall below 15% of unit-target attacks in every game (parent 74-90%).", "check": "combat_actions intents with a unit target vs the attacker-target distance in policy traces"},
+    {"id": "MP02", "prediction": "In games with a maxed fight, the largest fight's resource-value loss ratio (own lost / enemy lost) is <= 1.3 in at least 4 of 6 long games (parent 01: 2.4, gen2 07: 3.6); total army killed/lost >= 1.0 in at least 4 of 6 long games.", "check": "replay_report fights and digest killed/lost"},
+    {"id": "MP03", "prediction": "allin_read fires by 4:00 in the seeds where the AI goes pool/gas/Roach Warren one-base (seeds 6/7, matches 05/06) and in at most 1 standard seed; in all-in seeds >= 8 roaches by 4:45, the natural survives past 6:00 and the game lasts beyond 10:00.", "check": "state allin_read evidence/set_at; replay army composition at 4:30-5:00; structure_lost"},
+    {"id": "MP04", "prediction": "Overlords lost per long game (>= 20 min) <= 25 (parent 45-90); supply_blocked_seconds_at_600 decreases by >= 5 s on paired mean.", "check": "replay fights Overlord losses; feedback metric"},
+    {"id": "MP05", "prediction": "In games reaching 20:00 without a home collapse, >= 5 bases are owned at 20:00 and mining bases never drop below 3 while the mineral bank > 2000 after 20:00.", "check": "replay stats bases, bank"},
+    {"id": "MP06", "prediction": "In games reaching 18:00, an Ultralisk Cavern is started by about 17:00 and >= 4 Ultralisks exist by 20:00 (unless Brood Lords forced the 15% share).", "check": "replay builds and army"},
+    {"id": "MP07", "prediction": "After first reaching 190 supply, >= 40% of army_activity samples have at least half the army in the enemy half (parent losses 14-29%), with at least one enemy structure killed per 5 min of maxed play.", "check": "army_activity.jsonl, digest structures destroyed"},
+    {"id": "MP08", "prediction": "Outcome: >= 3 wins in 8, and no paired regression in seeds 3 and 8 (the parent wins).", "check": "evaluation scores"},
+    {"id": "MP09", "prediction": "final_policy_state_bytes decreases by >= 1,000,000 and policy_tick_ms_p95 by >= 50 ms on paired mean.", "check": "feedback metrics"}
+  ],
+  "success_criteria": [
+    {"metric": "supply_blocked_seconds_at_600", "direction": "decrease", "min_delta": 5},
+    {"metric": "final_policy_state_bytes", "direction": "decrease", "min_delta": 1000000},
+    {"metric": "policy_tick_ms_p95", "direction": "decrease", "min_delta": 50}
+  ],
+  "falsification": [
+    "If MP01 is met (out-of-range < 15%) but big-fight loss ratios do not improve (MP02 fails), targeting was not the driver; look at fungal/viper exposure and formation clumping next.",
+    "If allin_read fires in all-in seeds with >= 8 roaches and 1-2 spines and the natural still falls before 6:00, the defensive position or engagement (fighting off creep) is wrong rather than the read.",
+    "If allin_read fires in >= 2 standard seeds, evidence (a) is too broad; restrict it to (b)-(e).",
+    "If bases >= 5 at 20:00 but games still time out with the AI on 10+ bases, the problem is attack effectiveness against the AI's outer bases, not economy.",
+    "More units, a lower bank or more time in the enemy half without better trades or structure kills is not success."
+  ],
+  "regression_risks": [
+    "In-range targeting without the attack-move fallback would leave units idle; verify that every None return leads to a point attack.",
+    "The commit doctrine could fight to the death in genuinely bad engagements; the 0.5-ratio 3 s window and pre-commit 0.7 disengage must be implemented exactly.",
+    "M05 defend triggers could pull the main army home from an attack for minor harassment; a 4-supply minimum home threat applies and launched cores only recall when home is unfavorable (parent full_home_recall).",
+    "False-positive allin_read would delay drones like stage1-multi-nocritic-gen1 did; evidence-based release by 345-420 s bounds the cost.",
+    "The Ultralisk investment could delay remax at a critical moment; Ultralisks are funded only from surplus gas and their share drops on Brood Lords.",
+    "Overlord confinement reduces enemy-half vision; ling rotation and the army refresh base memory, and launches never wait for scouting.",
+    "Pruning could delete memory that objectives or the all-in read need; C09 excludes those keys.",
+    "Expansion at 180 supply could feed bases to AI attacks; site safety and statics mitigate this."
+  ],
+  "boundaries": [
+    "Edit only the candidate policy files named stage1-multi-nocritic-gen3, based on parent initial; no gen2 code except the referenced pruning and opening-facts recording helpers.",
+    "Use only intents and observation fields in API.md; no BotAI calls inside policy.py.",
+    "No artificial source/AST/state/tick/intent caps; thresholds marked 'calibrate' are strategy values, not budgets.",
+    "Do not assume the opponent build; the all-in branch is evidence-triggered.",
+    "Historical seeds are evidence, not a prescription for the next match's build."
+  ],
+  "feedback_response": [],
+  "calibration_notes": [
+    "Range allowance 1.5/2.0/2.5, commit 1.0/0.8, disengage 0.7/0.5, 4 s minimum commit, 3 s ratio window.",
+    "A01 thresholds: natural-absent window 120-175 s, Roach Warren inferred start <= 165 s, roach <= 240 s, 8 lings <= 200 s; release at 345/420 s.",
+    "Late worker target 70 and 5-6 mining bases; statics per base; Ultralisk share 30%."
+  ]
+}

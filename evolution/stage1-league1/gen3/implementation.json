@@ -1,0 +1,197 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage1-league1-gen3",
+ "editing_parent_id": "stage1-league1-gen1",
+ "evidence": [
+  "plan.json evidence: gen2 (parent + gas/Lair/research/supply package) 7/8 vs Harder, 6/8 self-play vs the parent; its only Harder loss (game 06, 36:16) shows depleted extractors counted and never replaced (8 counted / 4 live, gas 9-53, minerals up to 4687), six 64-73 supply attack/retreat cycles, a recall that lost 5950 vs 2725, and +2 missile only at 19:16.",
+  "Replaying gen2 on its own traces: gas reservations above the bank blocked 0-gas larva spends on 9-108 of 1008 ticks at 6:00-12:00 (parent: 0-22).",
+  "Replaying gen2 game 00: one enemy Zergling (threat 0.55) recalled a 51-strength attacking army at 499 s."
+ ],
+ "primary_hypothesis": "Keeping the gen2 economy and fixing the shared late game (live extractor counting and replacement, reservation scoping, Zergling mineral sink, research ungating after 9:00, decaying-estimate + 80 army-supply late attack gate with maxed/banked override, recall only for threats >= 35% of the army, sticky late_game) keeps the 8-12 minute wins and turns long games into maxed, upgraded remax trades.",
+ "predicted_observable_change": "Harder games that end before ~15:00 should look like gen2/parent (same attack timings; replayed attack/retreat sequences identical on all 8 Harder and 8 self-play traces). In long games: replacement extractors after depletion, gas not pinned near zero with a big mineral bank, Zerglings instead of 100+ idle larvae, +2/+2 by ~13-14 min, late launches only at >= 80 army supply or maxed/banked, and fewer recall-driven losses. Metrics: completed_upgrades_at_600 >= parent + 1, vespene_at_600 <= parent - 100, ready_drones_at_600 >= gen2.",
+ "possible_regressions": [
+  "Ungated research after 9:00 may delay unit replacement during an enemy push (home_unfavorable still blocks research).",
+  "Drones on gas-blocked larvae may leave fewer minerals when gas arrives (one unit + 50 minerals kept).",
+  "Late gate could hold a strong army home if the estimate is stale-high (180 s decay, 0.9 stale factor, maxed/banked override, counterattacks unaffected).",
+  "Small raids are no longer answered by the attacking army (queens, statics, reinforcements, evacuation still respond).",
+  "Inherited from gen2: greedier economy and weak piecemeal home defense in mirrors (sp02)."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance loads output (policy.py + root.json): OK; ACTIONS 7 leaves; bundle_sha256 eb3950a2da486c28944605b3c27c45d5d4fad71d4c35b2110bfacb677ef426e7.",
+  "Open-loop replay of all 32 evidence traces: 0 exceptions, 0 intents with a non-own actor / non-visible unit target / off-map point, mean tick 0.52-2.31 ms, worst 8.9 ms, final state 9.5-26.4 KB.",
+  "state_growth.py on 06-stage1-league1-gen2 (36 min) and sp03-...-p2: state follows unit count; no key grows with elapsed time (recent bounded by its 1.2 s window).",
+  "Attack/retreat transition replay vs gen2 on 16 traces: identical except game 06 (714 s and 943 s weak launches now gated, 1042 s launch kept).",
+  "31/31 synthetic behaviour checks (from recorded observations, mutated): T1a-d live extractor counting and gas request (parent does not request), T2 gas_short expansion, T3a-d Zergling sink on/off cases, T4a-g late gate (strong estimate holds, maxed/banked attack, weak estimate attacks, inactive before 12:00, stale-gather relaxation, <80 supply holds), T5a-b home recall, T6 sticky phase, T7a-d research gating/waiver/Metabolic Boost timing, T8a-b estimate decay and bounded record, T9a-e reservation scope and drones despite research reservations, T10 multi-tick extractor replacement lifecycle (issued->ordered->reconciled, no duplicate on the same geyser).",
+  "Not run: live SC2 games (forbidden in this call); closed-loop simulation of combat outcomes."
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "gas_target",
+    "gas_bank_band",
+    "update_gas_staffing",
+    "worker_actions"
+   ],
+   "checks": [
+    "open-loop replay of all 32 traces",
+    "decision diff vs gen2 (gas rules identical before depletion)"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "lair_due",
+    "structure_plan",
+    "research_ready"
+   ],
+   "checks": [
+    "decision diff vs gen2 to 720 s (no Lair/Evo timing differences)",
+    "T7a research list includes Glial (2)"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "research_blocked",
+    "research_ready",
+    "manage_research",
+    "structure_plan"
+   ],
+   "checks": [
+    "T7a",
+    "T7b",
+    "T7c",
+    "T7d",
+    "sp02 diff: Metabolic Boost no longer before 10:00"
+   ]
+  },
+  {
+   "change_id": "C4",
+   "functions": [
+    "supply_margin",
+    "manage_supply"
+   ],
+   "checks": [
+    "decision diff vs gen2 (identical overlord decisions)"
+   ]
+  },
+  {
+   "change_id": "C5",
+   "functions": [
+    "live_extractors",
+    "extractor_count",
+    "free_geyser_count",
+    "gas_target",
+    "structure_plan",
+    "request_extractor"
+   ],
+   "checks": [
+    "T1a",
+    "T1b",
+    "T1c",
+    "T1d",
+    "T2",
+    "T10",
+    "game 06 replay: plan contains gas and build-88 intents from 20:00"
+   ]
+  },
+  {
+   "change_id": "C6",
+   "functions": [
+    "affordable",
+    "gas_blocked_surplus",
+    "manage_larva"
+   ],
+   "checks": [
+    "T9a",
+    "T9b",
+    "T9c",
+    "T9d",
+    "T9e",
+    "stall measurement replay on gen2 traces"
+   ]
+  },
+  {
+   "change_id": "C7",
+   "functions": [
+    "mineral_dump_ok",
+    "manage_larva"
+   ],
+   "checks": [
+    "T3a",
+    "T3b",
+    "T3c",
+    "T3d",
+    "game 06 replay: Zerglings trained from 22:00 with gas < 60"
+   ]
+  },
+  {
+   "change_id": "C8",
+   "functions": [
+    "update_enemy_estimate",
+    "late_attack_gate",
+    "update_army_mode",
+    "plan_strategy"
+   ],
+   "checks": [
+    "T4a",
+    "T4b",
+    "T4c",
+    "T4d",
+    "T4e",
+    "T4f",
+    "T4g",
+    "T8a",
+    "T8b",
+    "attack/retreat transition replay on 16 traces"
+   ]
+  },
+  {
+   "change_id": "C9",
+   "functions": [
+    "home_recall_needed",
+    "update_army_mode",
+    "control_army"
+   ],
+   "checks": [
+    "T5a",
+    "T5b",
+    "game 00 gen2 replay at 499 s (one-ling recall skipped)"
+   ]
+  },
+  {
+   "change_id": "C10",
+   "functions": [
+    "select_phase"
+   ],
+   "checks": [
+    "T6"
+   ]
+  },
+  {
+   "change_id": "C11",
+   "functions": [
+    "initial_state",
+    "prune_state",
+    "observe_world",
+    "army_actions"
+   ],
+   "checks": [
+    "loader check",
+    "state_growth.py on two long traces",
+    "open-loop replay of all 32 traces (0 would-be rejected intents)"
+   ]
+  }
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "unresolved_limitations": [
+  "Thresholds (estimate decay 180 s, share 0.75, 80 army supply, banked 165/2000, recall 35%, sink 700 minerals) are calibration values not tested in live games.",
+  "Home defense still engages piecemeal (sp02 evidence); muster-before-engage deferred.",
+  "Offline checks are open-loop replays and synthetic fixtures; they do not prove combat outcomes."
+ ]
+}

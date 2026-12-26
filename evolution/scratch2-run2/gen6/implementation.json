@@ -1,0 +1,36 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run2-gen6",
+  "parent_id": "scratch2-run2-gen4",
+  "evidence": [
+    "Parent gen4 15/24 vs CheatInsane Zerg on AcropolisLE; losses 00/01/08/12/13/15/16/20/23 collapse 10-16 min after the 8:30-9:20 max push.",
+    "Replay builds: first Lurker 8:21-8:58 in parent wins, none before the collapse in losses 01/08/12/15/20; Hydralisk Den 6:14-6:55 although the Lair finished 5:18-6:06.",
+    "feedback medians at 5:00: vespene 196, minerals 32, 8.5 idle larvae, 23 drones (two extractors with drones//3 from the Warren start).",
+    "gen5 (13/24) lost 04/07/10/14 with 4-6 fewer drones at 8:00, so the early tech spend was bounded by the Den gate and offset by early gas discipline (C4)."
+  ],
+  "primary_hypothesis": "Four burrowed Lurkers on the fortress line by ~7:40 (parent 8:21-8:58 or never), paid for partly by one-extractor early gas discipline, let the spine/queen fortress hold CheatInsane's first max push in the games the parent lost, while every mobile unit still attacks in waves.",
+  "predicted_observable_change": "Replay builds: Lair start ~4:00-4:30 (parent ~4:25-5:00), Hydralisk Den ~5:30-5:50 (parent 6:14-6:55), Lurker Den ~6:00-6:30 (parent 7:03-7:31), first Lurker by ~7:40, 4 Lurkers before 8:30. Vespene at 5:00 lower and drones at 5:00 equal or higher than the parent; lurkers stay at hold spots/home defense until 150 supply while roach/hydra/ling waves still launch from 6:00. Implementation map covers plan changes C1-C6.",
+  "possible_regressions": [
+    "Mid-game drone deficit: the coarse closed-loop simulation (no enemy) showed 7 fewer drones at 6:00, 11 at 6:30 and 5 at 9:00 than the parent (tech spend ~500 minerals).",
+    "One extractor until the Lair can starve prepare-roaches when ling speed, roaches and the Lair overlap (parent ling fallback fills the floor).",
+    "Home-held lurkers weaken the first waves by up to 4 units of power; CheatInsane overseers can still kill burrowed lurkers.",
+    "Hydra feed delays roaches by about a minute once the Lurker Den exists."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory('output') loads policy.py + root.json (final version).",
+    "output/tmp/test_policy.py (temporary): 47/47 behavior assertions PASS - C4 early gas phase/extractor target/gas worker limit/hold hysteresis/phase end; C1 Lair gate (candidate yes, parent no at 4:05), Lair ordered on the main hall, Den entry reserved/not deferrable, no Den at 5:20 with 34 drones, Den at once vs air, Den by the 5:45 fallback, Den built/reserved/build-mode, Lurker Den entry, morph-hall queen keep and lone-hall no-deadlock; C2 hydra feed/no feed/air feed, target >= 4, 2+2 morphs then no fifth; C3 wave launched without lurkers, lurker roles stay rally over 21 s, no lurker attack/move, lurkers join at 160 supply; C5 half-supply budget 1.5 blocks a roach but allows a drone; whole tree 15 ticks with every intent validated; one command per unit per tick.",
+    "Open-loop replay of recorded parent observations through the final candidate: games 01, 12, 02 (full) no exceptions, avg 0.57-1.71 ms/tick, worst 13.4 ms, state <= 24 KB; earlier draft also replayed 08, 15, 20 without exceptions.",
+    "input/state_growth.py --match 11-scratch2-run2-gen5 --policy output: 6687 ticks, mean 1.7 ms, worst 14.3 ms, total state 6-20 KB, all keys bounded; earlier draft on 00-scratch2-run2-gen4: 5964 ticks, <= 20 KB.",
+    "Coarse closed-loop economy simulation (temporary, no enemy) from the game-02 250 s snapshot to 560 s: candidate Lair 256 s, Den 347 s, Lurker Den 380 s, first Lurker 456.8 s vs parent 266/395.7/427.5/502.9 s; drones 36/39/57 at 360/390/540 s vs parent 43/50/62."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["lair_wanted", "structure_plan", "queen_production", "morph_pending_hall"], "checks": ["C1 Lair gate tests (4:05 candidate vs parent)", "C1 Lair order on main hall", "C1 Den gate: none at 5:20/34 drones, at once vs air, 5:45 fallback", "C1 Den/Lurker Den entries reserved and not deferrable", "C1 morph-hall keep and lone-hall no-deadlock", "closed-loop sim tech timings"]},
+    {"change_id": "C2", "functions": ["lurker_target_count", "lurker_feed_needed", "choose_army_unit", "lurker_morph_intents"], "checks": ["C2 hydra feed / no feed / air feed", "C2 target >= MIN_LURKERS", "C2 two plus two morphs then no fifth", "closed-loop sim 4 lurkers"]},
+    {"change_id": "C3", "functions": ["lurker_holds_home", "wave_units", "army_strategy", "lurker_goal"], "checks": ["C3 wave launched with lurkers excluded", "C3 lurker roles stay rally over 21 s", "C3 no lurker attack/move at home", "C3 lurkers join waves at 160 supply"]},
+    {"change_id": "C4", "functions": ["early_gas_phase", "update_early_gas_hold", "update_world", "extractor_target", "gas_worker_limit", "manage_gas", "gas_wanted"], "checks": ["C4 phase/target/limit tests", "C4 hold hysteresis 200/100", "C4 phase ends at Lair order and 5:30", "state_growth and open-loop replays"]},
+    {"change_id": "C5", "functions": ["half_supply_correction", "build_context"], "checks": ["C5 odd lings budget 1.5", "C5 no roach / drone fits"]},
+    {"change_id": "C6", "functions": ["initial_state"], "checks": ["root.json name scratch2-run2-gen6", "code_policy load", "whole tree 15 ticks intents validated"]}
+  ]
+}

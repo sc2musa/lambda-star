@@ -1,0 +1,57 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "stage2-run1-gen2",
+  "editing_parent_id": "stage1-league1-gen5",
+  "evidence": [
+    "plan.json S1-S7 implemented on top of the parent policy (parent code retained elsewhere; mirror branch kept dormant as in the parent).",
+    "Policy and root load with input/code_policy.py PolicyInstance (root name stage2-run1-gen2, 41 UNIT_TYPES retained from the parent).",
+    "All 16 recorded traces (8 parent, 8 gen1; 1,385-5,275 ticks each) replayed through the full tree without exceptions. Tick p95 1.45-5.41 ms, max 13.9 ms. Peak state 9.8-40.3 KB, final 6.4-28.5 KB.",
+    "state_growth.py --match 01-stage1-league1-gen5 --policy output: 5,275 ticks, mean 2.5 ms, worst 15.1 ms; total state 27-39 KB from 13:20 to 31:00 and dropping to 27 KB as our units die. No key grows with elapsed time.",
+    "Replayed parent observations: threshold_met launches before 10:00 (parent-style at 484-517 s in matches 03-06) no longer occur. The seed-8 counterattack_after_defense at 411 s is preserved."
+  ],
+  "primary_hypothesis": "A faster safe macro (pool after the natural, third at ~2:50, 48 drones by 5:00, 66 by 7:00) plus front spines, spores and extra queens lets us hold CheatInsane's 8:00-9:30 push on our creep. Removing pre-push attacks into an unseen AI army and relaxing the counterattack after a won defence turns that hold into the counterattack that produced the parent's only win. Insurance extractors and townhall rebuilds keep a collapsing game alive.",
+  "predicted_observable_change": "Replay builds: pool started by ~1:20-1:40 (parent 2:02-2:04), third hatchery started ~2:45-3:00 in macro seeds, 2 evolution chambers by ~4:45. ready_drones_at_300 mean >= 32 (parent 23.3), ready_drones_at_600 up by >= 10, completed_upgrades_at_600 up by >= 1. Front spines (up to 4 + 2) and one spore per mining base by ~8:30. Mode reasons: no threshold_met launch before 10:00 in macro seeds; counterattack_after_defense after held pushes; maxed launches at 170 supply; stale_gather and base_trade counters in policy state; remote extractors (insurance) from 8:00.",
+  "possible_regressions": [
+    "Seed 8 (ling/bane at 3:47) could regress if the lower pre-5:00 floor leaves too little army. Mitigations: pool ~1:25, aggression flag at 137-175 s selects SAFE_FLOOR, the Warren at pool completion, and a natural spine.",
+    "Waiting for the AI push (pre-push gate with the time prior) can delay our first attack in games where the AI never pushes until the army is maxed (170) or after 10:00 + 150 s of gathering.",
+    "Spines, spores, extra queens and insurance drones cost minerals and drones that may idle if the AI attacks elsewhere.",
+    "Base trade may abandon a base that could have been held if visible units inflate the threat estimate.",
+    "Maxed attack -> retreat cycles (~60 s) against a larger AI army remain possible (observed in the match 01 replay)."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads; root validates; ACTIONS registered.",
+    "Full-trace replay of all 16 evidence games through the complete tree: 0 exceptions; p95 1.45-5.41 ms; max 13.93 ms; max state 40,290 bytes.",
+    "state_growth.py on 01-stage1-league1-gen5 (31 min): bounded state 27-39 KB, no time-growing key.",
+    "Replay decisions: no gather->attack threshold_met launch before 600 s in any replay. Seed-8 replay keeps defend 382 s -> counterattack 411 s. Match 01 replay shows maxed launches every ~50-60 s with retreats (risk noted).",
+    "Fixture PASS S1 pool requested right after the natural (recorded obs t=94 s, 210 minerals) with no drone spending the minerals.",
+    "Fixture PASS S1 pool reserves minerals (status saving at 120 minerals).",
+    "Fixture PASS S1 third hatchery requested at 175 s with 21 drones; PASS safe branch delays it before 270 s without 6 Roaches.",
+    "Fixture PASS S2 two-base drone target capped at 38 at 240 s; PASS larvae become drones when the floor is met.",
+    "Fixture PASS S2 enemy army in its own half adds no threat need before 420 s; PASS enemy army in our half creates threat need.",
+    "Fixture PASS S3 front spine and per-base spores requested at 7:10 (3 bases, 40 drones); PASS recorded seed-5 obs at 7:35 requests static defence.",
+    "Fixture PASS S4 second evolution chamber planned at 5:00 with 40 drones and one chamber.",
+    "Fixture PASS S5 counterattack after a won defence; PASS no pre-push launch at 8:00 with 52 supply; PASS launch allowed with 120 supply; PASS stale gather attack (800 s, 150 s gathering, 116 supply, gate closed by 60 remembered Hydras).",
+    "Fixture PASS S5 hopeless home fight (40 Roaches vs 12) becomes base_trade with attack orders; not recalled during the 45 s latch; recalled to defend after the latch once the threat is one Zergling.",
+    "Fixture PASS S6 insurance task at 8:20 with 30 drones, drone moved, extractor build targets the visible geyser unit (no placement field), task pruned without block when the drone becomes the extractor.",
+    "Fixture PASS S6 remote extractor counted as insurance and excluded from the live extractor count (home 1 + remote 1 -> 1).",
+    "Fixture PASS S6 dead moving insurance drone blocks its site, block expires after 95 s; timed-out task releases its drone with a gather order; a collapsing position (1 townhall at 10:00, peak 4) creates a task despite reservations; townhall rebuilt with 3 drones and no townhall.",
+    "Fixture PASS S7 state bounded over 1,500 ticks with enemy unit churn (17.7-21.1 KB); insurance collections bounded; insurance roles equal live task workers.",
+    "Not run: live SC2 games (not permitted in this call); outcomes, AI reactions to base trades/insurance and the 8:00-9:30 defence are untested."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "S1", "functions": ["pool_due", "third_base_due", "structure_plan"], "checks": ["Fixture S1 pool requested right after the natural", "Fixture S1 pool reserves minerals", "Fixture S1 third hatchery at 175 s", "Fixture S1 safe branch delays the third base"]},
+    {"change_id": "S2", "functions": ["drone_schedule", "drone_target", "army_floor", "in_own_half", "threat_strength_for_need", "compute_army_need", "update_flags", "aggression_hold", "queen_target", "manage_larva"], "checks": ["Fixture S2 drone target capped at 38", "Fixture S2 larvae become drones", "Fixture S2 own-half threat rule (both cases)", "Full-trace replay of 16 games"]},
+    {"change_id": "S3", "functions": ["front_bases", "push_defense_spines", "lookup_step", "static_wanted", "manage_static_defense"], "checks": ["Fixture S3 front spine and spores at 7:10", "Fixture S3 recorded seed-5 obs at 7:35"]},
+    {"change_id": "S4", "functions": ["structure_plan", "manage_research"], "checks": ["Fixture S4 second evolution chamber planned at 5:00"]},
+    {"change_id": "S5", "functions": ["pre_push_gate", "counterattack_due", "stale_attack_due", "base_trade_due", "start_base_trade", "home_recall_needed", "update_army_mode"], "checks": ["Fixture S5 counterattack", "Fixture S5 pre-push gate (block and allow)", "Fixture S5 stale gather attack", "Fixture S5 base trade start/latch/recall", "Replay: no threshold_met launch before 600 s; seed-8 counterattack at 411 s kept"]},
+    {"change_id": "S6", "functions": ["insurance_count", "position_collapsing", "insurance_target", "insurance_sites", "free_geysers_at", "advance_insurance_task", "release_insurance_drone", "drop_insurance_task", "manage_insurance", "home_extractors", "remote_structure", "live_extractors", "structure_plan"], "checks": ["Fixture S6 insurance lifecycle (create, move, build on geyser unit, prune)", "Fixture S6 gas exclusion", "Fixture S6 block/expiry/release/collapse", "Fixture S6 townhall rebuild"]},
+    {"change_id": "S7", "functions": ["initial_state", "prune_state", "prune_insurance", "observe_world"], "checks": ["Fixture S7 state bounded over 1,500 ticks", "Fixture S7 insurance roles match live tasks", "state_growth.py on the 31-minute match", "16-trace replay state sizes"]}
+  ],
+  "unresolved_limitations": [
+    "Calibration values (drone schedule, floors, spine timings, AI prior, base-trade ratio, insurance counts) are reasoned from replays, not tuned in live games.",
+    "Base trade and insurance depend on how the CheatInsane AI targets units and structures; with full map vision it may clear remote extractors quickly.",
+    "Lurker/Infestor/Burrow play and better maxed-army engagement (avoiding attack-retreat cycles) are deferred."
+  ]
+}

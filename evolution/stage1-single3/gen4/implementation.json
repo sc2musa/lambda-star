@@ -1,0 +1,35 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "stage1-single3-gen4",
+ "evidence": [
+  "Parent stage1-single3-gen2 won 8/8 vs Harder Zerg (evidence/DIGEST.md). Its first big fights at 11:18-12:31 lost 2575-8075 value, and game 02 lost 3600 vs 2875 killed (replay_report fights).",
+  "Infestors (2-6) appeared in all 8 first fights, Vipers in 5 and Lurkers in 7. The parent engage_group only casts bile, focuses air with hydras and a-moves to the enemy centroid.",
+  "The suspected early-defence over-count (06, 4:54) was refuted offline: the spines were within 7.6 of the enemy roaches, so the defence was left unchanged."
+ ],
+ "primary_hypothesis": "Hydras, roaches and ravagers in reach now focus visible Infestors, Vipers, Lurkers, Swarm Hosts and Banelings, with a two-attack damage budget per target and a chase limit. This should make the first 11-12 min fight against the Harder caster-supported army cheaper without changing any other parent behaviour.",
+ "predicted_observable_change": "Trace intents gain unit-target attack intents on enemy types 111/499/502/503/494/9 during engagements (offline replay of the parent observations: 60-223 per game). Assignments stay within budget: an Infestor gets about 4 hydras and a Baneling 1 roach. Modes, stances, macro, timings and the attack triggers are unchanged (offline replay: 0 mode or stance differences in 16 traces). Expected in games: no first big fight that loses more value than it kills, and outcomes >= 7/8 victories before 20:00.",
+ "possible_regressions": [
+  "Focused hydras could be pulled toward spines or lurkers; bounded by the reach + 3 chase limit.",
+  "Roaches on banelings briefly stop shooting the main army (one roach per baneling).",
+  "Far swarm hosts could hold a few close shooters while locusts attack.",
+  "More unit-target commands could raise rejected_intents if a target becomes invisible between observation and submission (parent 0)."
+ ],
+ "offline_checks": [
+  "PolicyInstance.from_directory(output) loads policy.py + root.json under input/code_policy.py (AST rules, builtins, root leaves, UNIT_TYPES).",
+  "replay_compare.py: all 8 stage1-single3-gen2 and all 8 initial traces replayed through the parent and the candidate. Results: 0 exceptions, 0 intents with a non-own actor, 0 unit targets not own or visible, 0 duplicate actors per tick, 0 mode or defend-stance differences. Intents differ only on focus ticks (29-103 per parent game). Candidate tick p95 2.1-4.95 ms, max 9.43 ms; final state 7.6-26.7 KB.",
+  "state_growth.py --match 00-initial --policy output (40-min trace): total state 9-32 KB while own units go from 55 to 283, no rising key; mean 2.3 ms, worst 6.3 ms.",
+  "fixture_focus.py: 21/21 assertions passed. Covered: Infestor budget of 4 nearest hydras; budget with missile +3; Viper only to hydras; out-of-reach ignored and Grooved Spines extends reach; existing focuser kept and claimed without a duplicate intent; Infestor served before Baneling; one roach per Baneling; no focus without priority targets; chase detection far/near/non-priority; engage_group gives one intent per unit, bile cast, focus within budget and the rest point a-move; far chaser redirected.",
+  "multitick_focus.py: 8 ticks with accepted orders fed back and Infestor HP falling to death. Tick 0 has 4 focus + 4 a-move, ticks 1-3 re-issue nothing (no churn), and the 4 freed hydras get a point a-move at tick 4 after the death.",
+  "Rejected design check: an in-range-only defence support variant replayed on 06 (290-312 s) gave the same commit stance on every tick, so it was reverted and not shipped."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "C1",
+   "functions": ["assign_focus_fire", "focus_reach", "focus_damage", "can_shoot", "current_attack_tag", "chasing_far_target", "engage_group"],
+   "checks": ["fixture_focus.py 21 assertions", "multitick_focus.py churn/death check", "replay_compare.py focus_intents per game, bad_targets=0, dup_actor=0 on 16 traces"]},
+  {"change_id": "C2",
+   "functions": ["observe_world", "assess_strategy", "macro_supply", "macro_structures", "macro_tech", "macro_queens", "macro_units", "macro_morphs", "worker_actions", "queen_actions", "scout_actions", "army_actions", "plan_defense"],
+   "checks": ["diff vs input/parent/policy.py limited to docstring, focus constants, C1 functions and engage_group", "replay_compare.py mode_diff=0 and stance_diff=0 on 16 traces", "root.json name stage1-single3-gen4 loads", "state_growth.py 40-min trace bounded"]}
+ ]
+}

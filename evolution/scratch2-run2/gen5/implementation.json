@@ -1,0 +1,145 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch2-run2-gen5",
+ "editing_parent_id": "scratch2-run2-gen4",
+ "evidence": [
+  "plan.json evidence: damaged-economy games 1/6 vs normal 14/18 for the parent; time-scheduled spines/queens/tech on 25-39 drones; game 20 queen trickle (7 queens for 1 ling); game 15 ling flood met by 4-5 lings; game 15 half-supply Roach defect; +1 missile ~9:20.",
+  "Offline replay of all 24 parent games through the candidate (open loop, recorded observations): local defense ratio stays >= 0.56 in every defense the parent held (no queen hold in any held early/mid defense) and drops below 0.45 in every lost one (01, 08, 12, 13, 15, 16, 20, 23)."
+ ],
+ "primary_hypothesis": "Drone-scaled luxury spending, a queen hold for collapsing defenses, lings-first against ling floods, earlier +1/+1 and the half-supply fix convert damaged-economy games without changing the winning normal-economy path or the attack doctrine.",
+ "predicted_observable_change": "Same opening and attack behaviour as gen4. Evolution Chamber ordered at ~5:00-5:30 (>= 26 drones from 5:00, or 5:30; parent 6:02-6:46); +1 missile starts as soon as the chamber is idle (priority over construction) and completes ~8:15-8:45; +1 carapace from ~7:00 at >= 40 drones. In games with < 34 drones the forward hall stops at 2-3 spines, the second hall gets none, defense queens stay at 1, no +1 carapace/+2. policy_state.queen_hold becomes true only in lost home fights (local ratio < 0.45 at >= 12 threat power); queens inside 25 of the fight move to the retreat point and defense queens are not re-trained meanwhile. intel.ling_flood appears at 131-175 s in D/E games; opening_step 'flood'; >= 8 lings exist before the Roach Warren is ordered (or 215 s). No Roach/Hydra train intents at 1.5 true free supply.",
+ "possible_regressions": [
+  "Fewer spines/queens in 28-34 drone games could lose the forward third sooner.",
+  "Queen hold may pull queens from a fight the spines would have won if POWER underrates static defense (no case in the 24 parent games).",
+  "Earlier evo/+1 carapace cost ~400 minerals before 8:00 in normal games.",
+  "Lings-first under a flood delays the Warren by up to ~40 s.",
+  "Open-loop replays cannot show closed-loop game outcomes; no SC2 game was run in this call."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output) loads policy.py/root.json (AST rules, tree, node functions).",
+  "_tests.py: 45 assertions, 0 failures, on recorded observations from games 15, 20, 02 and 06 plus synthetic edits: C5 budget 1.5 with 5 lings and 2.0 with 4; no 2-supply train at 30/32 with 5 lings (the parent emits one there: reference); C3 thresholds (140 s/4 true, 160 s/4 false, 180 s/6 true, 190 s/6 false), flag set from the game-15 observation at 163 s, opening abort step 'flood', lings from every larva before spine/warren, warren not ordered at 200 s with 4 lings but ordered at 220 s, banelings known keeps the parent order; C2 forward/second spine wants (2,0)/(3,0)/(6,2) at 25/30/40 drones, posture wall 3 at 30 drones and 8 at 60, defense queens 1 at 32 drones and the parent value at 45, research tokens d40/d50; C4 evo entries at 300 s/26 drones, none at 290 s/30 or 310 s/24, fallback 330 s, evo2 non-deferrable at 425 s/45 and at 56 drones, no evo2 at 460 s/38, deferrable at 460 s/42; +1 carapace starts in build mode at 45 drones and is withheld at 35; priority +1 missile emitted before construction on the game-06 state (parent spends that budget on an extractor and a spine), not repeated by research_upgrades, minerals reserved when short; C1 hold enters on game 20 at 516.4 s (ratio 0.38, threat 29), defense station cleared, the 3 queens in the zone get move intents to a retreat point outside the zone, no casts by them, queen_target 4 during hold vs 9 without, hysteresis held at ratio 0.58 for 2/5/9 s and released at 1.2 after the 8 s dwell, released at once without a ground threat, game 02 first push (ratio 1.63) not held.",
+  "Calibration replay of the full tree over all 24 parent games (_episodes.py): no exception; queen hold ticks 0 in every defense the parent held before 15:00; holds start in collapsing defenses (20 516 s, 01 562 s, 15 564 s, 23 540 s, 16 777 s, 13 756 s).",
+  "Open-loop comparison of candidate vs parent over all 24 games (_all.py, before the priority-missile refinement; rerun afterwards on 00,01,02,05,06,17,18): no exception; +1 carapace intent absent only in damaged-economy games 08,12,15,20,22,23; drone caps never change fortress wants in normal games 00/04/14 and once at 39 drones in 02; +1 missile intent 6-17 s earlier than the parent even with the parent's spending in the observations; candidate tick mean 4.6-6.0 ms with both policies interleaved, worst 27 ms.",
+  "Open-loop replay games 15 and 20 (_replay.py): game 15 at 269-275 s the parent emits Roach intents at 30/32 with 5 lings and the candidate does not; ling_flood flagged at 162.5 s (15) and 163.9 s (20); flood lings stop once the Roach Warren is ready (fix found by this replay: the first draft kept training lings at 4:00 with a ready Warren).",
+  "state_growth.py --match 00-scratch2-run2-gen4 --policy ../output (final code): 5964 ticks, mean 1.5 ms, worst 12.3 ms, state 5-18 KB, every collection bounded (enemy_army <= 7, tumors <= 6).",
+  "Not run: live SC2 games (not permitted in this call); closed-loop timings are predictions."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "ground_threat_power",
+    "local_defense_power",
+    "update_queen_hold",
+    "retreat_point",
+    "defense_plan",
+    "defense_station",
+    "queen_in_lost_zone",
+    "queen_retreat",
+    "queen_control",
+    "queen_target",
+    "update_world",
+    "initial_state"
+   ],
+   "checks": [
+    "_tests.py C1 hold enters on game 20 at 516 s",
+    "C1 defense station cleared",
+    "C1 queens in the lost zone move to the retreat point",
+    "C1 no inject/transfuse in zone",
+    "C1 no defense queens re-trained",
+    "C1 hysteresis",
+    "C1 release without ground threat",
+    "C1 won game 02 not held",
+    "_episodes.py 24-game calibration"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "fortress_spine_want",
+    "defense_queen_target",
+    "structure_plan",
+    "research_allowed",
+    "RESEARCH"
+   ],
+   "checks": [
+    "_tests.py C2 fortress caps by drones",
+    "C2 posture wall capped/unchanged",
+    "C2 defense queens <= 1 below 34 drones",
+    "C2 research drone tokens",
+    "C2 no evo2 below 40 drones",
+    "C2 +1 carapace withheld at 35 drones",
+    "_replay.py game 15 spine/research counts"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "ling_flood_seen",
+    "ling_flood_active",
+    "update_intel",
+    "opening_build_order",
+    "emergency_defense",
+    "emergency_warren",
+    "emergency_spine",
+    "flood_ling_target",
+    "flood_lings"
+   ],
+   "checks": [
+    "_tests.py C3 thresholds",
+    "C3 flood flagged from observation",
+    "C3 opening aborts",
+    "C3 lings first",
+    "C3 warren gate 200/220 s",
+    "C3 banelings keep parent order",
+    "_replay.py game 15/20 flood flag times"
+   ]
+  },
+  {
+   "change_id": "C4",
+   "functions": [
+    "structure_plan",
+    "priority_missile_research",
+    "tech_construction",
+    "research_upgrades"
+   ],
+   "checks": [
+    "_tests.py C4 evo1 at 26 drones from 5:00 / not at 290 s / not at 24 drones / fallback 330 s",
+    "C4 evo2 non-deferrable and at 56 drones",
+    "C4 +1 carapace in build mode at 45 drones",
+    "C4 priority +1 missile before construction (game 06 state)",
+    "C4 research_upgrades does not repeat 59",
+    "C4 reserves when minerals are short",
+    "_all.py r59 intent times"
+   ]
+  },
+  {
+   "change_id": "C5",
+   "functions": [
+    "half_supply_correction",
+    "build_context"
+   ],
+   "checks": [
+    "_tests.py C5 odd/even budget",
+    "C5 no 2-supply train at 1.5 free supply (parent reference reproduces the defect)",
+    "_replay.py game 15 269-275 s"
+   ]
+  },
+  {
+   "change_id": "C6",
+   "functions": [
+    "root.json name",
+    "policy.py docstring"
+   ],
+   "checks": [
+    "code_policy load",
+    "root.json name scratch2-run2-gen5"
+   ]
+  }
+ ]
+}

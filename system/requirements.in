@@ -1,0 +1,14 @@
+burnysc2==7.3.0
+psutil
+s2protocol
+sc2reader==1.9.0
+pandas
+matplotlib
+PyYAML
+pytest
+py_trees
+jsonschema
+networkx
+scipy
+openai
+python-dotenv

@@ -1,0 +1,106 @@
+{
+  "agent_name": "critic_agent",
+  "task": "review",
+  "candidate_id": "stage1-multi-gen2",
+  "editing_parent_id": "stage1-multi-gen1",
+  "review_gate": "high_only",
+  "reviewed_bundle_sha256": "530afb523c7ca328e7eedf1131c0cbbc07728ed3d838ce0d3e0bb72c07d6bdbf",
+  "reviewed_policy_sha256": "e0f4c75298e571b56508c8108c1579d21e5c99e967b1faf2bccf770b92d9753e",
+  "reviewed_root_sha256": "3e7ae78a1f2e7a73b9d334af72dbe152040672051681fa7b980af0a4cd816360",
+  "verdict": "approve",
+  "plan_alignment": true,
+  "plan_alignment_note": "C1-C8 are implemented in the functions listed in proposal.json. The Coding deviations (E3b staffing counted up to 3 mining bases; max_timing in parity is raid-only after 300 s at >=185 supply; filler counted on observed eggs) are documented and consistent with the plan's intent. The seed-6 counter miss (CR-5) follows the plan's own BO15 rule (1.3 x peak-hold E), so it is a plan calibration defect, not a code deviation.",
+  "checks": [
+    {"id": "K1", "name": "identity_and_loader", "result": "pass",
+     "detail": "code_policy.bundle_identity(candidate) = 530afb52...bdbf, the same as static_validation. root.json name, request.candidate_id and the strategy_context candidate are all stage1-multi-gen2. The root is a parallel of the same 7 action leaves. UNIT_TYPES is byte-identical to the parent."},
+    {"id": "K2", "name": "state_growth_long_matches", "result": "pass",
+     "detail": "Ran python -B state_growth.py --policy input/candidate. 06-opus (seed 7, 4731 ticks): total state 37->153->133 KB, mean 6.5 ms, worst 28.0 ms. 07-opus (seed 8, 6013 ticks): 43->179->140 KB while own_units rose 45->399, mean 14.0 ms, worst 42.0 ms. No key keeps rising. enemy_estimate stays 1-10 KB; the largest key is enemy_mobile, with 60 s decay."},
+    {"id": "K3", "name": "collection_removal_paths", "result": "pass",
+     "detail": "Every new collection has a removal path. enemy_estimate.samples and kills are kept for 180 s (policy.py:974-975). gas_pull.toggles is kept for 120 s (1398, 1621). filler.lings are 30 s buckets kept for 300 s (1397). high_ledger, parity and army_floor are overwritten in place. expansion.attempts is bounded by the map sites, and the 180 s builder-death blacklist uses the existing 'until' field (2471-2480). launches keep the last 20 (4339). Inherited pruning is unchanged: prune_tag_collections, own_deaths and enemy_kills (60 s), and the time windows. No pruning removes data a later branch still reads."},
+    {"id": "K4", "name": "recorded_replay_robustness_and_intent_validity", "result": "pass",
+     "detail": "Critic replay of all 8 parent traces through the candidate raised 0 exceptions. p95 tick was 7.7-23.7 ms and max 11.2-63.1 ms. On 01/05/06/07-opus (15,577 ticks, 107,089 intents), Critic checks found 0 intents with a non-own actor, 0 unit targets that were neither own nor visible, 0 off-map points and 0 units with two unqueued non-train commands in the same tick. Intents are not executed, so this tests decisions and API correctness, not game strength."},
+    {"id": "K5", "name": "high_ledger_drone_floor", "result": "pass",
+     "detail": "Replays at 190-480 s. Seed 7 (06-opus): Drone train intents in 75 sampled rows from 197.9 s while Drones were 11-14 and the parent emitted none. The ledger cycles early_roaches -> drone_floor -> spines/roach_floor -> inject_queens -> drone_hold_and_army. Only one build intent appears (Spine at 205 s); no 2nd Extractor is proposed below 20 Drones. The soft clear fires at 333.6 s, re-arms on re-entry and is set again at 381.8 s. worker_target holds 18 during home fights and 22-28 otherwise. Seeds 5/6 show the same pattern (38/50 Drone-intent rows). gas_pull toggles on at 280 s and off at the soft clear. This meets R2's offline validation; the game effect (>=16 Drones from 3:30 to 6:00, natural alive) is untested."},
+    {"id": "K6", "name": "gas_blocked_mineral_filler", "result": "pass",
+     "detail": "Seed 8 (07-opus) after 15:00: train intents were emitted on 2309 of 2316 ticks with >=1000 minerals, >=10 larvae, >=8 free supply and <150 gas. Postmortem F3 recorded no train intent at line 4501 for the parent. The filler counts feed melee research earlier (res 53/66 proposed at 940/941 s vs the parent's 1962/2018 s on the same observations). This meets R4's offline validation."},
+    {"id": "K7", "name": "launch_doctrine_on_recorded_observations", "result": "partial",
+     "detail": "The candidate leaves home on 6 of 8 parent traces. Launches: 00 dominance at 419/520/660 s; 01 dominance 437, max_timing raid 727, counterattack 799, dominance 905; 02 max_timing normal 710, counterattack 782; 03 dominance 468; 04 threat_clear_counter 316; 07 eight launches, including raid-form max_timing at 753/855/944. Exceptions: 05-opus (seed 6) has no launch through 10:33 (CR-5). 06-opus (seed 7) has no launch while parity is active from 845 s (intended). After the first launch the observations come from the parent's game, so later launches are diagnostic only. Departure, arrival and structure kills still need verification in real games."},
+    {"id": "K8", "name": "seed6_threat_clear_counter", "result": "fail",
+     "detail": "On 05-opus, both policies clear HIGH at 390.0 s (no_attack_by_6_30, trace line 1171). The parent requests threat_clear_counter at 390.0 s. In that game the counter traded 3975 vs 1425 (digest L46) and won at 10:33. The candidate records counter_decision {ratio 1.2, estimate 33.3, needed 1.3, supply 40, launch False}. Its E is the 180 s peak (33.6 sampled at 305 s), while W60 at the clear was 20.1. The decision is evaluated once and not re-checked. See CR-5."},
+    {"id": "K9", "name": "parity_and_tech_gating", "result": "partial",
+     "detail": "Seed 8 (07-opus): parity was active on 2220 of 6013 replay ticks (first entry at 790 s after a lost raid) in a game the parent won. During parity, bank_allows_deferred_tech was False at 800-840 s and 900-940 s (gas 14-116), deferring Pit/Hive/Cavern. Dominance is disabled and bases are frozen at 4. The preemptive Spire (C7) is proposed at 745 s, against the parent's 1062 s. Seed 2 (01-opus) entered parity briefly at 640 s; seeds 1, 3, 4, 5 and 6 never did. See CR-6."},
+    {"id": "K10", "name": "prior_fix_retention", "result": "pass",
+     "detail": "Function source compared with the parent. economic_depletion, clear_medium_threat, home_defense_needs_squads, manage_squads and dissolve_squad are byte-identical. enter_or_leave_end_game changes only time_and_supply -> time_and_strength (C6) and keeps the terminal latch and the 30 s depletion recovery exit. update_threat_level only adds the update_soft_clear call."}
+  ],
+  "issues": [
+    {
+      "id": "CR-5",
+      "severity": "medium",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan C6/BO15; candidate threat_clear_counter_decision (policy.py:1150-1166), enemy_army_estimate/update_enemy_estimate (963-1001), launch_readiness dominance (4124-4126)",
+      "explanation": "The plan swapped the visible army value for the 180 s peak-hold estimate E in the one-shot threat-clear counter. On recorded seed-6 observations, this removes the 6:30 counter that won the parent's game at 10:33, which the postmortem listed under 'retain'. Expected: the plan prediction 'Seeds 5/6-type still Victory by ~11:00' with the counter retained. Actual: ratio 1.2 against 1.3 needed, no counter_request, and the army stays in gather. The next trigger is dominance, which needs value >=1.5 x E60, a fresh (<=60 s) sighting and >=40 army supply. Until the 305-370 s peak samples expire (~550 s), that needs about 50 weight. If the enemy army is out of vision for >60 s, dominance cannot fire, leaving opportunistic_raid (needs a fresh centroid) or max_timing (185 supply or 13:30). The enemy on this seed had Lair 5:54 and Hydra Den 5:56, so the delay gives it time to tech. This is medium, not high: the candidate is not shown to lose, and a later dominance launch is plausible.",
+      "evidence": [
+        "Critic replay 05-opus line 1171 (390.0 s): candidate counter_decision {ratio 1.2, estimate 33.3, needed 1.3, supply 40, launch False}; parent counter_request at 390.0 s",
+        "candidate enemy_estimate at 420 s: peak 33.6 at 305 s, w60 26.8, samples 375-410 s at 20.1-20.6",
+        "evidence/05-stage1-multi-gen1/digest.md engagement 1 (L46): the 6:53 counter killed 3975 for 1425 lost; Victory 10:33",
+        "candidate replay 05-opus: mode gather / awaiting_launch_condition from 390 s to the end of the trace at 10:33",
+        "coding static_validation.diagnostic_replays.seed6_counter_decision reports the same numbers"
+      ],
+      "expected_behavior": "After a HIGH clear with no enemy attack, the counter fires when our army clearly outweighs the enemy army currently known, as in the parent's seed-6 win.",
+      "actual_behavior": "The counter is rejected once at the clear because E keeps a 2-minute-old peak. There is no re-check and no fallback before dominance.",
+      "repair_requirement": "Planner: base BO15 on W60 (or E with a 60 s peak window), or keep 1.3 x E but re-evaluate the counter every tick for 60 s after the clear, with W60 as the denominator when no enemy unit was in our half. Coding then implements it in threat_clear_counter_decision.",
+      "verification": "Replay 05-opus through the candidate: counter_request at 390 s (ratio >=1.3 on the chosen denominator). 04-opus still counters at about 316 s. 06-opus (seed 7, even trade) still does not counter at its clear."
+    },
+    {
+      "id": "CR-6",
+      "severity": "medium",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "plan C3/AD11 and C5/T5; candidate update_parity (policy.py:3393-3416), bank_allows_deferred_tech (2635-2637), hive_economy_ready (2703-2709), ultra_cavern_due (2640-2656), launch_readiness parity branches (4112-4129)",
+      "explanation": "Parity reuses the peak-hold E with 180 s memory, so after a lost fight it stays active while E decays slowly. On seed 8 (a parent win at 35:48, 4 minutes inside the 40:00 cap), parity is active on 37% of all replay ticks from 790 s onward. While it is active, Pit/Hive/Cavern need a 600/300 bank that the gas-starved late game rarely holds, bases are frozen at 4, dominance is disabled, and max_timing is raid-only after 300 s at >=185 supply. Expected: plan regression-risk item 2 says parity should not cap a winning macro game. Actual: on parent observations parity defers Hive tech at 800-840 s and 900-940 s and repeatedly re-enters after even trades. The game effect is unverified; the risk is a slower close that turns a win into a time limit (score 0.5).",
+      "evidence": [
+        "Critic replay 07-opus: parity active 2220/6013 ticks; entries at about 790, 890, 985 and 1415 s, with ratio E/O 1.3-3.3 after raids retreated on lost_40_percent_in_20s",
+        "Critic hive-gate probe 07-opus: bank_allows_deferred_tech False at 800/820/840/900/920/940 s (vespene 14-116) while every other hive_economy_ready condition held",
+        "coding static_validation.diagnostic_replays.parity_fraction_after_390s: 07 0.451, 06 0.652, 01 0.068",
+        "evidence/DIGEST.md: 07-opus Victory 35:48 with 14 bases at end"
+      ],
+      "expected_behavior": "Parity engages when we are genuinely behind (seed-7 type) and does not hold back tech or expansion in a game we are winning by attrition.",
+      "actual_behavior": "Parity re-enters after each even trade in the seed-8 macro game and gates Hive tech behind a bank that is not reached.",
+      "repair_requirement": "Planner: enter and exit parity on a fresher estimate (W60, or E with a 60-90 s window), or require that we are also behind in bases or workers. Do not gate Pit/Hive behind the 600/300 bank once >=5 mining bases and >=55 workers exist. Coding implements this in update_parity and bank_allows_deferred_tech.",
+      "verification": "In the next long macro games, parity is active on less than 15% of ticks after 6:30 unless the replay army value ratio is below 0.75. Hive starts by 15:00 in games that reach 3 mining bases and 55 workers."
+    },
+    {
+      "id": "CR-7",
+      "severity": "low",
+      "category": "risk",
+      "owner": "planner_agent",
+      "blocking": false,
+      "location": "candidate launch_readiness (policy.py:4124-4134), opportunistic_raid_ready (4137-4147), premax_rescout_due",
+      "explanation": "Dominance now needs an enemy sighting no older than 60 s. Before 12:00, with stale intel and no defense trigger, the only remaining launch paths are opportunistic_raid (which itself needs an enemy centroid seen within 30 s) and max_timing (185 supply, or 13:30 with 100 army supply). The pre-max rescout starts only at >=170 supply. AGENTS.md lists the army staying home as the primary failure, so a no-intel gap could delay the first attack. On recorded observations all macro seeds had fresh sightings and launched dominance at 7:00-8:20, so this is unconfirmed.",
+      "evidence": [
+        "launch_readiness: estimate_60 is None -> no dominance (4124-4126); opportunistic_raid_ready requires centroid['at'] within 30 s (4143-4144)",
+        "Critic replays: first launches 419/437/468 s (seeds 1/2/4) and 710 s (seed 3), all with fresh E"
+      ],
+      "expected_behavior": "With stale intel, the bot scouts or launches instead of waiting for 185 supply.",
+      "actual_behavior": "With stale intel, no launch path opens before max_timing.",
+      "repair_requirement": "Planner: let a stale E (>60 s) start the existing rescout once army supply is >=40, and allow dominance against the last-known E (<=180 s) with a 1.8x margin.",
+      "verification": "Trace check: in any game where E is stale for more than 90 s at >=40 army supply before 12:00, a rescout task or a launch follows within 60 s."
+    }
+  ],
+  "resolved_issues": [
+    {"id": "CR-1", "evidence": "Still resolved in the candidate. economic_depletion is byte-identical to the parent. enter_or_leave_end_game only renames time_and_supply -> time_and_strength (C6) and keeps the terminal latch and the 30 s depletion recovery exit. On Critic replays the candidate enters end_game at 600 s (05), 1016-1020 s (01), about 915 s (02) and 1805 s (07), all on dominance or the strength rule; there is no depletion latch."},
+    {"id": "CR-2", "evidence": "Still resolved in the candidate. clear_medium_threat is byte-identical (medium clears to 'macro'). update_threat_level still evaluates the AD1 facts before 390 s. On the 04-opus replay, medium (150 s) escalates to high at 255 s."},
+    {"id": "CR-4", "evidence": "Still resolved in the candidate. home_defense_needs_squads, manage_squads and dissolve_squad are byte-identical to the parent, so squads are recalled on home threat and none form while it is active."}
+  ],
+  "historical_notes": [
+    "CR-3 (low, planner, round-1 review: AD2 clears medium at a fixed 4:30) is not registered in review_issue_context. The candidate keeps the parent's clear_medium_threat unchanged; it is unassessed in play and not listed as resolved.",
+    "Postmortem labels F1-F18 and R1-R6 are diagnosis history for the parent batch. In offline replays the candidate addresses R1/R2 (HIGH ledger, K5), R4 (filler, K6) and parts of R3/R5/R6 (parity, gas ladder, launch forms). Their game effects remain unverified."
+  ],
+  "interface_notes": [
+    "Replays feed parent observations to the candidate and do not execute its intents. After the first divergence (for example, the candidate's Spire at 745 s is never built in the observations), tech and launch timings are diagnostic only."
+  ],
+  "claims_new_game_performance": false
+}

@@ -1,0 +1,14 @@
+{
+  "version_id": "larva-production",
+  "controller": "policy",
+  "path": "policies/larva-production",
+  "identity": {
+    "code_sha256": "2d38b8779236c494377c635ebc248f6c11f418232faade5ce40de2cb8cf909ac",
+    "root_sha256": "7ba7cddb9bb37ea99fe94eec8c2da9a6cc05f402c94a1debb95e0b420635ccd7",
+    "bundle_sha256": "e98fba860bc0ea3a4dea70510171dc11118855a39f1b1e6752730714dfbf875b",
+    "files": {
+      "policy.py": "2d38b8779236c494377c635ebc248f6c11f418232faade5ce40de2cb8cf909ac",
+      "root.json": "7ba7cddb9bb37ea99fe94eec8c2da9a6cc05f402c94a1debb95e0b420635ccd7"
+    }
+  }
+}

@@ -1,0 +1,154 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "scratch1-run1-gen8",
+ "parent_id": "scratch1-run1-gen6",
+ "evidence": [
+  "plan.json evidence (signature scan: >= 40 POWER before 450 s only in 07/15; 07 440 s and 15 660 s losing attacks; 15 8:56 home hold 5225 vs 2225; gen7 drone-first lost the 9:00 fights).",
+  "Parent code replays its own 24 traces with 0 mismatched ticks (harness check of determinism of the policy itself).",
+  "Candidate replays the 22 untriggered traces with 0 mismatched ticks; divergence in 07/15 starts at the flag tick."
+ ],
+ "primary_hypothesis": "A posture gated on a >= 40 POWER enemy army before 7:30 (only CheatInsane 07/15) that stops attacks into the stronger army and fortifies forward bases with growing Spine walls, priority Lair/upgrades, more Queens and burrowed Lurkers turns 07/15 into 40:00 time limits or wins while the other 22 games are unchanged.",
+ "predicted_observable_change": "Only 07 and 15 change. After the flag (365 s / 341 s): a running push retreats at once; no attack mode while supply_used < 185 (parent attacked at 440 s in 07, 451 s and 655 s in 15); Lair order from priority_technology (offline 15: 358 s vs parent 8:36); Spine requests with K: keys at forward bases growing 3 -> 7 (front) / 4; up to 12 Queens; Lurker Den after the Hydralisk Den and Lurkers that burrow behind the front wall; army holds behind walled bases. Diagnostics: completed_upgrades_at_600 and ready_queens_at_600 rise in 07/15 only.",
+ "possible_regressions": [
+  "Live nondeterminism could change untriggered games independent of the code (offline identity is exact).",
+  "Fortress may still fall to the AI's Hive tech (Brood Lords, Vipers, Ultralisks) or to a wave that hits an unwalled base.",
+  "Lurker morph/burrow casts are not exercised live; if rejected, Hydralisks remain and Spines/Queens carry the defense.",
+  "Spines consume drones; economy may stall at 45-50 drones under the 1.2x army floor.",
+  "Time limits score 0.5; selection needs both 07 and 15 to improve."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output) loads policy.py + root.json (AST rules, registry, root validation) - pass.",
+  "open-loop replay of all 24 parent traces through output/ (code_policy.PolicyInstance): 22 untriggered games 0 mismatched ticks vs recorded parent intents; 07 diverges first at 370.7 s (flag 365.0 s), 15 at 341.4 s (flag 341.4 s)",
+  "parent harness self-check: input/parent replays 00 and 07 traces with 0 mismatched ticks (harness reproduces recorded intents).",
+  "tmp_posture open-loop 15: modes gather/defend only after the flag (parent on the same observations: attacks at 451 s and 655 s); Lair cast 358 s by priority_technology; Spine builds, research by priority_technology, Hydralisk/Queen production. 07: retreat at 365 s, no later attack, Lurker Den build 548 s.",
+  "tmp_synth (32 assertions, all pass): F1 flag 15 at 341.4 s and absent in 14 by 600 s; F2 om_peak bounded; no attack after the flag to 600 s; F8 one Hydralisk morph per tick, target half the line (3 of 9 -> morph, 5 of 11 -> none), no morph without 100 gas or in contact; F9 burrow at post, move to post, unburrow when quiet, one command per Lurker, no recast within 2 s, burrow with enemy in range, burrowed Lurker in contact gets no command, no other leaf commands Lurkers, lurk records pruned on death; F2 strong army < 190 supply stays home, maxed with >= 1.2x peak attacks, below 1.2x stays, no counter < 185 supply, counter at 190 with power >= wave peak, posture attack retreats at < 70 % peak power even maxed; F3 one K: Spine request at a time, 4-9 from a forward base, near placement; F4 targets 3/4/7/4; F5 Lair cast by priority_technology within 30 s of the flag in 15.",
+  "tmp_synth2 (8 assertions, all pass): F7 queen target halls+1+5 cap 12; F6 floor = min(schedule - 1.5 x ready forward Spines, 4 + 1.6 x drones) (76.0 -> 71.73 with 4 more Spines), gas saving on at 600 gas/100 minerals with >= 3 larvae, holds at 350, off below 200; F3 hold point 4 behind the walled base away from the threat; F5 no Metabolic Boost under the posture.",
+  "Fixed during checks: idx['overmatch'] KeyError when a function ran without observe (replaced by overmatch(state)); maxed posture attacks did not retreat (now retreat at < 70 % peak power regardless of supply). Re-ran the identity replay after both fixes: still 0 mismatches on 22 games.",
+  "state_growth.py --match 15 (posture) and --match 14 (30 min): total state <= 7 KB, mean tick 0.5/1.0 ms, worst 2.2/4.1 ms; om_peak <= 19 buckets, lurk pruned by tag.",
+  "Not run: live SC2 games (not permitted in this call)."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "F1",
+   "functions": [
+    "update_flags",
+    "overmatch",
+    "observe"
+   ],
+   "checks": [
+    "identity replay 22 games 0 mismatches",
+    "tmp_synth F1 flag 15 at 341.4 s / absent in 14"
+   ]
+  },
+  {
+   "change_id": "F2",
+   "functions": [
+    "army_strategy",
+    "overmatch_attack_ready",
+    "overmatch_counter_ready",
+    "attack_attrition",
+    "track_overmatch_peak",
+    "recent_enemy_peak"
+   ],
+   "checks": [
+    "tmp_synth F2 gate/counter/attrition assertions",
+    "tmp_posture 15/07 no attack after flag"
+   ]
+  },
+  {
+   "change_id": "F3",
+   "functions": [
+    "structure_wishlist",
+    "execute_structure_item",
+    "execute_fortress_spine",
+    "next_fortress_spine",
+    "fortress_halls",
+    "fortress_slot_point",
+    "spines_near",
+    "resolve_build_requests",
+    "defense_hold_point"
+   ],
+   "checks": [
+    "tmp_synth F3 single K: request, 4-9 from base, near placement",
+    "tmp_synth2 F3 hold point"
+   ]
+  },
+  {
+   "change_id": "F4",
+   "functions": [
+    "fortress_spine_target"
+   ],
+   "checks": [
+    "tmp_synth F4 targets 3/4/7/4"
+   ]
+  },
+  {
+   "change_id": "F5",
+   "functions": [
+    "priority_technology",
+    "technology",
+    "run_technology",
+    "research_wishlist",
+    "structure_wishlist"
+   ],
+   "checks": [
+    "tmp_synth F5 Lair by priority_technology 358 s",
+    "tmp_synth2 F5 no Metabolic Boost"
+   ]
+  },
+  {
+   "change_id": "F6",
+   "functions": [
+    "army_floor",
+    "fortress_spine_ready_count",
+    "update_gas_saving"
+   ],
+   "checks": [
+    "tmp_synth2 F6 floor credit and gas hysteresis"
+   ]
+  },
+  {
+   "change_id": "F7",
+   "functions": [
+    "queen_target"
+   ],
+   "checks": [
+    "tmp_synth2 F7 queen target"
+   ]
+  },
+  {
+   "change_id": "F8",
+   "functions": [
+    "overmatch_shares",
+    "composition_shares",
+    "current_army_by_type",
+    "army_supply_with_pending",
+    "unit_morphs",
+    "morph_lurkers",
+    "lurker_count",
+    "structure_point",
+    "structure_wishlist"
+   ],
+   "checks": [
+    "tmp_synth F8 morph assertions",
+    "tmp_posture 07 Lurker Den build at 548 s"
+   ]
+  },
+  {
+   "change_id": "F9",
+   "functions": [
+    "lurker_control",
+    "lurker_post",
+    "prune_state"
+   ],
+   "checks": [
+    "tmp_synth F9 burrow/unburrow/move/recast/prune assertions"
+   ]
+  }
+ ]
+}

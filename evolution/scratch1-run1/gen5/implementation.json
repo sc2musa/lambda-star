@@ -1,0 +1,45 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch1-run1-gen5",
+  "parent_id": "scratch1-run1-gen1",
+  "evidence": [
+    "Parent scratch1-run1-gen1: 18/18 wins Medium..CheatVision, 0/6 CheatMoney/CheatInsane (evidence/index.json, DIGEST.md); gen2/3/4 changed only post-5:00 behavior and improved at most one pair (previous_attempts.json).",
+    "Cheat AI army value roughly doubles between 5:30 and 7:00 (replay timelines 06, 07, 14, 15, 23); parent first army in the enemy half at 424-461 s.",
+    "Shadow replay of trace 06: stale third-base reservation 149-209 s caused by a one-tick missing-patch transient at natural completion; supply 32/32 at 207-228 s.",
+    "Offline closed-loop economy simulator without an enemy, calibrated to trace 06: candidate 24/32 army supply at 300/330 s vs parent 12/17; 36 vs 31 drones at 300 s; 13.2 vs 38.9 supply-blocked seconds by 540 s; push launch at 341 s with 33 army supply."
+  ],
+  "primary_hypothesis": "A reinforced two-base Roach/Ravager push of ~32 army supply launched at ~5:15-5:45, funded by delaying the third Hatchery, Lair and first Evolution Chamber and by removing the stale expansion reservation and larva-blind supply blocks, meets the cheating AI before its income doubles its army and wins or cripples it; the parent macro resumes afterwards unchanged, so non-cheat games stay won.",
+  "predicted_observable_change": "Roach Warren starts at Pool completion (~2:45-2:50); no third Hatchery/Lair/Evolution Chamber before the first push (or 5:30/6:00 fallbacks); 4:00 supply no longer stuck at 38-40/40; army supply excluding Queens >= 28 at 5:30; first_twelve_army_in_enemy_half_seconds ~330-390 s (parent 424-461); Ravagers from banked gas at 1 per 3 Roaches; after the push ends the parent floor, drone targets, third/fourth bases and upgrade path resume; home defense no longer flips to retreat while engaged above 0.45 x threat.",
+  "possible_regressions": [
+    "A failed push leaves ~38 drones and a smaller post-push army than the parent's at 7:00 vs Harder/VeryHard/CheatVision.",
+    "Third Hatchery 45-60 s later: lower larva and mining capacity at 6:00-8:00.",
+    "Later Lair/Glial/+1 in 7:00-9:00 fights.",
+    "Larva-aware Overlord buffer may overbuild Overlords (simulator 78/104 at 6:00).",
+    "Committed defense (0.45 x hold) may lose an army that the parent would have pulled back.",
+    "Open-loop replay artifact only: in 15 and 22 the candidate re-issued train intents every tick on larvae that persisted in the recorded observation; in live games the larvae morph after the first accepted train."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(OUTPUT) loads; name scratch1-run1-gen5; 21 UNIT_TYPES; root.json tree identical to the parent apart from the name.",
+    "Open-loop shadow replay of all 48 recorded traces (parent and gen4 traces, every difficulty): 0 exceptions, mean 0.33-1.06 ms per tick, worst 5.0 ms, final state <= 11.1 KB.",
+    "INPUT state_growth.py --match 22-scratch1-run1-gen1 --policy output: 5182 ticks, mean 0.7 ms, worst 2.8 ms, every state key bounded; hall_empty stays 0 once halls see patches.",
+    "tests.py, 38 fixture/simulator assertions, all PASS (listed per change in implementation_map; test labels E7=C3, E1=C1, E3=C2, T1=C4, T2=C5, T3=C6, T4=C7, T5=C8, D1=C9).",
+    "No live SC2 game was run; simulator results are economy approximations without an enemy."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["track_empty_halls", "observe", "build_index", "active_bases", "mark_depleted_sites", "execute_expansion", "release_stale_expansions", "construction", "resolve_build_requests", "prune_state", "initial_state"], "checks": ["one-tick empty natural still active (2 bases)", "natural empty for 9 s excluded", "patches visible again clears hall_empty", "parent bug reproduced on the same fixture", "stale moving record released and drone sent to gather", "simulator: no third-base request before 339 s vs parent pre-move at 146 s", "state_growth bounded"]},
+    {"change_id": "C2", "functions": ["needs_overlord", "supply_about_to_be_used"], "checks": ["second Overlord requested at 28/32 with 3 larvae and one pending (trace 06 @200 s; parent none)", "simulator supply-blocked 13.2 s vs 38.9 s by 540 s"]},
+    {"change_id": "C3", "functions": ["can_spend", "live_extractors", "extractor_goal", "structure_wishlist", "drone_target", "gas_blocked_fallback"], "checks": ["drone allowed with negative gas budget", "roach blocked with negative gas budget", "overlord allowed with negative supply budget", "depleted extractor excluded from live_extractors", "gas-blocked fallback makes Zerglings with a 500 bank"]},
+    {"change_id": "C4", "functions": ["structure_wishlist"], "checks": ["Roach Warren listed when the Pool is ready at 150 s with 19 drones"]},
+    {"change_id": "C5", "functions": ["timing_committed", "structure_wishlist", "wanted_bases", "morph_townhall_tech"], "checks": ["timing not committed at 300 s without an attack", "no Evolution Chamber/third base at 300 s", "no Lair at 300 s", "Evolution Chamber and third base listed after launch", "Lair cast 1216 after launch"]},
+    {"change_id": "C6", "functions": ["timing_over", "army_floor", "drone_target"], "checks": ["timing floor 24.1 at 300 s (parent 12)", "drone cap 38 during timing", "still timing while the first push attacks", "parent floor after the first push retreats", "timing over at 7:31 without an attack", "simulator army 32 vs 17 at 5:30 and drones 36 vs 31 at 5:00"]},
+    {"change_id": "C7", "functions": ["attack_threshold", "army_strategy"], "checks": ["first attack threshold 32", "later attacks 36", "simulator push launches at 341 s with 33.0 army supply", "army centroid 124 -> 80 from the enemy start 30 s after launch"]},
+    {"change_id": "C8", "functions": ["unit_morphs"], "checks": ["Ravager morph cast 2330 issued with banked gas (15 Roach-line units)"]},
+    {"change_id": "C9", "functions": ["defence_engage", "defence_engage_decision", "defend_orders", "set_mode", "initial_state"], "checks": ["not engaging at 0.6 x threat when not engaged", "keeps fighting at 0.6 x once engaged", "disengages below 0.45 x", "def_engaged reset on mode change"]}
+  ],
+  "unresolved_limitations": [
+    "Push outcome against a live AI defense is untested; only offline fixtures, an enemy-free simulator and open-loop trace replay were run.",
+    "Supply per Hatchery (4) and mining rates in the simulator are calibrated from traces, not from game data tables."
+  ]
+}

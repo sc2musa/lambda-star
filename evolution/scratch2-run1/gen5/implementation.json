@@ -1,0 +1,199 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "scratch2-run1-gen5",
+  "editing_parent_id": "scratch2-run1-gen4",
+  "evidence": [
+    "Parent gen4 won 12/24 vs CheatInsane Zerg (feedback.json evaluation). Losses 02,05,07,14,19 (roach_timing) and 08,22 (early_banelings) ran the gen4 timing doctrine with 20-35 drones and 8-31 idle larvae until 9:00 (policy traces).",
+    "Budget instrumentation of the parent leaves on recorded observations (games 12,14,22,08) shows queen, Evo/Lair/Den and +1/+2 research reservations keeping the per-tick mineral budget negative before larva_production.",
+    "Offline replay: the parent reproduces its recorded intents exactly (game 08, 2731 ticks), so gated changes keep signature-free wins intent-identical."
+  ],
+  "primary_hypothesis": "In the scouted-timing games, a default-schedule economy protected by a safety army (econ stage until 6:30-7:30) followed by an army-first ramp (army stage until maxed or 15:00) gives 45-60 drones and a larger army at the 8:10-9:30 push. With that, at least two of the eight doctrine losses become wins or time limits, while the 11 signature-free wins replay unchanged.",
+  "predicted_observable_change": "Seeds 03,04,09,10,11,13,17,18,20,21,23 (wins) and 00,01,06,15 (losses) replay intent-identical to gen4. Seeds 02,05,07,08,12,14,16,19,22 diverge at 3:13-4:52, when the signature fires and the doctrine starts. From then on: more drone trains and fewer Evo/Den/research reservations before 38 drones; policy state timing.stage 'econ' then 'army' at 6:30-7:30; army supply ramps toward 36 at 7:30 and 68 at 9:30; no 'held' release; release at 185 supply or 15:00.",
+  "possible_regressions": [
+    "Win 16 (roach timing) diverges at 267.5 s and may be lost.",
+    "A push earlier than recorded during the econ stage meets only an 8-12 supply safety army (plus emergency roaches, spines, queens and the threat-based hard floor).",
+    "Army-first after a held push delays a fourth base and +2 upgrades until 185 supply or 15:00.",
+    "Lurkers and +1/+1 arrive later than in gen4 in doctrine games."
+  ],
+  "offline_checks": [
+    "Loader: code_policy.PolicyInstance.from_directory(output) loads policy.py + root.json (215 functions, 21 UNIT_TYPES, name scratch2-run1-gen5).",
+    "Parent fidelity: input/parent replays recorded game 08 with 0 intent differences over 2731 ticks.",
+    "Bit-exactness: candidate replayed over all 24 recorded gen4 traces; 0 intent differences over full games for 03,04,09,10,11,13,17,18,20,21,23 (wins) and 00,01,06,15; first difference at doctrine activation in 02 (271.1 s),05 (291.8),07 (275.4),08 (287.5),12 (192.9),14 (260.7),16 (267.5),19 (258.2),22 (288.6).",
+    "Runtime: full counterfactual replay of all 24 traces (~73k ticks) without exceptions; worst tick 20.1 ms, per-game mean ~1-3 ms (state_growth: 0.7-1.5 ms).",
+    "State growth (input/state_growth.py): games 16 (4505 ticks), 19, 21 (5874 ticks), 05: total state 13-17 KB, no key grows with elapsed ticks; state['timing'] keeps a fixed key set.",
+    "No __pycache__ written into INPUT (python -B).",
+    "Behaviour test (recorded-observation fixtures): D1 ling_flood activates at 131 s (game 12)",
+    "Behaviour test (recorded-observation fixtures): D1 no signature in win 20 (early lings at 162 s)",
+    "Behaviour test (recorded-observation fixtures): D1 boundary 149.9 s -> ling_flood",
+    "Behaviour test (recorded-observation fixtures): D1 boundary 150.0 s -> none",
+    "Behaviour test (recorded-observation fixtures): D1 banelings take precedence",
+    "Behaviour test (recorded-observation fixtures): D2 econ stays at 389 s / 57 drones",
+    "Behaviour test (recorded-observation fixtures): D2 switch at 58 drones",
+    "Behaviour test (recorded-observation fixtures): D2 switch at 390 s with 40 drones",
+    "Behaviour test (recorded-observation fixtures): D2 econ continues at 420 s with 33 drones",
+    "Behaviour test (recorded-observation fixtures): D2 forced switch at 450 s, replacement floor 40",
+    "Behaviour test (recorded-observation fixtures): D2 army stage is sticky",
+    "Behaviour test (recorded-observation fixtures): D2 game 19 replay: doctrine still active at 700 s after pushes",
+    "Behaviour test (recorded-observation fixtures): D2 release at 186 supply (maxed)",
+    "Behaviour test (recorded-observation fixtures): D7 timing record fixed key set",
+    "Behaviour test (recorded-observation fixtures): D2 release by 15:00 timeout or still active only with enemies at base",
+    "Behaviour test (recorded-observation fixtures): D2 game 22 in econ stage at 360 s",
+    "Behaviour test (recorded-observation fixtures): D3 econ plan drops Evo/Hydra/Lurker/Pit below 38 drones",
+    "Behaviour test (recorded-observation fixtures): D3 no research intents or reservations in econ stage below 38 drones",
+    "Behaviour test (recorded-observation fixtures): fixture has larvae",
+    "Behaviour test (recorded-observation fixtures): D4 rescue trains drones from free larvae when below schedule",
+    "Behaviour test (recorded-observation fixtures): D4 home_held false against overwhelming threat",
+    "Behaviour test (recorded-observation fixtures): D4 rescue makes nothing when home is not held",
+    "Behaviour test (recorded-observation fixtures): D4 threshold = RECOVERY_DRONES while army trails hard floor",
+    "Behaviour test (recorded-observation fixtures): D4 rescue never reserves (queen/overlord cost held once by their own leaves)",
+    "Behaviour test (recorded-observation fixtures): D5 doctrine_guard on for banelings in econ stage",
+    "Behaviour test (recorded-observation fixtures): D5 emergency roach target >= 8",
+    "Behaviour test (recorded-observation fixtures): D5 hard floor >= safety 12 in bane econ stage",
+    "Behaviour test (recorded-observation fixtures): D6 game 19 army stage at 540 s",
+    "Behaviour test (recorded-observation fixtures): D6 hard floor >= army ramp (capped by 1.6 x drones)",
+    "Behaviour test (recorded-observation fixtures): D6 drone target within [min(default,48..), 66]",
+    "Behaviour test (recorded-observation fixtures): D6 econ_min replaces only to switch drones",
+    "Behaviour test (recorded-observation fixtures): D6 army_first true when army below floor",
+    "Behaviour test (recorded-observation fixtures): D6 desired bases capped at max(3, active) while army_first and bank < 600",
+    "Behaviour test (recorded-observation fixtures): D6 army_first caps desired bases at 3 (default would want 4)",
+    "Behaviour test (recorded-observation fixtures): D6 a 600+ mineral bank lifts the cap",
+    "Behaviour test (recorded-observation fixtures): default: no doctrine stage in win 13"
+  ],
+  "changed_files": [
+    "policy.py",
+    "root.json"
+  ],
+  "implementation_map": [
+    {
+      "change_id": "D1",
+      "functions": [
+        "timing_signature",
+        "update_intel"
+      ],
+      "checks": [
+        "D1 ling_flood activates at 131 s (game 12)",
+        "D1 no signature in win 20 (early lings at 162 s)",
+        "D1 boundary 149.9 s -> ling_flood",
+        "D1 boundary 150.0 s -> none",
+        "D1 banelings take precedence"
+      ]
+    },
+    {
+      "change_id": "D2",
+      "functions": [
+        "update_timing_doctrine",
+        "update_doctrine_stage",
+        "doctrine_econ",
+        "doctrine_army"
+      ],
+      "checks": [
+        "D2 econ stays at 389 s / 57 drones",
+        "D2 switch at 58 drones",
+        "D2 switch at 390 s with 40 drones",
+        "D2 econ continues at 420 s with 33 drones",
+        "D2 forced switch at 450 s, replacement floor 40",
+        "D2 army stage is sticky",
+        "D2 game 19 replay: doctrine still active at 700 s after pushes",
+        "D2 release at 186 supply (maxed)",
+        "D2 release by 15:00 timeout or still active only with enemies at base"
+      ]
+    },
+    {
+      "change_id": "D3",
+      "functions": [
+        "econ_minimum",
+        "drone_target",
+        "queen_target",
+        "structure_plan",
+        "econ_stage_plan",
+        "research_upgrades"
+      ],
+      "checks": [
+        "D2 game 22 in econ stage at 360 s",
+        "D3 econ plan drops Evo/Hydra/Lurker/Pit below 38 drones",
+        "D3 no research intents or reservations in econ stage below 38 drones"
+      ]
+    },
+    {
+      "change_id": "D4",
+      "functions": [
+        "economy_recovery",
+        "econ_rescue",
+        "rescue_threshold",
+        "overlord_due",
+        "supply_lookahead",
+        "supply_production",
+        "home_held"
+      ],
+      "checks": [
+        "D4 rescue trains drones from free larvae when below schedule",
+        "D4 home_held false against overwhelming threat",
+        "D4 rescue makes nothing when home is not held",
+        "D4 threshold = RECOVERY_DRONES while army trails hard floor",
+        "D4 rescue never reserves (queen/overlord cost held once by their own leaves)"
+      ]
+    },
+    {
+      "change_id": "D5",
+      "functions": [
+        "hard_army_floor",
+        "safety_army",
+        "emergency_defense",
+        "emergency_roach_target",
+        "doctrine_guard"
+      ],
+      "checks": [
+        "D5 doctrine_guard on for banelings in econ stage",
+        "D5 emergency roach target >= 8",
+        "D5 hard floor >= safety 12 in bane econ stage"
+      ]
+    },
+    {
+      "change_id": "D6",
+      "functions": [
+        "hard_army_floor",
+        "econ_minimum",
+        "drone_target",
+        "queen_target",
+        "structure_plan",
+        "forward_spine_intents",
+        "research_upgrades",
+        "army_first",
+        "desired_bases"
+      ],
+      "checks": [
+        "D6 game 19 army stage at 540 s",
+        "D6 hard floor >= army ramp (capped by 1.6 x drones)",
+        "D6 drone target within [min(default,48..), 66]",
+        "D6 econ_min replaces only to switch drones",
+        "D6 army_first true when army below floor",
+        "D6 desired bases capped at max(3, active) while army_first and bank < 600",
+        "D6 army_first caps desired bases at 3 (default would want 4)",
+        "D6 a 600+ mineral bank lifts the cap"
+      ]
+    },
+    {
+      "change_id": "D7",
+      "functions": [
+        "initial_state",
+        "update_timing_doctrine"
+      ],
+      "checks": [
+        "D7 timing record fixed key set",
+        "default: no doctrine stage in win 13",
+        "Bit-exactness replay of 11 signature-free wins (0 differences)",
+        "state_growth.py on games 05/16/19/21"
+      ]
+    }
+  ],
+  "unresolved_limitations": [
+    "Offline replays are counterfactual after the first divergence: recorded observations do not react to candidate intents. Economic and combat magnitudes (drones at 6:00, army at the push, outcomes) are untested until games run.",
+    "Thresholds (safety 8/12, tech at 38 drones, Lair at 32/5:30, ARMY_FLOOR_V2, 1.6 x drones, 48-66 drones, release 15:00) need calibration on real games.",
+    "Non-signature losses 00, 01, 06, 15 are unchanged by design (deferred priority P3)."
+  ],
+  "file_sha256": {
+    "policy.py": "91474a7dcc093ae9c59b92e36b0ed6c80eab83954d1d91aeee37674d01c4c718",
+    "root.json": "3a623cbd920acadbd72a0f6aa32021e7f453b1ad25b135110032cfb42d46face"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "version_id": "hatchery-build-retry",
+  "controller": "policy",
+  "path": "policies/hatchery-build-retry",
+  "identity": {
+    "code_sha256": "ab70dd3c0bbad150fb0eff33af3c9ee10bcc95888bcc872d76d46adf4045bffc",
+    "root_sha256": "9cb68283d0062532fb10a4fc264023f4bba5b49c2a60cc93ec7c9ff67bec6254",
+    "bundle_sha256": "de3d744f80e1bb7506843fff63fb956b1de59621303c335d4e0204288b9931da",
+    "files": {
+      "policy.py": "ab70dd3c0bbad150fb0eff33af3c9ee10bcc95888bcc872d76d46adf4045bffc",
+      "root.json": "9cb68283d0062532fb10a4fc264023f4bba5b49c2a60cc93ec7c9ff67bec6254"
+    }
+  }
+}

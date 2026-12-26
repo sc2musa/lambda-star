@@ -1,0 +1,70 @@
+{
+ "schema_version": 1,
+ "name": "stage1-single3-gen1",
+ "root": {
+  "id": "root",
+  "type": "parallel",
+  "children": [
+   {
+    "id": "observe_world",
+    "type": "action",
+    "function": "observe_world"
+   },
+   {
+    "id": "assess_strategy",
+    "type": "action",
+    "function": "assess_strategy"
+   },
+   {
+    "id": "macro_supply",
+    "type": "action",
+    "function": "macro_supply"
+   },
+   {
+    "id": "macro_structures",
+    "type": "action",
+    "function": "macro_structures"
+   },
+   {
+    "id": "macro_tech",
+    "type": "action",
+    "function": "macro_tech"
+   },
+   {
+    "id": "macro_queens",
+    "type": "action",
+    "function": "macro_queens"
+   },
+   {
+    "id": "macro_units",
+    "type": "action",
+    "function": "macro_units"
+   },
+   {
+    "id": "macro_morphs",
+    "type": "action",
+    "function": "macro_morphs"
+   },
+   {
+    "id": "worker_actions",
+    "type": "action",
+    "function": "worker_actions"
+   },
+   {
+    "id": "queen_actions",
+    "type": "action",
+    "function": "queen_actions"
+   },
+   {
+    "id": "scout_actions",
+    "type": "action",
+    "function": "scout_actions"
+   },
+   {
+    "id": "army_actions",
+    "type": "action",
+    "function": "army_actions"
+   }
+  ]
+ }
+}
