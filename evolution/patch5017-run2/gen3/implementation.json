@@ -1,0 +1,120 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "patch5017-run2-gen3",
+ "evidence": [
+  "Parent gen2 vs builtin Zerg CheatInsane, 20 games: 16 wins, losses seed 1 (00) 12:09, seed 4 (03) 10:13, seed 36 (18) 8:17, time limit seed 7 (06) (DIGEST.md, per-game digests).",
+  "Seeds 1/36 traces: enemy Ravager/cocoon first seen 276 s / 306 s; push at 335-352 s of about 18 Roach, 4-6 Ravager, 9-12 Zerglings (~3600 resources) vs about 10 Roach, 1 Ravager, 3-4 Queens and 2 unfinished Spines (replay_report army/fights).",
+  "Seeds 1/36 builds: Lair 215, Evo 236, third 274, Hydra Den 280, Lurker Den 321 (seed 1); +1 missile 305, Hydra Den 313 (seed 36); 4 Extractors at 32 Drones, 6-9 idle larvae mineral-bound and supply 74-79/76 (replay_report builds/timeline).",
+  "Seed 36 positions: the army fought at (38-43, 96-104), 10-12 in front of Spines at (36,110)/(39,111), and lost 9 Roaches and 3 Queens in about 20 s.",
+  "Ravager first seen before 326 s: parent seeds 1/36/37 and stage3-4 seeds 1/3/36/37 (all losses except parent seed 37, a narrow win); parent seed 5 cocoon at 329 s (won, wave 8:25).",
+  "Seed 4: no alert; Hydralisk first seen 343 s; 7:04 wave at the third (117,60) of 15 Zerglings, 13 Roach, 2 Ravager, 5-6 Hydralisks and Infestors vs 59 Drones and 36 army supply; 10 Roaches died in about 16 s. stage3-4 won the same seed with 51 Drones and a larger army.",
+  "Hydralisk first seen before 360 s in seeds 3/4/22/34 (waves 7:00-7:12) and seed 5 (329 s, false positive, won)."
+ ],
+ "primary_hypothesis": "The parent loses to two specific CheatInsane timings, not to its macro. (1) A Roach/Ravager push at 5:35-5:50 (18 Roach, 4-6 Ravager, 9-12 Zerglings) kills it in seeds 1 and 36 because it keeps droning and teching (Lair, Evo, Hydra Den, Lurker Den, third base, 4 gas) and fights 10-12 in front of its unfinished Spines. The Ravager is visible 30-60 s earlier (276/306 s). Answering an early Ravager with all-army larvae, no tech, 3 Spines and a fight anchored on the Spines/Queens should hold it. (2) A 7:00 Roach/Hydra/Infestor wave kills it in seed 4 because it has 59 Drones and 36 army supply; a Hydralisk sighting before 6:00 precedes these waves, so raising the floor to 40 by 7:00 and starting the pre-wave at 6:40 should hold it. Both responses are confined to those signals, so the 16 won games keep parent behaviour except the anchor, which only applies to outnumbered core fights.",
+ "predicted_observable_change": "Games with a Ravager seen before 326 s show hard_alert notes, no tech/research and Drones held at about 26-34 until the push is held, 3 Spines and anchored core defence; games with a Hydralisk before 360 s reach 40 army supply by 420 s; other games behave like the parent.",
+ "possible_regressions": [
+  "Seed 37 (parent win) now enters the hard alert (316-366 s in replay): fewer Drones at 6:00 could weaken its later game.",
+  "The anchor may yield a third base or let Ravager Bile (range 9) siege Spines from outside the leash; units in contact still fight within their own reach.",
+  "Seed 5-type false positive for early_wave: about 8 fewer Drones at 7:00 in a game the parent won.",
+  "Hard alert ending at 420 s might release Drones while the AI's next wave approaches; parent pre-wave rules still apply.",
+  "Supply margin 14 during the hard hold spends extra minerals on Overlords."
+ ],
+ "offline_checks": [
+  "Loader: code_policy.PolicyInstance.from_directory(OUTPUT) loads; name patch5017-run2-gen3; 42 UNIT_TYPES.",
+  "Trace replay of 20 parent gen2 games through the candidate: no exceptions; mean tick 0.9-3.1 ms, worst 17 ms; final state 12-37 KB.",
+  "Trace replay of 20 stage3-4 games: no exceptions; worst tick 13 ms; final state 7-30 KB; hard alert only seeds 1/3/36/37 (all stage3 losses).",
+  "state_growth.py --match 06-patch5017-run2-gen2 --policy output: 6721 ticks, mean 2.9 ms, worst 12.5 ms; every state key stays bounded (max total 37 KB) while own_units changes.",
+  "Assertion suite on recorded traces (all pass): seed 36 hard hold 151 ticks with 0 Drone/research/tech intents, 62 anchored ticks with leash respected, hard_at 306 s; seed 4 early_wave at 343 s, floor 40 at 420 s, pre_wave at 420 s; seed 2 untouched.",
+  "Direct abort_expansion_trip tests (2 cases) pass.",
+  "Limitation: replay observations come from the parent's own games, so they test decisions, not the physical outcome of the new orders; no live SC2 game was run."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "z3-C1",
+   "functions": [
+    "ravager_rush_seen",
+    "first_seen",
+    "update_defense_alert",
+    "hard_alert_active",
+    "hard_alert_hold"
+   ],
+   "checks": [
+    "trace replay of 40 games: hard fires only parent seeds 1/36/37 and stage3-4 seeds 1/3/36/37",
+    "seed 36 replay: hard_at 306 s with reason ravager_rush",
+    "seed 1/37 window replays: hard ends permanently (441 s / 366 s), no flicker"
+   ]
+  },
+  {
+   "change_id": "z3-C2",
+   "functions": [
+    "update_defense_alert",
+    "base_army_share",
+    "composition_key",
+    "structure_plan",
+    "abort_expansion_trip",
+    "research_blocked",
+    "gas_target",
+    "gas_bank_band",
+    "supply_margin",
+    "alert_spine_base",
+    "alert_spine_until",
+    "alert_spines_wanted"
+   ],
+   "checks": [
+    "seed 36 replay 306-360 s: 151 hold ticks, 0 Drone trains, 0 research, 0 Evo/Den/Lurker Den/Spire/Pool builds",
+    "seed 36 window: share 1.0, composition early, tech_hold, gas target 3, spines 3",
+    "seed 1 window: hard_need 19-66 throughout 278-434 s (sticky peak + prior)",
+    "direct test: abort_expansion_trip pops a moving expand build and its builder role only; keeps a placed Hatchery"
+   ]
+  },
+  {
+   "change_id": "z3-C3",
+   "functions": [
+    "plan_defense",
+    "anchor_town",
+    "core_anchor",
+    "control_defense",
+    "control_anchored_defense",
+    "defense_goal",
+    "anchored_point_now",
+    "queen_support_goal",
+    "enter_mode"
+   ],
+   "checks": [
+    "seed 36 replay: 62 anchored ticks at anchor (35,111); 93 point commands, none beyond 10.5 of the anchor except targets within 6 of the unit (in-contact fights)",
+    "anchors entered in 40-trace replay without exceptions; state.anchor scalar"
+   ]
+  },
+  {
+   "change_id": "z3-C4",
+   "functions": [
+    "update_flags",
+    "update_early_wave",
+    "early_wave_expected",
+    "army_floor",
+    "pre_wave_start",
+    "pre_wave",
+    "note_wave_met"
+   ],
+   "checks": [
+    "seed 4 replay: early_wave flagged at 343 s, army_floor 40.0 at 420 s, pre_wave true from 400 s",
+    "seed 2 (win) replay: no hard alert, no early wave",
+    "40-trace replay: early_wave only parent seeds 3/4/5/22/34 and stage3 equivalents"
+   ]
+  },
+  {
+   "change_id": "z3-C5",
+   "functions": [
+    "initial_state"
+   ],
+   "checks": [
+    "code_policy.PolicyInstance.from_directory loads OUTPUT with name patch5017-run2-gen3 and 42 UNIT_TYPES"
+   ]
+  }
+ ]
+}

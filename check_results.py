@@ -1,4 +1,4 @@
-"""Recompute the numbers of the paper from the per-game results in results/ and compare them (standard library only).
+"""Recompute the numbers of the paper and of the README from the per-game results in results/ and compare them (standard library only).
 
     python check_results.py
 """
@@ -145,7 +145,7 @@ for r in rows('gate_decisions.csv'):
         parent, earlier = (float(x.split('/')[0]) for x in r['points_against_parent | earlier_policies'].split('|'))
         promote = worse == 0 and earlier >= 4 and (parent > 4 or better >= 2 and parent == 4)
     else:
-        promote = better - worse >= 2 if r['run'].startswith(('stage3', 'rewrite', 'crossrace', 'scratch')) else better >= 2 and worse == 0
+        promote = better - worse >= 2 if r['run'].startswith(('stage3', 'rewrite', 'crossrace', 'scratch', 'patch5017')) else better >= 2 and worse == 0
     promote = promote and key not in blocked
     checked, agree = checked + 1, agree + (('promoted' if promote else 'rejected') == r['decision'])
     passed += promote and r['run'].startswith('rewrite')
@@ -164,7 +164,7 @@ show('all', sum(stages), 256)
 usd = {r['run']: float(r['usd_all_sessions']) for r in rows('runs.csv')}
 last = sum(float(r['usd']) for r in rows('sessions.csv') if r['run'] == 'stage3-run1' and int(r['generation']) <= 4)
 show('US$ in Stages I, II, III', [round(usd['stage1-league1']), round(usd['stage2-run1']), round(last)], [47, 45, 28])
-show('US$ of the 18 runs, to the nearest 10', round(sum(v for k, v in usd.items() if not k.startswith('rewrite')) / 10) * 10, 1070)
+show('US$ of the 18 runs, to the nearest 10', round(sum(v for k, v in usd.items() if not k.startswith(('rewrite', 'patch5017'))) / 10) * 10, 1070)
 
 print('\nLeague of 17 policies')
 league = rows('league_games.csv')
@@ -181,4 +181,17 @@ for name, path, paper in (('first rewrite of Stage I', 'evolution/stage1-league1
     blocks = difflib.SequenceMatcher(None, start, code(path), autojunk=False).get_matching_blocks()
     show(f'% of the lines of Initial, {name}', round(100 * sum(m.size for m in blocks) / len(start)), paper)
 
-print('\nall checked numbers agree with the paper' if not failed else f'\n{failed} numbers differ')
+print('\nGame version 5.0.17 (README, not in the paper)')
+newer = {}
+for r in rows('version_5.0.17_games.csv'):
+    if r['purpose'] == 'test':
+        newer.setdefault(r['policy'], {})[int(r['seed'])] = r
+wins = {p: {s: r['outcome'] == 'win' for s, r in g.items()} for p, g in newer.items()}
+for policy, name, paper in ((FINAL, 'Final, unchanged', (109, 120, 11, 22)), ('patch5017-run1-gen5', 'run 1', (113, 120, 18, 21)), ('patch5017-run2-gen5', 'run 2 (Final-5.0.17)', (115, 120, 19, 22))):
+    early = [r['outcome'] == 'win' for r in newer[policy].values() if r['early_attack'] == 'yes']
+    show(f'{name}: wins, games, wins against early attacks, early attacks', (sum(wins[policy].values()), len(wins[policy]), sum(early), len(early)), paper)
+    if policy != FINAL:
+        gained, dropped = sum(w and not wins[FINAL][s] for s, w in wins[policy].items()), sum(wins[FINAL][s] and not w for s, w in wins[policy].items())
+        show('     seeds won only by it, only by Final, p', (gained, dropped, two(sign_test(gained, dropped))), {'run 1': (7, 3, '0.34')}.get(name, (8, 2, '0.11')))
+
+print('\nall checked numbers agree with the paper and the README' if not failed else f'\n{failed} numbers differ')

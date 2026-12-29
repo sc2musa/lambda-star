@@ -1,0 +1,107 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "patch5017-run2-gen5",
+ "editing_parent_id": "patch5017-run2-gen2",
+ "evidence": [
+  "Parent 16 W / 3 L (seeds 1, 4, 36) / 1 time limit (seed 7); gen4 won seeds 4 and 36 and lost seed 34 (feedback evaluation).",
+  "Seed 34: the first intent difference between parent and gen4 is at 402.5 s, caused by early_wave (Hydralisk at 351 s) while the alert had been on since 265 s; the army then split at 418 s and the natural fell.",
+  "Seed 1 gen4: at 497.5 s the army (53.5 weight) was released toward a 1.1-weight vanguard at the third, while 83.6 weight had been seen 10-17 s earlier; it was destroyed by 513 s.",
+  "Identical intents gave identical engine results in 13 seed pairs across rounds (deterministic games)."
+ ],
+ "primary_hypothesis": "Applying gen4's timing rules to the parent, with the early-wave rule limited to games without a prior alert, keeps gen4's wins in seeds 4 and 36 and the parent's wins in seeds 3 and 34, because the replay reproduces those trajectories intent by intent. A field-army brace after a Ravager timing changes only the lost seed 1.",
+ "predicted_observable_change": "Projected 18 wins, 1 time limit (seed 7) and seed 1 as an untested continuation, against the parent's 16 wins. Traces should show flags.early_wave_skipped in seeds 3 and 34, early_wave in seeds 4, 5 and 22, a hard alert in seeds 1, 36 and 37, and a field brace only in seed 1 from 497.5 s. peak_army_in_enemy_half paired mean about +5.",
+ "possible_regressions": [
+  "If the engine is not deterministic, the replay-based forecast does not hold.",
+  "On new seeds, an alert game with an early Hydralisk wave no longer gets the early-wave floor.",
+  "The seed-1 brace concedes the third; the continuation from 497.5 s is untested and may still lose."
+ ],
+ "offline_checks": [
+  "Replay equivalence (this call, code_policy.PolicyInstance over every recorded policy_tick observation, emitted intents compared with recorded intents): IDENTICAL on all ticks of parent traces 01,02,05,06,07,08,09,10,11,12,13,14,16,17 (seeds 2,3,6,7,8,9,10,11,12,13,14,21,26,34) and gen4 traces 03,04,15,18,19 (seeds 4,5,22,36,37); 00 (seed 1) first differs at tick 1394, 497.5 s, as intended (z5-C3).",
+  "Loader: PolicyInstance.from_directory(output) loads policy.py and root.json with the supplied code_policy.py (literal constants, registry, tree validation); 104,000+ replayed ticks without exception; validate_intent passed for every emitted intent.",
+  "Fixtures (17/17 PASS): UNIT_TYPES equal to the parent; root name patch5017-run2-gen5; tree equal to the parent; z5-C2 alert-before-sighting -> early_wave_skipped and no early_wave, decision permanent, no-alert -> early_wave at 344, alert-after-sighting -> early_wave, sighting at 370 s -> neither; z5-C3 field_army_threat 0 without hard alert, 5.0 from 30-s memory at 497 s (workers and a 47-s-old record excluded), 0 at 520 s without a running brace, >0 with a running brace, 0 from 840 s; enter_mode(defend->gather) clears field_brace and brace; seed-1 full tree off-trajectory runs all 1906 ticks, field brace first at 497.5 s, 26 attack intents to the natural brace point at entry.",
+  "state_growth.py --match 06-patch5017-run2-gen2 --policy output: 6721 ticks, mean 2.7 ms, worst 13.6 ms, total state 8-34 KB with no rising key while own_units varies 79-296; new state is two scalars (field_brace, flags.early_wave_skipped).",
+  "Policy timing on replays: mean 0.9-2.9 ms per tick, worst 15.1 ms (seed 37 trace)."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "z5-C1",
+   "functions": [
+    "ravager_rush_seen",
+    "hard_alert_active",
+    "hard_alert_hold",
+    "update_defense_alert",
+    "gas_target",
+    "gas_bank_band",
+    "structure_plan",
+    "abort_expansion_trip",
+    "supply_margin",
+    "composition_key",
+    "update_early_wave",
+    "army_floor",
+    "pre_wave_start",
+    "note_wave_met",
+    "anchor_signal",
+    "core_anchor",
+    "fight_in_contact",
+    "control_anchored_defense",
+    "queen_support_goal",
+    "plan_defense"
+   ],
+   "checks": [
+    "replay IDENTICAL on gen4 traces of seeds 4, 5, 22, 36, 37 (code adopted unchanged from gen4)",
+    "replay IDENTICAL on parent traces of the 14 other seeds (rules inactive without a signal)"
+   ]
+  },
+  {
+   "change_id": "z5-C2",
+   "functions": [
+    "update_early_wave",
+    "initial_state"
+   ],
+   "checks": [
+    "fixture: alert before sighting -> early_wave_skipped, permanent",
+    "fixture: no alert / alert after sighting -> early_wave",
+    "replay IDENTICAL on parent traces of seeds 3 and 34 (flags.early_wave_skipped at 344/351 s)"
+   ]
+  },
+  {
+   "change_id": "z5-C3",
+   "functions": [
+    "field_army_threat",
+    "plan_defense",
+    "control_defense",
+    "enter_mode",
+    "initial_state"
+   ],
+   "checks": [
+    "fixtures: field_army_threat gates (hard, 510 s entry, running brace, 840 s)",
+    "fixture: enter_mode clears field_brace",
+    "seed-1 replay first differs at 497.5 s with 26 attack intents to the natural brace point; full off-trajectory run without exception",
+    "replay IDENTICAL on seeds 36 and 37 (no field brace)"
+   ]
+  },
+  {
+   "change_id": "z5-C4",
+   "functions": [
+    "initial_state"
+   ],
+   "checks": [
+    "root.json name patch5017-run2-gen5 and tree equal to the parent",
+    "UNIT_TYPES equal to the parent's 42 IDs"
+   ]
+  }
+ ],
+ "unresolved_limitations": [
+  "No live SC2 game was run (not allowed in this call); the outcomes are forecast from replay equivalence plus the recorded results.",
+  "Seed 1 from 497.5 s and the seed-7 time limit are untested or unchanged."
+ ],
+ "files_sha256": {
+  "policy.py": "4a6529add6db49ce798cf3444ab0ab7f44e7e98a608c017362b7c02748dc3ac4",
+  "root.json": "26986637c5b3187f5a86646fd8a2ecae99619e4e5a1bfa4e237c6726ae2ed9fd"
+ }
+}

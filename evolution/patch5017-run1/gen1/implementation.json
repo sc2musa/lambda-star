@@ -1,0 +1,45 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "patch5017-run1-gen1",
+  "editing_parent_id": "stage3-run1-gen4",
+  "evidence": [
+    "Parent went 13-7 vs CheatInsane Zerg (5.0.17). All 7 losses were home fights at 5:30-7:45, 4 of them against an early Roach/Ravager push at the in-line third (DIGEST.md, replay L38/L40/L42/L46).",
+    "seed 001 trace: staging moved to the approached third at 341 s, then a collapse from 81 to 67 supply in 9 s at 349 s; 2 of 3 Queens were posted at the third. seed 013: staging moved to the third on its completion at 449 s, then a collapse from 91 to 70 supply in 16 s.",
+    "supply_blocked_seconds_at_300 = 8.6-52.5 in all 20 games. The parent's margins (4/8, rush 4/6) were too small for 5.0.17.",
+    "Signal calibration over the 20 traces: Ravager before 350 s, or >=10 Roaches with Zerglings+2xBanelings <= 0.6xRoaches from 240 s, flags 001/003/034/036/037 (losses) and 005/009 (wins) and no other game."
+  ],
+  "primary_hypothesis": "Keeping the parent's winning macro and late game, while meeting CheatInsane's first strong push at the natural with a larger Roach army, 5-7 Queens and 2-3 spines (instead of in the open at the third), converts at least 2 of the 7 parent losses. Removing supply blocks adds production in every game.",
+  "predicted_observable_change": "Policy state shows flags.roach_timing at 240-340 s in 001/003/034/036/037 (also 005/009). During the window: drones <= 38, queen_target 5-7, gas_target 3+, no third hatchery, Lair only at 16 Roaches, 2-3 spine builds (type 98) at the natural before 6:00. ctx.notes.defensive_hold makes staging and Queen posts sit at the natural before 8:30 when out-weighed. Early base fights at the third happen only at defender/threat weight >= 0.85. supply_blocked_seconds_at_300 drops below ~12 s. The late game (launch gates, maxed attacks, end-game hunt) is unchanged.",
+  "possible_regressions": [
+    "False-positive window in 005/009 (and possibly 002/010/012 with other timing): up to ~80 s of reduced droning and a later Lair/Hydra/Lurker.",
+    "Natural hold is active ~50% of 4:00-8:30 in parent-won games 004/006/022 (open-loop replay). The third is defended only at >= 0.85x weight, so an undefended third may be lost where the parent won the fight.",
+    "Insurance spines (2 x 100 minerals + 2 drones) are built in ~17/20 games.",
+    "Larger Overlord margins spend more minerals on supply before 5:00."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output) loads policy.py/root.json (name patch5017-run1-gen1, 42 UNIT_TYPES, 7 action leaves); AST check found no undefined names.",
+    "Open-loop replay of all 20 evidence traces (full length, 1202-4688 ticks) through code_policy.tick with intent validation: 0 exceptions, 0 invalid intents. p95 1.1-6.3 ms, max 11.9 ms, final state 7.8-30.8 KB.",
+    "state_growth.py --match seed-701800011 --policy output: mean 2.9 ms, worst 11.6 ms (parent 2.9/11.4); no state key grows with time once own_units level off; new state is scalars only.",
+    "Signal replay: roach_timing_at 001=269.3, 003=240.0, 034=240.0, 036=268.6, 037=311.1, 005=335.4, 009=339.3; not set in the other 13 games. roach_pressure set in 17 games; first insurance spine intent 187-390 s.",
+    "Behaviour fixtures (48/48 pass), built from real observations of 001 at 139/340 s and 036 at 300 s plus synthetic memories. They cover: supply margins 3/6/10/14/18 and no smaller rush margin; manage_supply emits an Overlord at 25/28; signal thresholds, deadlines and the 45 s memory; window drone target 38, gas 3, Queens 5, floor 30 at 300 s; army_share 1.0 at 32 drones and 0.6 at 26; no third/evo/den/lurker den in the window; lair_due False at 15 Roaches; window spines = 3, none started under fire, build 98 'near' within 9 of the natural (36.4,110.0); no insurance after 600 s; staging (138,63) and Queen post at the natural in 001 at 340 s; approach to the third refused at incoming 60 and allowed at 5; hold off after 510 s or wave_met; brace ratios 0.85/1.05 early and 0.5/0.75 late; held rule (enemy memory <= 0.5x own, peak >= 15); window ends at 420 s; carapace 200/200 and 250/250.",
+    "Not run: live SC2 games (forbidden in this call). Open-loop replays use the parent's recorded observations, so they check command generation and state lifecycle, not game outcomes."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "S1", "functions": ["supply_margin", "manage_supply"], "checks": ["T1 margins 3/6/10/14/18", "T1 rush branch 30/36 -> 6", "T1 manage_supply emits Overlord at 25/28 (001 at 139 s)"]},
+    {"change_id": "S2", "functions": ["recent_enemy_counts", "classify_roach_signals", "update_flags", "roach_timing_active", "note_roach_timing_held", "update_army_mode", "initial_state"], "checks": ["T2 nine threshold/deadline/memory cases", "T7 held rule and 420 s end", "20-trace signal replay timings"]},
+    {"change_id": "S3", "functions": ["drone_target", "army_share", "army_floor", "gas_target", "queen_target"], "checks": ["T3 drone target 38, gas 3, Queens 5, floor 30 at 300 s (036)", "T3 army_share 1.0 at 32 drones, 0.6 at 26"]},
+    {"change_id": "S4", "functions": ["structure_plan", "lair_due"], "checks": ["T3 plan ['gas'] without expand/evo1/den/lurkerden in window", "T3 lair_due False at 15 Roaches"]},
+    {"change_id": "S5", "functions": ["natural_base", "natural_spines_wanted", "static_wanted", "manage_static_defense"], "checks": ["T4 3 window spines, none under fire, build 98 near natural, none after 600 s", "20-trace first spine intents 187-390 s"]},
+    {"change_id": "S6", "functions": ["own_defensive_weight", "defensive_hold_active", "defensive_front_base", "staging_point", "approach_allowed", "guarded_base", "queen_guard_point", "incoming_attack", "early_hold_period"], "checks": ["T5 staging and Queen post at the natural in 001 at 340 s", "T5 approach refused/allowed", "T5 hold off after 510 s / wave_met", "hold-share replay 004/006/022/013/034"]},
+    {"change_id": "S7", "functions": ["brace_ratios", "plan_defense"], "checks": ["T6 0.85/1.05 before 510 s, 0.5/0.75 after or with wave_met"]},
+    {"change_id": "S8", "functions": ["UPGRADES (constant table)", "research_ready", "manage_research"], "checks": ["T8 rows 57/58 = 200/200, 250/250"]}
+  ],
+  "policy_sha256": "8eae5c9166f4dc72d867d5a415b2f25feb0212e6154a9e2a6c54eae65150ad8f",
+  "root_sha256": "21c178eb0f9b4421e55868d93243316cacbbc71875655f5e1f55d46768ac7221",
+  "unresolved_limitations": [
+    "Thresholds (signal counts, window floor, 0.85 brace, 0.8 hold share) are calibrated on 20 parent games only and are untested live.",
+    "No bile/effect observation; spine creep cannot be pre-checked (placement 'near' with backoff)."
+  ]
+}

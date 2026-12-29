@@ -1,0 +1,222 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "plan",
+  "candidate_id": "patch5017-run2-gen4",
+  "editing_parent_id": "patch5017-run2-gen2",
+  "hypothesis": "The parent (gen2) beats CheatInsane Zerg on AcropolisLE in 16 of 20 recorded games. It loses seeds 1, 4 and 36 in a home fight between 5:30 and 9:00, and seed 7 runs to the time limit. The compared candidate gen3 kept the parent and added three responses to scouted timings (a hard alert on an early Ravager, all-army macro under it, and an army floor after an early Hydralisk). These won the parent's losses in seeds 4 and 36. Its fourth change, an anchored core defence used in every game, lost seeds 11 and 34, which the parent had won. Replaying the recorded observations through both policies shows the cause. In seed 11 the first action that differed from the parent was an anchor with no signal at 3:54, and that game went on to a 6:26 loss. In seed 34 the two armies were identical at 7:00. Then gen3 entered the anchor at 7:08 in the middle of a running fight (28 of 40 weight in contact, visible enemy weight 50) and lost 6700 against 1850, where the parent won the same fight 3350 against 2350. gen3 used the anchor successfully only after a timing signal, and only before the enemy's main body was fighting our army. Keeping gen3's signal-gated macro, allowing the anchor only after a signal and never entering it mid-fight should therefore keep the parent's behaviour in every game with no signal and gen3's behaviour in the games it won. Seeds 4 and 36 should turn into wins, and only seeds 1, 3 and 34 face new, untested continuations.",
+  "evidence": [
+    "DIGEST.md: parent gen2 has 16 wins, losses in seeds 1 (00, 12:09), 4 (03, 10:13) and 36 (18, 8:17), and a time limit in seed 7 (06). gen3 has 16 wins, losses in seeds 1 (00), 11 (10, 10:14) and 34 (17, 10:23), and a time limit in seed 7. previous_attempts.json evaluation: 2 improved and 2 regressed pairs, so the parent was retained.",
+    "Seed 4 (03): both policies lost the 7:05 fight at the third (117,60). gen3 kept 4 Hydralisks and a Queen at 8:30 and recovered to win at 29:16. The parent had one Queen left and lost (replay_report army 6:30-10:00).",
+    "Seed 36 (18): the gen3 hard alert started at 310 s (Ravager seen before 326 s) and the army anchored at the natural at 337 s with 4.9 of 24 weight in contact. The 5:34 push cost only a Hatchery and two Spines, and gen3 won at 25:47. The parent lost 5675 against 2250 in the 5:34-8:09 fight.",
+    "Seed 34 (17), gen3 trace probe: brace at 418-426 s, then the anchor at 428.2 s with engaged 28.4 of total 40.4, visible threat 50.0 and ratio 0.89. 7:01-8:49 fight: lost 6700 (22 Roach, 16 Drone, 10 Hydralisk, 4 Queen) against 1850. The parent's same fight (7:01-7:43) from the identical army at 7:00 (18 Roach, 4 Queen, 2 Ravager, 2 Zergling on both sides) lost 2350 against 3350 killed.",
+    "Seed 11 (10): replaying the gen3 trace through the parent, the first differing intent is at 233.6 s, when the anchor moves defenders back to the anchor point. gen3 then lost a 6:26-8:38 fight at (58,111), 5800 against 2250. The parent was never attacked at that time and won at 20:36.",
+    "Shadow replay of the recorded observations: the parent reproduces its own seed-36 trace with 0 differing ticks out of 1391, so the policy is deterministic given its observations. gen3 matched the parent for whole games in seeds 8, 9, 14 and 26 (07, 08, 13, 16), and those four games have identical engine results (for example 22:01, 57025/31000 in both), so identical intents reproduce the engine outcome.",
+    "Shadow replay of this candidate (final files): 0 differing ticks against the parent traces for whole games in 12 seeds (01, 05-14, 16; includes the seed-7 time limit). 0 differing ticks against the gen3 traces for whole games in seeds 4, 5, 22, 36 and 37 (03, 04, 15, 18, 19; all gen3 wins). New continuations: seed 1 differs from gen3 from 553.9 s (a loss for both policies), seed 34 from 428.2 s (the refused mid-fight anchor), and seed 3 from 404.3 s against the parent / 214.3 s against gen3 (a win for both).",
+    "Seed 1 (00): both policies lose. With gen3 the 5:52 push was held (the third Hatchery was lost), the hard alert kept 30 Drones until 7:00, and the 8:21-10:32 fight at the rebuilt third was lost 7850 against 3675 to an enemy of 5700 army value against our 3475. The AI had 48 workers to our 30 at 7:00.",
+    "Seed 7 (06): a 40:00 time limit for both. The AI is on 11 bases with an 80k bank, upgrades 11/20/23 against our 4/7/10, and has Ultralisks, Infestors and Vipers. We end on 3 bases, 53 workers and 3 Queens. No change is targeted at it.",
+    "feedback.json metrics (parent): rejected_intents 0 in all 20 games; policy_tick_ms_p95 1.6-7.0; final state 11-38 KB. state_growth.py on 06 with this candidate: mean 2.8 ms, worst 10.3 ms, state 13-34 KB, with enemy_structs (largest key, 8 KB) bounded by enemy structures."
+  ],
+  "priorities": [
+    {
+      "id": "P1",
+      "problem": "The anchored core defence turns a near-even running fight into a retreat and fires in games without any timing signal.",
+      "evidence": [
+        "Seed 34: anchor entered at 428 s with 70% of the army in contact; lost 6700 vs 1850, where the parent won the same fight",
+        "Seed 11: an anchor with no signal at 233.6 s is the first divergence before the 6:26 loss",
+        "Shadow replay: removing those two anchor uses leaves the other gen3 wins unchanged"
+      ],
+      "expected_win_impact": "high: decides 2 of 20 paired games",
+      "confidence": "high: confirmed by intent-level replay; the outcome after a divergence is still uncertain",
+      "reason": "It is the only identified cause of gen3's regressions, and gating it keeps gen3's two conversions."
+    },
+    {
+      "id": "P2",
+      "problem": "The parent loses the scouted Ravager timing (seed 36) and the early Hydralisk wave (seed 4) because it keeps droning and teching.",
+      "evidence": [
+        "Seed 36: Ravager seen at 306 s, push at 5:34; the parent lost 5675 vs 2250",
+        "Seed 4: Hydralisk seen at 343 s, wave at 7:04 against 59 Drones and 36 army supply",
+        "gen3 won both with the hard alert and the early-wave floor"
+      ],
+      "expected_win_impact": "high: 2 of 20 games",
+      "confidence": "high: whole-game intent reproduction of the gen3 wins",
+      "reason": "Retaining these responses unchanged is the core gain over the parent."
+    },
+    {
+      "id": "P3",
+      "problem": "Seed 1: after the Ravager timing is held, the AI's 2x economy wins the 8:21 fight at the rebuilt third.",
+      "evidence": [
+        "Seed 1 gen3: 30 vs 48 workers at 7:00; 3475 vs 5700 army at 8:00; fight at (117,60) lost 7850 vs 3675"
+      ],
+      "expected_win_impact": "medium: 1 game, lost by every version so far",
+      "confidence": "low: a post-alert restraint rule would also change the seed-36 and seed-37 wins, which reach the same position (seed 36: 3700 vs 7550 at 9:00)",
+      "reason": "Deferred: no rule found that separates it from the winning hard-alert games without seed-specific tuning."
+    },
+    {
+      "id": "P4",
+      "problem": "Seed 7 late-game stalemate against an 11-base AI.",
+      "evidence": [
+        "40:00 time limit, 3 vs 11 bases, upgrades 4/7/10 vs 11/20/23"
+      ],
+      "expected_win_impact": "low: 0.5 of one game",
+      "confidence": "low: a late-game change risks turning the time limit into a loss and would touch every long win",
+      "reason": "Deferred."
+    }
+  ],
+  "selected_priority": "P1",
+  "selection_reason": "P1 explains both gen3 regressions, confirmed at intent level. Fixing it lets P2's two conversions count without the offsetting losses, the only evidence-backed path to a net paired improvement this round.",
+  "changes": [
+    {
+      "id": "z4-C1",
+      "title": "Anchored core defence only after a scouted timing signal",
+      "area": ["micro", "adaptation"],
+      "retains_or_changes": "changes gen3 z3-C3 (parent had no anchor)",
+      "requirements": [
+        "anchor_signal(state) = state['alert']['hard'] (Ravager or Ravager cocoon first seen before 326 s, z3-C1) or state['flags']['early_wave'] (Hydralisk or Den first seen before 360 s, z3-C4). Both are confirmed sightings and never reset.",
+        "plan_defense: core_anchor is evaluated only when the threat is at the main/natural and anchor_signal is true. In a core fight without a signal, state['anchor'] is set False and the parent's engage rules (batching ring, strength release, fight_unit) run unchanged.",
+        "anchored_point_now (used by Queen support before army_actions) returns None without a signal.",
+        "Non-core fights keep the parent's brace/regroup rules (unchanged)."
+      ]
+    },
+    {
+      "id": "z4-C2",
+      "title": "Never enter the anchor in the middle of a fight against the visible enemy main body",
+      "area": ["micro"],
+      "retains_or_changes": "changes the gen3 anchor entry rule",
+      "requirements": [
+        "fight_in_contact(engaged_w, total_w, visible_w): total_w >= ANCHOR_CONTACT_MIN (15), engaged_w >= ANCHOR_CONTACT_SHARE (0.5) x total_w, and visible_w >= ANCHOR_CONTACT_VISIBLE (0.8) x total_w. Here engaged is the defender + Queen/Spine weight within DEFEND_JOIN_RADIUS of the threat and visible is the currently visible threat weight.",
+        "core_anchor: when not yet anchored and ratio < ANCHOR_ENTER (1.2), the anchor is entered only if fight_in_contact is false; otherwise ctx note anchor_refused='in_contact' and the parent's engage rules continue.",
+        "An anchor that is already active keeps the gen3 exit at ratio >= 1.5 (no oscillation); a refused anchor can still be entered on a later tick once the contact test is false (e.g. a new approach after a pause).",
+        "Calibration values from the trace probe: seed 34 at 428 s (28.4/40.4, visible 50) is refused; seed 36 at 337 s (4.9/24, visible 19.1) and 540 s (39.5/55.1, visible 13) and seed 4 at 505 s (remnant army 6.1) still anchor."
+      ]
+    },
+    {
+      "id": "z4-C3",
+      "title": "Retain gen3's scouted-timing macro unchanged",
+      "area": ["economy_and_expansion", "construction", "technology", "army_composition", "scouting", "phases"],
+      "retains_or_changes": "adopts gen3 z3-C1, z3-C2 and z3-C4 into the parent, with their code as recorded",
+      "requirements": [
+        "z3-C1 hard alert: an enemy Ravager (688) or cocoon (687) first seen before RAVAGER_RUSH_UNTIL = 326 s starts or upgrades the alert to hard. The hard rules end permanently at HARD_ALERT_END = 420 s once not defending.",
+        "z3-C2 hard-alert hold while hard_need = 1.15 x max(peak benchmark, 45) - own defence weight > 0: every larva goes to army once Drones >= 26 (Zerglings excepted), composition 'early' (Roach/Ravager), no new tech building or research, a moving expansion Drone is recalled, at most 3 extractors with gas band [150, 60], 3 Spines at the natural until 345 s (never under fire), and supply margin >= 14 from 36 supply.",
+        "z3-C4 early wave: a Hydralisk (107) or Hydralisk Den (91) first seen before 360 s raises the army floor (26 at 380 s, 40 at 420 s, 48 at 450 s, 54 at 480 s, 64 at 520 s, 80 at 560 s), starts the pre-wave rules at 400 s instead of 455 s, and counts defences from 400 s as the big wave."
+      ]
+    },
+    {
+      "id": "z4-C4",
+      "title": "Candidate identity and documentation",
+      "area": ["identity"],
+      "retains_or_changes": "identity only",
+      "requirements": [
+        "root.json name patch5017-run2-gen4, tree unchanged (observe_world, plan_strategy, macro_actions, worker_actions, queen_actions, scout_actions, army_actions in one parallel node).",
+        "UNIT_TYPES keeps every parent entry (42 IDs). Docstring lists z4-C1..C4."
+      ]
+    }
+  ],
+  "strategy": {
+    "win_condition": "Survive the CheatInsane AI's 3:30-9:00 timings with a Roach/Queen defence that reacts to what the overlords scout, keep macro growing toward 75-80 Drones on 5-9 bases, max out on Roach/Ravager/Hydralisk/Lurker with 3/3 ranged upgrades by about 12:00-15:00, then trade efficiently in attack waves (launch gates at 84+ supply, the decaying enemy estimate and banked-resource gates) until every enemy base is hunted down. Every parent game that passes about 9:00 is won (16 of 16); the plan protects that late game and changes only the early-defence doctrine.",
+    "build_order": [
+      {"id": "B1", "trigger": "game start, 12 Drones / 14 supply", "action": "Drones from every larva; send the first Overlord to the natural front and the second toward the enemy natural/watch post", "prerequisites": [], "completion": "13+ Drones and an Overlord egg before 14/14", "recovery": "A supply block triggers an Overlord at once (supply_margin 4 below 20 supply)."},
+      {"id": "B2", "trigger": "14 Drones (diagnostic 0:40)", "action": "A Drone builds the natural Hatchery (275 minerals reserved) at the nearest expansion", "prerequisites": ["B1"], "completion": "Hatchery observed as an own structure under construction at the natural", "recovery": "Failed placement is recorded in build_fail/site_block and the next site is tried; a dead builder is replaced on the next tick."},
+      {"id": "B3", "trigger": "2 townhalls placed and 15 Drones, or 105 s, or early enemy Zerglings near home", "action": "Spawning Pool (diagnostic 1:06), then the first Extractor (1:07) on a visible geyser unit", "prerequisites": ["B2"], "completion": "Pool and Extractor seen under construction; 3 workers on gas when it finishes", "recovery": "A lost Pool or Extractor is re-requested by structure_plan (count-based)."},
+      {"id": "B4", "trigger": "Pool ready", "action": "Roach Warren at once (diagnostic 1:55); 2 Queens (one per Hatchery), then a third; 2-4 Zerglings for the first poke", "prerequisites": ["B3"], "completion": "Warren under construction, Queens training", "recovery": "Warren rebuild if destroyed; Queens are re-queued by count."},
+      {"id": "B5", "trigger": "Warren ready (diagnostic 2:35-3:15)", "action": "Roaches to the army floor (4 at 230 s, 8 at 270 s, 11 at 330 s; rush branch higher), Drones otherwise; opening tally of distinct enemy Roach/Zergling/Baneling tags", "prerequisites": ["B4"], "completion": "Army floor met; Drones 24-30 by 4:00", "recovery": "Rush branch (Zerglings before 3:05 or a Roach before 3:38): RUSH_FLOOR, Queens at the natural front, Drones join a lost-looking Zergling fight (pull rules)."},
+      {"id": "B6", "trigger": "24 Drones and 165 s with Pool ready (32 in the rush branch), no alert hold", "action": "Third Hatchery at the next expansion (diagnostic 3:09-5:42)", "prerequisites": ["B5"], "completion": "Third townhall placed", "recovery": "Held while the alert's defence is outweighed (z2-C2) or under the hard-alert hold (z3-C2, the moving Drone is recalled); a threatened Hatchery under construction is cancelled at < 0.5 HP (z2-C8)."},
+      {"id": "B7", "trigger": "Lair rules (lair_due; alert: after 10 Roaches or 390 s)", "action": "Lair (diagnostic 4:32-5:44), Evolution Chamber at 28 Drones with the Lair, Hydralisk Den at 32 Drones/6:00, Lurker Den after", "prerequisites": ["B5"], "completion": "Lair observed as unit type 100 (a morph, not a lost base); Den structures seen", "recovery": "None of these start under the hard-alert hold; destroyed tech is re-requested by count."},
+      {"id": "B8", "trigger": "Pre-wave window (455 s, or 400 s after an early Hydralisk sighting)", "action": "Army share 0.85, extra Queen, deferred upgrades/fourth base until the wave is beaten", "prerequisites": ["B7"], "completion": "wave_met after a defence with peak >= 20, or 630 s", "recovery": "If the defence is lost the drone-recovery rule (from 720 s, below 0.75 of target) rebuilds the economy."}
+    ],
+    "economy_and_expansion": [
+      "Retained from the parent: Drone targets grow by stage (about 26-30 at 4:00, 45-58 at 7:00, at most 58 before the wave, 75-80 late); larva split by army share (0.6-0.65 under threat, 0.85 pre-wave and during the alert hold, 1.0 under the hard hold).",
+      "Gas: 1 Extractor at the Pool, 2-3 by the Lair, gas_target by Drones; during the alert at least 2 (3 with 30 Drones); under the hard hold at most 3 with band [150, 60]; extra extractors (to 12) late when minerals wait on gas.",
+      "Expansion: natural at 14 Drones, third at 24 Drones/165 s (not during an alert hold), fourth at 46 Drones with 3 towns and no threat (not before the wave is beaten), later bases by bank/open mineral slots. The site is the nearest free map expansion; a macro Hatchery for larvae (when starving with a bank) is distinct from a resource base.",
+      "Depleted bases: mining_bases/resource_bases are recomputed every tick from mineral contents, so a depleted base stops counting toward saturation and the late-expansion rule adds the next site.",
+      "Workers: idle/new Drones go to the least-saturated mining base; 3 per Extractor; Drones transferred on base completion; Drones used for construction are counted as consumed (recent records)."
+    ],
+    "construction": [
+      "Retained: structure_plan order (expand, Pool, gas, Warren, third, Lair, Evo, Hydra Den, Lurker Den, second Evo, fourth, Infestation Pit, Hive) with protected reservations; placement near the main townhall by deterministic find_placement; extractors only on visible geyser units.",
+      "Builds are tracked in state['builds'] with status moving/placed and pruned when the structure appears, the builder dies or a timeout passes; failed placements go to build_fail/site_block and a different spot is tried.",
+      "Static defence: alert Spines (2, or 3 under the hard alert) at the natural before 330/345 s and never with an enemy within 16; mirror Spines; Spores against air.",
+      "A Lair/Hive morph is identified by unit type 100/101 and never counted as a lost townhall; z2-C8 cancels a threatened Hatchery under construction."
+    ],
+    "technology": [
+      "Retained: Glial Reconstitution, +1 missile/+1 carapace, Hydralisk range and speed, Overlord speed, +2/+3 after Lair/Hive, Lurker range/Seismic spines and Burrow-equivalents from the UPGRADES table with 5.0.17 Carapace costs (150/150, 200/200, 250/250).",
+      "Research is blocked while home is unfavourable or under attack, while threat_need > 14 before 9:00 and under the hard-alert hold (z3-C2). Production continues from larvae during research.",
+      "Information that changes the path: enemy air (Spores and an earlier Hydra Den), Ultralisks (composition 'ultra'), mass Zerglings ('swarm' adds Lurkers)."
+    ],
+    "army_composition": [
+      "Retained: composition shares by key: early Roach 100%; mid Roach 45%/Hydra+Lurker 55%; late 35/65; air 25/75; swarm 50/50; ultra 35/65. Ravager share 10-20% of the Roach bucket, Lurkers 10-40% of army supply (at least 4), Queens 3-8 for defence and Transfuse.",
+      "Under the hard alert (z3-C2): 'early' composition, Roaches/Ravagers only, until 420 s or the end of the running defence.",
+      "Unit strength uses WEIGHTS (Roach 2.0, Ravager 3.0, Hydra 2.3, Lurker 4.5, Queen 2.2, Spine 3.0), not raw counts.",
+      "Deliberate omissions: no Mutalisks, Corruptors or Brood Lords (Hydras/Queens/Spores cover air; the AI rarely had more than 3 Brood Lords), no Infestors (5.0.17 removed their weapon and moved Microbial Shroud), Zerglings only as early defence or a mineral dump."
+    ],
+    "scouting": [
+      "Retained: Overlords on posts (natural front, our expansion sites, enemy watch) with HP tracking and retreat; a Zergling scout after scout_after; enemy units remembered for 60 s (enemy_units), first-seen times per type (seen_types), enemy structures (enemy_structs) and a decaying enemy army estimate (180 s).",
+      "Opening tally (z2-C1) of distinct enemy Roach/Zergling/Baneling tags until 360 s, used for the alert triggers roach_pure / roach_mass / ling_flood / attacked.",
+      "Timing signals (z3-C1, z3-C4): Ravager/cocoon first seen before 326 s; Hydralisk/Den first seen before 360 s. These are confirmed sightings; the attack times are inferences from recorded games.",
+      "Scout loss: dead Overlord posts are re-assigned from new Overlords; memory expires by age, so lost vision lowers the estimate gradually instead of resetting it."
+    ],
+    "micro": [
+      "Retained parent doctrine: gather in formation at the staging point; defend with a batching ring and strength-based release (z2-C5); brace non-core fights below 0.5x (1.1x during the alert); regroup at a safe base for outlying fights after 14:00; attack waves with retreat at bad local ratios; focus fire by TARGET_PRIORITY (Banelings, Lurkers, Infestors first) with overkill limiting; Lurker burrow/unburrow by range; Ravager Corrosive Bile on clumps/static targets; raids only 60 s into a held attack.",
+      "Changed (z4-C1, z4-C2): the anchored core defence (hold 4 in front of the main/natural townhall beside Spines and Queens, engage only enemies within leash 10 / town radius 11 / own range+1) is used only after a timing signal, and is not entered while the visible enemy main body already fights at least half of a real army (weight >= 15). Otherwise the parent's engage rules defend.",
+      "Queens: fight near their base, fall back when outnumbered, support the threat point within 24 when the army is there (or the anchor point while anchored)."
+    ],
+    "abilities": [
+      "Retained: Queen Inject Larva (251) on the home Hatchery when idle larvae < 12 (8 on post), keeping 50 energy (75 pre-wave) for Transfuse; Transfuse (1664) on valuable allies below 50% HP with a per-target lock; creep tumours from Queens (1694) and tumour spread (1733) with retry/occupied checks.",
+      "Ravager Corrosive Bile (2338) at enemy clumps, Spines/structures, with a per-caster cooldown record (bile_at).",
+      "Lurker burrow (2108)/unburrow (2110) with recast timers; morph Lurker from Hydralisk (creation ability 2332) and Ravager from Roach when HP is high and no enemy is near.",
+      "Cancel construction (314) of a doomed structure. All IDs were verified in ids.json by the parent and are unchanged."
+    ],
+    "adaptation": [
+      "Early Zergling/Roach rush: rush branch (higher floor, Queens at the front, Drone pull).",
+      "Roach/Ravager mass without many Zerglings/Banelings: full alert (army share 0.85, Drone cap 44, third held, 2 Spines, natural staging); it clears after a survived defence.",
+      "Ravager before 326 s: hard alert (all-army larvae, tech hold, 3 Spines, gas cap) and anchor allowed (z4-C1) before contact (z4-C2).",
+      "Hydralisk before 360 s: early-wave floor and pre-wave at 400 s; anchor allowed before contact.",
+      "Economic AI: parent macro, fourth base, attack when gates allow.",
+      "Air (Mutalisks/Brood Lords): Spores, Hydra-heavy 'air' composition, Queens. Ultralisks: 'ultra' composition. Burrow/Lurkers: Overseer escorts (detector_targets)."
+    ],
+    "phases": [
+      {"phase": "opening", "entry": "0:00", "objective": "Hatch-first economy with Pool/Warren in time for the 3:30-4:30 pokes", "priorities": ["Drones and supply", "natural Hatchery at 14", "Pool, gas, Warren", "2 Queens"], "transition": "Warren ready or 3:00", "fallback": "Rush branch on early Zerglings/Roach; Drone pull against a lost-looking Zergling fight"},
+      {"phase": "early_game", "entry": "Warren ready", "objective": "Hold the first pokes and scout the timing type", "priorities": ["army floor", "opening tally and timing signals", "third base unless held", "Lair"], "transition": "about 6:00 or the first big defence", "fallback": "Alert / hard alert macro; Spines; anchor after a signal before contact"},
+      {"phase": "mid_game", "entry": "Lair and Hydra Den", "objective": "Beat the AI's first big wave (7:00-9:45) at home, then reach 190 supply", "priorities": ["pre-wave army share 0.85", "Queens with Transfuse energy", "Lurker Den and +1/+1", "fourth base after the wave"], "transition": "wave_met and 84+ army supply, or 9:00-10:00", "fallback": "Drone recovery from 12:00; brace/regroup instead of fighting outnumbered away from core"},
+      {"phase": "late_game", "entry": "supply about 150+", "objective": "Max out and trade efficiently in attack waves", "priorities": ["launch gates", "upgrades 2/2 then 3/3", "reinforcement batching", "raids only 60 s into a held attack"], "transition": "enemy bases falling or supply 190 with a bank", "fallback": "Retreat on a bad local ratio; regroup at a safe base; re-max from banked larvae"},
+      {"phase": "end_game", "entry": "enemy townhalls mostly destroyed or resources depleting", "objective": "Finish the game", "priorities": ["hunt remaining enemy structures from enemy_structs and map.expansions", "replacement bases when mining bases deplete", "keep the army together"], "transition": "victory", "fallback": "Stalled game (seed 7): banked attack gates and stale-force launches keep pressure; no new rule this round"}
+    ],
+    "capability_gaps": [
+      {"gap": "No pathing distance, ramp or terrain query in the observation", "fallback": "Anchor and brace points are straight-line offsets toward the threat (gen3 geometry, unchanged)."},
+      {"gap": "No engine confirmation of command acceptance or of which enemy units are attacking which", "fallback": "Contact is estimated from defender weight within 12 of the threat point and the visible threat weight (z4-C2)."},
+      {"gap": "No hidden enemy army information", "fallback": "Remembered enemy units for 12/60 s and the decaying estimate; timing attacks are inferred from confirmed early sightings."}
+    ],
+    "parent_retention": [
+      {"area": "build_order", "decision": "retain", "reason": "Parent opening is not punished in any of the 20 games (all losses happen after 5:30)."},
+      {"area": "economy_and_expansion", "decision": "retain plus z3-C2 hard-hold rules", "reason": "Wins reach 190 supply at 10:00-15:36; the hard hold changed the economy only in seeds 1/36/37 (gen3 results 1 L, 2 W)."},
+      {"area": "construction", "decision": "retain plus z3-C2 (3 Spines, tech hold)", "reason": "As above."},
+      {"area": "technology", "decision": "retain plus z3-C2 research hold", "reason": "As above."},
+      {"area": "army_composition", "decision": "retain plus 'early' composition under the hard alert", "reason": "As above."},
+      {"area": "scouting", "decision": "retain plus z3-C1/z3-C4 signals", "reason": "The signals precede the seed-36 and seed-4 attacks."},
+      {"area": "micro", "decision": "change (z4-C1, z4-C2)", "reason": "The anchor regressed seeds 11/34; it is now signal-gated and not used mid-fight."},
+      {"area": "abilities", "decision": "retain", "reason": "No failure observed; 0 rejected intents."},
+      {"area": "adaptation", "decision": "retain plus z3 signal responses", "reason": "See evidence."},
+      {"area": "phases", "decision": "retain plus early pre-wave start after a Hydralisk sighting", "reason": "Seed 4."}
+    ]
+  },
+  "feedback_response": [],
+  "measurable_predictions": [
+    "Seeds with no Ravager before 326 s and no Hydralisk before 360 s (for example seeds 2, 6-14, 21, 26): emitted intents are identical to the parent for the whole game, so engine results equal the parent's (shadow replay: 12 of 20 recorded games identical end to end, including the seed-7 time limit).",
+    "Seeds 4, 5, 22, 36 and 37: intents are identical to gen3 for the whole game, so seeds 4 and 36 become wins (parent: losses) and seeds 5, 22 and 37 stay wins.",
+    "Seed 34: at 428 s the ctx note anchor_refused='in_contact' appears and the army keeps fighting (no unit is sent to the anchor point). The 7:01 fight at the natural should resemble the parent's (lost value at most about 3500), not gen3's (6700).",
+    "Seed 11: no anchor at 233 s (anchored false in the defence plan); the game follows the parent (win at 20:36).",
+    "Paired diagnostics over the 20 seeds: peak_army_in_enemy_half rises by about +4 mean (seeds 4 and 36 go from 1 to about 45); rejected_intents stays 0; policy_tick_ms_p95 stays within the parent's 1.6-7.0 range."
+  ],
+  "regression_risks": [
+    "Seed 3 (won by both previous policies) takes a new path from 404 s (early-wave macro without the pre-signal anchor), so its result is not guaranteed.",
+    "Seed 34 takes a new path from 428 s. Refusing the anchor gives the parent's fight rules, but the economy differs slightly (one Drone fewer at 402 s), so the earlier win is not guaranteed.",
+    "The engine-determinism argument holds only if the next match setup matches the recorded games (same seeds, game_step 8, version 5.0.17). On unseen seeds the gain is only the strategic argument.",
+    "The contact thresholds (0.5 share, 0.8 visible, 15 weight) come from three probes. On other seeds an anchor that would have helped may be refused while a fight is already even."
+  ],
+  "boundaries": [
+    "No change to the opening, economy targets, tech path, composition, attack gates, late-game, scouting posts or ability use beyond the retained gen3 rules.",
+    "No seed-specific constants: the gates depend only on observed enemy types, times and local strengths.",
+    "Seeds 1 (post-alert third-base fight) and 7 (late stalemate) are deferred with reasons (P3, P4)."
+  ],
+  "success_criteria": [
+    {"metric": "peak_army_in_enemy_half", "direction": "increase", "min_delta": 2.0}
+  ]
+}

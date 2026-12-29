@@ -1,0 +1,146 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "patch5017-run1-gen5",
+ "editing_parent_id": "patch5017-run1-gen3",
+ "evidence": [
+  "Parent gen3: 18 wins, 09 defeat, 12 time limit (DIGEST.md).",
+  "gen4 (C1+C2 on the same parent) won 09 and left 12 a time limit with the AI at 1 worker / 0 townhalls at 40:00 (12-zerg-4 timeline, structure_lost 2357-2399 s).",
+  "12-zerg-4 state at 2400 s: GreaterSpire, EvolutionChamber, LurkerDen and an Extractor at (22.5,56.5) alive; army path 2215-2360 s walked (35,108) -> (48,30) -> enemy main.",
+  "Offline divergence replay: only 02 (last 21 s), 09 and 12 change intents."
+ ],
+ "primary_hypothesis": "The parent's 18 wins replay unchanged, 09 replays gen4's win (C1), and 12 follows gen4's finishing push (C2) to 36:18, where the AI's army is already broken (own 2x the estimate). From there the nearest-structure target (C3) and a one-third detachment on a second cluster (C4) remove the ~90 s of back-and-forth walking and the skipped bottom-left cluster that left four structures alive at 40:00 in gen4, so 12 becomes a win. 02 diverges only in its last 21 s against an enemy with 3 workers and stays a win.",
+ "predicted_observable_change": "09 replays gen4's win (identical intents). 12 replays gen4 to 36:18, then finish_sweep latches, the main army takes the nearest structure of any type and a ~32-supply detachment clears another cluster, so the bottom-left cluster and the enemy main fall in parallel and the game ends before 40:00. 02 changes only in its last 21 s. The other 17 seeds emit identical intents and should repeat the parent's wins.",
+ "possible_regressions": [
+  "C4 splits a third of the army while the CheatInsane AI still banks 6-15k resources. A fast remax can catch the detachment: mitigated by the 1.0 local abort, the 1.2x latch exit and the 5 s confirmation, but a detachment can still lose 30 supply.",
+  "Burrowed Lurkers or unseen units can damage the detachment (no Overseer): the 15%-in-3 s unseen-damage abort limits but does not prevent losses.",
+  "C3 nearest-structure targeting can choose cheap spines/spores before a rebuilt townhall, letting the AI regain some economy; the detachment and the 25 s progress rule bound this.",
+  "02 diverges 21 s before its win; a delayed final kill is possible but the AI had 3 workers and 150 army value, so a loss is not expected.",
+  "Determinism is assumed from identical gen3/gen4 results. If the next matches use other seeds or the engine varies, the unchanged games are not guaranteed to repeat.",
+  "C1 and C2 regression risks are those of gen4 (conceded third in 09-type games, no retreat on the collapse rule after 34:00)."
+ ],
+ "offline_checks": [
+  "Loader: code_policy.PolicyInstance.from_directory(output) loads policy.py + root.json (name patch5017-run1-gen5, 42 UNIT_TYPES identical to the parent).",
+  "Replay harness (recorded observations -> candidate tree, emitted intents compared with the recorded intents): validated first on gen4's own 12 trace with gen4's policy (6721 ticks, 0 differing ticks).",
+  "Divergence replay on the 20 parent (gen3) traces: 0 differing ticks in 00,01,03,04,05,06,07,08,10,11,13,14,15,16,17,18,19; 09 first diff 442.5 s (16 ticks, as gen4); 12 first diff 2042.86 s (as gen4); 02 first diff 2045.0 s (59 ticks; parent won at 2066 s).",
+  "Replay on gen4 traces: 09-zerg-4 0 differing ticks (reproduces gen4's winning 09); 12-zerg-4 first diff 2177.86 s (sweep latch after 5 s at >= 2.0x); 02-zerg-4 first diff 2045.0 s.",
+  "Unit checks (_tests.py, 28/28 PASS): structure_clusters groups 5 structures into 3 clusters; sweep_goal_options excludes clusters within 16 of the main target and of the prospective target; finishing_target skips the detachment cluster and picks the nearest structure of any type; choose_target uses it only when latched (parent towns-first otherwise).",
+  "Latch checks: inert before FINISH_FROM; needs 5 s at >= 2.0x (False at +3 s, True at +5.1 s, target reset, counts.finish_sweeps 1); releases below 1.2x; off outside attack mode.",
+  "Multi-tick checks on recorded 12-zerg-4 observations from 2170 s: detachment forms at 2177.9 s with 32 army supply, all members role 'sweep', only Roach/Ravager/Hydralisk/Zergling, excluded from army_units, issued their own attack intents, goal > 16 from the main target; no unit gets two non-queued commands in one tick over 40 ticks.",
+  "Failure cases on edited observations: members removed from own_units are pruned each tick and the record disappears with no stale roles; 20 enemy Roaches at the detachment -> abort (roles 'army', sweep_aborts +1, 15 s pause, no re-form next tick); 40% hp loss with no visible enemy combat unit -> unseen-damage abort; cluster structures removed -> retarget to (23.2,55.7); no remembered structures -> dissolve; estimate 500 -> latch off and dissolve.",
+  "State lifecycle: state_growth.py --match 12-patch5017-run1-gen4 --policy output: total state 11-34 KB, flat while own units rise from 42 to 378 (no growing key); after a 400-tick run all roles and sweep tags belong to live units.",
+  "Performance (offline, this machine): mean 1.1-2.9 ms and worst 3.5-17.4 ms per tick over the 20 parent traces, the same as the parent/gen4 runs (gen4 on its 12 trace: mean 2.73, worst 12.9 ms).",
+  "Not run: no live SC2 game (forbidden in this call). Closed-loop effect of C3/C4 after 2177.9 s in 12 is untested; the open-loop replay only shows the decisions on gen4's observations."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "commit_check_fails",
+    "update_commit_brace",
+    "plan_defense",
+    "enter_mode",
+    "initial_state"
+   ],
+   "checks": [
+    "09-zerg-3 divergence from 442.5 s (16 ticks, same as gen4)",
+    "09-zerg-4 replay 0 differing ticks",
+    "17 other parent traces 0 differing ticks"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "finishing_push",
+    "home_recall_needed",
+    "update_army_mode",
+    "raid_start_allowed",
+    "raid_actions",
+    "drone_target"
+   ],
+   "checks": [
+    "12-zerg-3 divergence from 2042.86 s, same as gen4",
+    "12-zerg-4 replay 0 differing ticks before 2177.86 s"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "update_finish_sweep",
+    "choose_target",
+    "finishing_target",
+    "army_actions",
+    "initial_state"
+   ],
+   "checks": [
+    "latch_inert_before_finish_from",
+    "latch_needs_confirm_seconds",
+    "latch_releases_below_exit_ratio",
+    "latch_off_outside_attack",
+    "finishing_target_skips_sweep_cluster",
+    "finishing_target_nearest_any_type",
+    "choose_target_uses_finishing_target_when_latched",
+    "choose_target_parent_towns_first_when_unlatched",
+    "12-zerg-4 first diff 2177.86 s"
+   ]
+  },
+  {
+   "change_id": "C4",
+   "functions": [
+    "sweep_actions",
+    "form_sweep",
+    "retarget_sweep",
+    "dissolve_sweep",
+    "structure_clusters",
+    "sweep_goal_options",
+    "sweep_members",
+    "sweep_unseen_damage",
+    "prune_state",
+    "army_units",
+    "assign_army_roles",
+    "manage_morphs",
+    "lurker_morph_candidates",
+    "ling_scout_actions",
+    "army_actions"
+   ],
+   "checks": [
+    "clusters_group_by_radius",
+    "sweep_options_exclude_main_target",
+    "sweep_options_exclude_prospective_main_target",
+    "sweep_forms_after_latch",
+    "sweep_roles_and_supply",
+    "sweep_members_types",
+    "sweep_members_excluded_from_main_army",
+    "sweep_members_commanded",
+    "sweep_goal_not_main_target",
+    "one_command_per_unit_per_tick",
+    "dead_members_pruned_and_record_removed",
+    "abort_when_outweighed",
+    "no_reform_during_pause",
+    "abort_on_unseen_damage",
+    "retarget_after_cluster_cleared",
+    "dissolve_when_no_structures",
+    "latch_drop_dissolves",
+    "end_sweep_tags_live",
+    "roles_only_live_units",
+    "state_growth 12-zerg-4 flat"
+   ]
+  },
+  {
+   "change_id": "C5",
+   "functions": [
+    "initial_state",
+    "prune_state"
+   ],
+   "checks": [
+    "loader name patch5017-run1-gen5",
+    "UNIT_TYPES identical to parent",
+    "state_growth 12-zerg-4 flat at 25-34 KB"
+   ]
+  }
+ ]
+}

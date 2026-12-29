@@ -259,6 +259,18 @@ class ProtocolTests(unittest.TestCase):
         lenient = pipeline.init_round(self.source, self.base / 'lenient-null', protocol=self.PROTOCOL)
         self.assertEqual(drive(lenient, ModelFixture(customize=null_gaps))['status'], 'READY_FOR_MATCHES')
 
+    def test_version_note_reaches_the_roles(self):
+        protocol = {**self.PROTOCOL, 'version_note': 'Starting workers 8 -> 12.'}
+        for name, given in (('note', protocol), ('no-note', self.PROTOCOL)):
+            rd = pipeline.init_round(self.source, self.base / name, protocol=given, ablation='single_agent')
+            directory = pipeline.prepare_call(rd, read(rd / 'STATE.json'), read(rd / 'ROUND.json'))
+            context = read(directory / 'input/strategy_context.json')
+            self.assertEqual(context.get('version_note'), given.get('version_note'))
+            self.assertNotIn('version_note', context['protocol'])
+            self.assertEqual('version_note' in (directory / 'TASK.md').read_text(encoding='utf-8'), given is protocol)
+        with self.assertRaisesRegex(ValueError, 'version_note'):
+            pipeline.init_round(self.source, self.base / 'bad-note', protocol={'version_note': 12})
+
     def test_protocol_is_inherited_and_validated(self):
         with self.assertRaises(ValueError):
             pipeline.init_round(self.source, self.base / 'bad', protocol={'review_gate': 'lenient'})

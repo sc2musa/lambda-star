@@ -26,6 +26,8 @@ GAME_TARGETS = {
              "game_version_prefix": "4.10.", "starting_workers": 12, "zerg_supply_cap": 14},
     "5.0.16": {"base_build": 97563, "data_version": "F364D7C8BB1A0444ABC9BEE547B3FBB3",
                "game_version_prefix": "5.0.16.", "starting_workers": 8, "zerg_supply_cap": 12},
+    "5.0.17": {"base_build": 98745, "data_version": "7360F2797C4A59583C27507DFCCC48C6",
+               "game_version_prefix": "5.0.17.", "starting_workers": 12, "zerg_supply_cap": 14},
 }
 DEFAULT_GAME_VERSION = "5.0.16" if sys.platform == "win32" else "4.10"
 _active_game_version = EXPECTED_VERSION
@@ -50,6 +52,8 @@ def expected_zerg_start(game_version: str | None = None) -> dict:
 
     5.0.16 reduced starting workers to 8 and Hatchery supply to 4:
     https://news.blizzard.com/en-us/article/24259080/starcraft-ii-5-0-16-patch-notes
+    5.0.17 went back to 12 workers and supply 6:
+    https://news.blizzard.com/en-us/article/24309308/starcraft-ii-5-0-17-patch-notes
     """
     target = game_target(game_version)
     return {"game_loop": 0, "drones": target["starting_workers"], "hatcheries": 1,

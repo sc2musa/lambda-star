@@ -109,6 +109,16 @@ scratch2-run2,7,scratch2-run2-gen4,scratch2-run2-gen7,15.0,14.0,24,5,6,,rejected
 scratch2-run2,8,scratch2-run2-gen4,scratch2-run2-gen8,15.0,17.0,24,4,2,,promoted,4057
 scratch2-run2,9,scratch2-run2-gen8,scratch2-run2-gen9,17.0,17.0,24,1,1,,rejected,4230
 scratch2-run2,10,scratch2-run2-gen8,scratch2-run2-gen10,17.0,17.0,24,0,0,,rejected,4229
+patch5017-run1,1,stage3-run1-gen4,patch5017-run1-gen1,14.0,15.5,20,3,1,,promoted,4474
+patch5017-run1,2,patch5017-run1-gen1,patch5017-run1-gen2,15.5,16.0,20,2,2,,rejected,4589
+patch5017-run1,3,patch5017-run1-gen1,patch5017-run1-gen3,15.5,18.5,20,3,0,,promoted,4658
+patch5017-run1,4,patch5017-run1-gen3,patch5017-run1-gen4,18.5,19.5,20,1,0,,rejected,4750
+patch5017-run1,5,patch5017-run1-gen3,patch5017-run1-gen5,18.5,20.0,20,2,0,,promoted,5024
+patch5017-run2,1,stage3-run1-gen4,patch5017-run2-gen1,14.0,15.0,20,2,1,,rejected,4553
+patch5017-run2,2,stage3-run1-gen4,patch5017-run2-gen2,14.0,16.5,20,4,2,,promoted,4609
+patch5017-run2,3,patch5017-run2-gen2,patch5017-run2-gen3,16.5,16.5,20,2,2,,rejected,4909
+patch5017-run2,4,patch5017-run2-gen2,patch5017-run2-gen4,16.5,17.5,20,2,1,,rejected,4960
+patch5017-run2,5,patch5017-run2-gen2,patch5017-run2-gen5,16.5,18.5,20,2,0,,promoted,5027
 rewrite1,1,stage2-run1-gen5,rewrite1-gen1,8.5,10.0,16,2,0,,promoted,3913
 rewrite2,1,stage2-run1-gen5,rewrite2-gen1,8.5,11.0,16,4,1,,promoted,3759
 rewrite3,1,stage2-run1-gen5,rewrite3-gen1,8.5,9.0,16,3,2,,rejected,3840

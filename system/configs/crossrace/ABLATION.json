@@ -73,6 +73,7 @@
    "prefix": "single-agent-b"
   }
  },
+ "invalid_retries": 1,
  "map_path": "<StarCraft II folder>/Maps/Ladder2019Season3/AcropolisLE.SC2Map",
  "sc2path": "<StarCraft II folder>",
  "name_prefix": "crossrace-",

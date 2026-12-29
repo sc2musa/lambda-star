@@ -6,7 +6,8 @@ reordered while the queue runs. Finished batches (results.json present) are skip
 directory is renamed aside and rerun. Create <eval-dir>/STOP to stop after the current batch.
 
 Queue entry: {"policy": "runtime/policies/adaptive-zerg-4", "difficulty": "Harder", "seed_start": 900100000,
-"games": 10}; optional "game_time_limit" (game seconds, default 1200; keep one limit per eval dir).
+"games": 10}; optional "game_time_limit" (game seconds, default 1200; keep one limit per eval dir) and
+"game_version" (default: the default of run_policy_batch.py; keep one version per eval dir).
 Results land in <eval-dir>/<policy name>/<difficulty>/s<seed_start>/.
 """
 import argparse
@@ -133,6 +134,8 @@ def run_batch(args, entry, folder, log):
         command[-2:-2] = ['--ai-race', args.ai_race]
     if entry.get('game_time_limit'):
         command[-2:-2] = ['--game-time-limit', str(entry['game_time_limit'])]
+    if entry.get('game_version'):
+        command[-2:-2] = ['--game-version', entry['game_version']]
     folder.parent.mkdir(parents=True, exist_ok=True)
     with open(folder.parent / f'{folder.name}.log', 'a', encoding='utf-8') as out:
         out.write(f'[{stamp()}] {" ".join(command)}\n')

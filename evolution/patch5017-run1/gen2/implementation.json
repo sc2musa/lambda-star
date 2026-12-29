@@ -1,0 +1,44 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "patch5017-run1-gen2",
+ "editing_parent_id": "patch5017-run1-gen1",
+ "evidence": [
+  "Parent patch5017-run1-gen1: 15 wins, 4 losses (00, 09, 18, 19), 1 time limit (12) vs CheatInsane Zerg on AcropolisLE 5.0.17. All losses were rush-branch games (DIGEST.md, policy_state opening_branch).",
+  "Game 18 at 340-344 s: approach_allowed compared ~27 own weight with the 8 s incoming weight while 13 Roach + 5 Ravager had been seen 17-21 s earlier. The army walked to the third and lost 4 Roaches in 4 s.",
+  "Lost contests began at 0.42-0.63 defenders / remembered force (18 at 344 s, 00 at 508/653 s, 09 at 442 s); won or even contests at 0.67-0.78 (03, 08, 07, 02). Values come from replaying the parent traces through this policy.",
+  "Game 00 at 600-660 s: staged at the in-line third with 73 vs 82-110 remembered after the parent hold ended at 510 s, and lost 8675 vs 6150.",
+  "Game 18: natural spines only after roach_pressure at 325 s, too late for the 5:35 push. Games 00/19 had spines at 4:39/4:43 and survived the first push."
+ ],
+ "primary_hypothesis": "Defensive approach, brace and staging decisions that use the remembered (30-45 s) enemy force, an outmatched natural hold until 15:00, and rush-branch natural spines at 4:20 keep the army alive in the parent's losing fights while leaving its winning macro and late game unchanged.",
+ "predicted_observable_change": "Rush-branch games show natural spine build intents from about 260-275 s. While state.outmatched is true (1-6 entries per game; 33-55% of pre-15:00 ticks in replayed losses, 1.4-13.7% in wins), notes.staging is at the natural front and outlying-base threats below 0.65x the remembered force are braced (plan note threat_mem). Expected outcome: +1 to +2 of the parent's 4 lost seeds (18 and 00 most likely). The third may be conceded more often before 15:00.",
+ "possible_regressions": [
+  "Contests that the parent won at the third (02, 07, 08, 17 in shadow replay) become braces or natural staging, and the third may be lost.",
+  "Rush games without a push pay about 300 minerals (2 spines plus 2 drones) at 4:20.",
+  "Remembered units that left still count for up to 45 s, so the army may be briefly passive after an enemy retreat.",
+  "Game 19-type losses, where the army is unseen until contact, are not addressed."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory('output') loads: name patch5017-run1-gen2, 42 UNIT_TYPES, initial_state has outmatched/outmatched_at/counts.outmatched.",
+  "Unit tests (_t_unit.py, 29/29 PASS): update_outmatched latches at >=1.45x and >=20 weight, holds at 1.18x, releases below 1.15x, ignores memory older than 45 s, is inactive from 900 s. remembered_force_near excludes workers, old, far and in-sight-gone records, and counts Queens x0.5. approach_allowed refuses the game-18 approach (incoming 9.3, memory 53.5), allows small memory, core bases, and when not holding. plan_defense braces outmatched at <0.65x memory, braces from local memory, contests at >=0.65x, keeps the brace between 0.65 and 0.85 (hysteresis), releases at >=0.85, never braces the natural, and from 15:00 matches the parent plan_defense brace/regroup on the same fixture. Staging is at the third front when not outmatched after 8:30 and at the natural front while outmatched. natural_spines_wanted returns 2 at 262 s in rush, 0 at 250 s, 0 in mirror without pressure, 2 with pressure, 0 at 605 s, 0 under fire. The full tree emits a 'near' Spine Crawler build intent from macro_actions at 262 s in the rush branch.",
+  "Full-tree replay of all 20 parent traces (77,658 ticks, every intent validated by code_policy.validate_intent): no exceptions. p95 1.8-5.7 ms, max 13.1 ms. Final state 11-39 KB. counts.outmatched 1-6 per game. Outmatched tick share 0.33-0.55 in losses 00/09/18/19 and 0.014-0.137 in the others.",
+  "state_growth.py --match 12-patch5017-run1-gen1 --policy output (40 min game, 6721 ticks): total state 8 -> 22 -> 33 -> 38 KB while own_units grew 103 -> 350. enemy_units bounded by the 60 s memory. Mean tick 2.7 ms, worst 10.8 ms. No leaking key.",
+  "Shadow comparison against the parent on the same recorded observations (first 900 s, all 20 games): at 18 at 340-345 s the candidate keeps staging at the natural and braces at 344 s (parent: third and contest). At 00 at 505-520/602-752 s it braces and stages at the natural. At 09 at 442-447 s it braces. First rush spine intent: 03 at 260 s (parent none), 05 at 349 s (parent 836 s), 10 at 309 s (parent 341 s), 12 at 291 s (parent 366 s), 18 at 308 s (parent 324 s). Staging/brace differences in won games are listed under possible_regressions. These are diagnostics on recorded observations, not live SC2 execution."
+ ],
+ "changed_files": ["policy.py", "root.json"],
+ "implementation_map": [
+  {"change_id": "C1", "functions": ["remembered_force_near", "approach_allowed", "plan_defense", "memory_brace_ratios"],
+   "checks": ["unit: remembered_force_near filter test", "unit: approach_allowed 4 cases incl. game-18 344 s", "unit: plan_defense brace/contest/hysteresis/core/15:00-parent-equality (7 cases)", "shadow: 18 at 344 s brace, 00 at 505-520/652-661 s brace, 09 at 442-447 s brace"]},
+  {"change_id": "C2", "functions": ["update_outmatched", "defensive_hold_active", "plan_strategy", "initial_state"],
+   "checks": ["unit: update_outmatched latch/hold/release/age/min-weight/15:00 (7 cases)", "unit: staging third vs natural front after 8:30", "full replay: counts.outmatched 1-6 per game, tick share losses 0.33-0.55 vs wins <= 0.137", "state_growth: new keys are scalars"]},
+  {"change_id": "C3", "functions": ["natural_spines_wanted"],
+   "checks": ["unit: 6 natural_spines_wanted cases", "unit: full-tree spine build intent at 262 s", "shadow: first spine intent 260-309 s in rush games without early roach_pressure"]},
+  {"change_id": "C4", "functions": ["module docstring", "root.json"],
+   "checks": ["loader: root name patch5017-run1-gen2; UNIT_TYPES unchanged (42 ids)"]}
+ ],
+ "unresolved_limitations": [
+  "No live SC2 game was run. Outcome effects are predictions from replayed observations, and the replays do not execute the candidate's own commands.",
+  "The thresholds (1.45/1.15, 0.65/0.85, 30 s/30 tiles, 260 s) are calibrated on 20 games of one map and opponent.",
+  "Armies unseen until contact (19 at 744 s), the AI's upgrade lead and the stalled finish in game 12 are deferred."
+ ]
+}

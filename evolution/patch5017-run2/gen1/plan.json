@@ -1,0 +1,410 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "plan",
+ "candidate_id": "patch5017-run2-gen1",
+ "editing_parent_id": "stage3-run1-gen4",
+ "hypothesis": "The parent wins 13/20 against CheatInsane Zerg on AcropolisLE (5.0.17) and loses the other 7 before 11:20, every time in one long home fight that starts 3:31-7:33 against an enemy army roughly twice its strength (the AI has a resource cheat: 37 workers but 3650 army value at 5:30 in seed 1). The losses come from the AI's Roach/Ravager timing builds (13-15 Roaches by 4:30) and from a Zergling flood followed by a 7:33 Roach/Hydra attack. The parent sees these armies with its overlord, yet it keeps its economic plan: it is supply-blocked for 30-52 s before 5:00 in the rush branch, has no static defence, gathers in front of the far third base (117,60), and feeds units into a lost fight in 8-supply or 12-second batches for 2+ minutes (seed 1: 24 Roaches lost against 14 killed). A defensive posture tied to scouting raises the chance of surviving the 3:30-8:30 window: two or three proactive Spine Crawlers at the natural, staging and Queens at the natural instead of the far third, army-first larvae while outnumbered, gas for Roaches, no new third while outnumbered, a strength-based defence release instead of the timer, and correct supply margins. The rest of the parent's macro, tech, Lurker army, attack gates and late game wins 13/13 once the early window passes and stays unchanged.",
+ "evidence": [
+  "DIGEST.md: 13 Victory / 7 Defeat. All losses end 7:09-11:16 with 0 own bases; all wins reach supply 190 at 9:03-13:34 and end with 7-9 bases against 0.",
+  "seed-701800001 replay army: enemy 14 Roach at 4:30, 18 Roach + 6 Ravager + 12 Zergling at 5:30 (army value 3650) against our 11 Roach, 1 Ravager, 3 Queen (1975). Fight 5:44-7:49 at the third (117,60): lost 6050 (24 Roach, 8 Hydralisk) against 1925 killed.",
+  "seed-701800036/37/34: the same pattern (13-15 enemy Roaches at 4:30; home fights 5:32-8:03, 5:36-7:46, 6:56-8:28 at the third or natural; lost 6325/5750/4875 against 2300/1425/2275).",
+  "seed-701800003: the enemy has 13 Roaches at 3:30 (pool 0:35). The fight runs 3:31-5:54 in our natural; we lose 25 Roaches one by one while 4-9 enemy Roaches stay in the natural (trace: gas 6-49, one extractor until 4:00).",
+  "seed-701800013: 33 enemy Zerglings at 3:30, then a 7:33 Zergling/Roach/Hydralisk attack at the third; that fight lasts until 10:47 and costs 7800 against 3625.",
+  "Wins: the enemy either opened Lair 3:47-3:58 + Infestation Pit and first attacked 8:20-11:00 (seeds 5,7,8,9,14,21,26), or went Banelings (seeds 2,6,10,11,12). Wins that fought at 7:03-7:19 (seeds 4,10,22) held with an equal or larger local army.",
+  "Policy traces (tmp scan of the 20 traces): our overlords saw >=10 distinct enemy Roach/Ravager tags (60 s memory) by 4:30 in seeds 1 and 36, by 3:40 in seeds 3 and 34, and 18 at 5:30 in seed 37, before or as each attack arrived. Seeds 2, 10 and 12 also saw 13 Roaches at 3:40. The parent did not respond (opening_branch 'rush' in 6 of 7 losses, the same rules as in 7 wins).",
+  "seed-701800001 trace 330-360 s: in mode 'gather' the army stood in front of the just-finished third. It met 14 Roach + 6 Ravager there and lost 6 Roaches and 3 Queens before defend mode started (360 s, brace True). It then reinforced in small groups (Roach count 5-7 while 6-7 eggs hatched) until 7:30.",
+  "feedback metrics: supply_blocked_seconds_at_300 is 31.8-52.5 in rush-branch games (seeds 1,2,3,4,10,11,12,22,34,36) and 13.9-21.8 in mirror-branch games. Block intervals at 28/36/44/52/60 supply with an Overlord egg already pending (rush margins 6 below 60 supply).",
+  "feedback metrics: rejected_intents 0 in all 20 games; policy_tick_ms_p95 1.1-6.0; final_policy_state_bytes 6.8-27.8 KB. No API/runtime defect to repair.",
+  "version_note (5.0.17): Carapace upgrades now cost 150/150, 200/200, 250/250. The parent's table had 225/225 and 300/300 for levels 2/3 (reservation values only). All 20 supplied games were already played on 5.0.17 with 12 starting workers."
+ ],
+ "priorities": [
+  {
+   "id": "P1",
+   "problem": "No response to scouted Roach/Ravager timings and early mass armies: no static defence, too few army units and too little gas while the AI's 2x-income army approaches; staging at the far third.",
+   "evidence": [
+    "seeds 1, 3, 34, 36, 37: 13-15 enemy Roaches by 3:30-4:30, losses 4875-6325 vs 1425-2300",
+    "traces: >=10 Roaches seen before each attack in 5 of 5 Roach losses"
+   ],
+   "expected_win_impact": "high: decides 5 of the 7 losses",
+   "confidence": "medium: Spines, Queens and holding position are standard answers to Roach timings, but the AI's 2:1 army may still win some of these fights",
+   "reason": "This is the largest loss cluster, and the cause is visible in the observations the policy already receives."
+  },
+  {
+   "id": "P2",
+   "problem": "Defence doctrine feeds units into lost fights: release after 8 staged supply or 12 s, and a third-base fight is braced only below 0.5 of the threat.",
+   "evidence": [
+    "seed 1: 24 Roaches lost against 14 killed in a 2-minute fight",
+    "seed 3: 25 Roaches lost against 11 in the natural",
+    "seed 13: 3-minute fight at the third, 7800 vs 3625"
+   ],
+   "expected_win_impact": "high: present in all 7 losses",
+   "confidence": "medium: the strength-based release is a direct fix, but retreat/hold positions are approximate (no pathing/ramp data)",
+   "reason": "Even an even fight is lost if the army arrives piecemeal; this multiplies P1."
+  },
+  {
+   "id": "P3",
+   "problem": "Rush-branch supply margins block production for 30-52 s before 5:00.",
+   "evidence": [
+    "supply_blocked_seconds_at_300 31.8-52.5 in rush games vs 13.9-21.8 in mirror games",
+    "blocks at 28/36/44/52/60 supply with an Overlord already pending"
+   ],
+   "expected_win_impact": "medium: about 40 s of lost larva time just before the first timing",
+   "confidence": "high: a deterministic margin problem",
+   "reason": "Cheap fix that adds army exactly when the timings arrive."
+  },
+  {
+   "id": "P4",
+   "problem": "Zergling flood plus a later combined attack (seed 13) and fungal/Infestor engagements (seed 34) at the third.",
+   "evidence": [
+    "seed 13: 33 Zerglings at 3:30, 7:33 attack",
+    "seed 34: 15 Roach + 2 Ravager army lost within 10 s at 7:00 to 16 Roach, 5 Hydra, 2 Infestor"
+   ],
+   "expected_win_impact": "medium: 2 losses",
+   "confidence": "low: covered by the same alert/Spines/natural-hold rules, but no specific counter to fungal clumps",
+   "reason": "Handled through P1/P2 mechanisms; specific anti-fungal micro is deferred."
+  }
+ ],
+ "selected_priority": "P1",
+ "selection_reason": "P1 decides most losses and makes P2/P3 effective. The three are implemented together because the observed failure spans scouting, production, construction and army control. The parent's macro and late game stay as they are because they won every game that passed 9:00.",
+ "strategy": {
+  "win_condition": "Survive the CheatInsane AI's 3:30-8:30 timing window at home with Spines, Queens, Roaches/Ravagers and creep in one position at the natural, then win as the parent does: three to nine bases, a Roach/Ravager/Hydralisk/Lurker army with +1/+2 upgrades and Hive tech, a maxed army that beats the AI's 8:30-11:00 wave at home, a counterattack, and repeated base kills until every enemy structure is found.",
+  "build_order": [
+   {
+    "id": "B1",
+    "trigger": "game start, 12 Drones, 12/14 supply",
+    "action": "Drones from larvae up to 13; Overlord at 13 supply (retained parent opening)",
+    "prerequisites": [],
+    "completion": "Overlord egg seen (creation ability on an egg) or supply_cap 22",
+    "recovery": "manage_supply re-requests while prospective free supply < margin; larvae reserved for the Overlord first"
+   },
+   {
+    "id": "B2",
+    "trigger": "drones >= 14 and fewer than 2 townhalls",
+    "action": "Natural Hatchery at the expansion nearest our start (parent choose_expansion), Drone sent early and minerals saved when it is <50 away",
+    "prerequisites": [
+     "B1"
+    ],
+    "completion": "a new Hatchery under construction within 7 of the site (reconcile_builds)",
+    "recovery": "build failure backs off 2 s (30 s after 3 failures) and blocks the site for 60 s every 3 failures; next free site chosen"
+   },
+   {
+    "id": "B3",
+    "trigger": "2 townhalls placed and >= 15 drones, or 1:45, or enemy Zerglings within 60 of our start",
+    "action": "Spawning Pool near the main (tech_placement), then the first Extractor",
+    "prerequisites": [
+     "B2"
+    ],
+    "completion": "Pool and Extractor seen under construction; Extractor staffed to gas_per workers",
+    "recovery": "same build backoff; Extractor retried on another geyser after 4 failures"
+   },
+   {
+    "id": "B4",
+    "trigger": "Pool ready",
+    "action": "Two Queens (one per townhall) and the Roach Warren directly after the Pool; 2 scouting Zerglings; 6 Zerglings only against an early Zergling threat before the Warren",
+    "prerequisites": [
+     "B3"
+    ],
+    "completion": "Warren under construction; Queens in eggs/training orders",
+    "recovery": "the Warren is paid before the Queen (parent S1); scouting Zerglings rebuilt 45 s after the scout dies"
+   },
+   {
+    "id": "B5",
+    "trigger": "Overlord scouts at the enemy natural / watch post report enemy armies (60 s tag memory)",
+    "action": "Evaluate the defence alert (C1): >=6 Roach/Ravager before 3:20, >=10 before 5:45, or enemy army weight >= 1.3x our defence weight (army + 0.8 Queens + Spines) with >= 15 weight from 2:30 to 5:45",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "state.alert.on set with reason and time; it is kept until it clears",
+    "recovery": "if scouts die, the 'attacked' trigger (incoming unfavourable home threat before 5:45) still sets the alert"
+   },
+   {
+    "id": "B6",
+    "trigger": "alert on and Pool ready",
+    "action": "Two Spine Crawlers 6 in front of the natural toward the enemy start (third Spine if >=16 Roach/Ravager were seen or the enemy weight is >= 25 and >= 1.6x our defence); protected minerals; one Drone each",
+    "prerequisites": [
+     "B5"
+    ],
+    "completion": "Spines seen within 13 of the natural; they count in defence weight",
+    "recovery": "no new Spine while an enemy ground threat is within 16 of the natural; build failure backoff; destroyed Spines replaced until 8:30"
+   },
+   {
+    "id": "B7",
+    "trigger": "alert on and Warren placed",
+    "action": "Second Extractor immediately, third at >= 30 drones; Roach production takes 85% of larva minerals while our defence weight < 1.15x max(enemy memory, 0.8x decaying estimate) and drones >= 26",
+    "prerequisites": [
+     "B5"
+    ],
+    "completion": "alert_need <= 0 (army matches) or alert cleared",
+    "recovery": "if gas is short, the parent's cheaper-Roach and mineral-dump rules apply; Queens absorb minerals (+1 Queen under alert)"
+   },
+   {
+    "id": "B8",
+    "trigger": "two bases and drones >= 24 (32 in the rush branch), alert off or alert_need <= 0",
+    "action": "Third Hatchery at the next expansion (parent site score)",
+    "prerequisites": [
+     "B2"
+    ],
+    "completion": "third townhall under construction",
+    "recovery": "under alert the third waits while we are outnumbered; a Hatchery under construction at < 50% HP and outnumbered is cancelled for the refund"
+   },
+   {
+    "id": "B9",
+    "trigger": "Warren ready, drones >= 26, >= 3:30, and >= 6 Roaches (>= 10 under alert unless 6:30 has passed)",
+    "action": "Lair, then Evolution Chamber (+1 missile), Hydralisk Den, Lurker Den, Glial (parent tech chain)",
+    "prerequisites": [
+     "B4"
+    ],
+    "completion": "Lair/Hive type seen; research orders seen on producers",
+    "recovery": "research is blocked during an unfavourable home threat; a lost building is requested again because count_of only counts live/in-flight structures"
+   },
+   {
+    "id": "B10",
+    "trigger": "alert clears (home defence won with peak threat >= 16 after 5:00, or 8:30 outside defend mode)",
+    "action": "Hand over to the parent mid/late rules: pre-wave army peak 7:35-10:30, 4th base after the wave, Pit/Hive, upgrades, launch at 84 army supply from 11:30 or a maxed army",
+    "prerequisites": [
+     "B5"
+    ],
+    "completion": "state.alert.cleared_at set; staging returns to the front base",
+    "recovery": "the alert never re-triggers after clearing (no oscillation); later waves are handled by the parent's defend/regroup rules with the new release rule"
+   }
+  ],
+  "economy_and_expansion": [
+   "Retain parent drone targets: 20 in the opening, 32/44 early game (2/3 towns), 50/60 mid game, 70-75 late game, capped by mining slots + 8 + 10 per base in progress.",
+   "Under alert with fewer than 3 resource townhalls: drone target capped at 40 (2-base saturation: 16+16 mineral + 2x3 gas + 2).",
+   "Under alert, larva share for army = 0.85 while alert_need > 0 and drones >= 26 (parent threat share 0.6-0.65). Below 26 drones the parent share applies.",
+   "Gas: parent schedule (1 at the natural; 2 with the Warren and Lair/30 drones; 4 at 34 drones with Lair; 6/8/10 late). Under alert: >= 2 once the Warren exists, >= 3 at 30 drones. The bank-based staffing hysteresis (gas_per) is retained.",
+   "Third base: parent timing (24 drones, 32 in the rush branch, never before 2:45) unless alert is on and alert_need > 0; then it waits until the army matches or the alert clears. Fourth base retained: not between 5:00 and the beaten wave/10:30.",
+   "Expansion site selection, danger check (no enemy ground unit within 15 seen in 10 s), depleted-base replacement and the late rich-bank expansion are retained from the parent. A macro Hatchery (no resources) only when 800+ minerals and no larvae for 20 s.",
+   "Queens: one per townhall + 1 spare from 3:20, +2 from 7:10 (parent), +1 under alert (cap 6 before the alert clears, 8 overall); injects/creep as in the parent.",
+   "Worker safety retained: Drones evacuate bases whose threat exceeds 1.2x local defence; Drones join against Zergling packs without Banelings before 8:00."
+  ],
+  "construction": [
+   "Tech buildings beside the main mineral line (tech_placement, retries with lateral offsets).",
+   "Spine Crawlers (C2): only during the alert and before 8:30, at the natural (main if the natural is not ready), 6 toward the enemy start with laterals 0/+4/-4, so they cover the natural hatchery and the approach from the map centre. Count 2, or 3 against >=16 Roach/Ravager or an enemy weight >= 25 and >= 1.6x our defence. Never started while an enemy ground unit is within 16 of the natural. Parent rules otherwise: 2 Spines per base at 1500+ minerals and 185 supply; Spores only after a Mutalisk is seen.",
+   "A morphing Lair/Hive is a townhall (TOWNS list) and never counts as a lost base. Build tasks are reconciled against new structures of the requested type, so a morph is not mistaken for unrelated tech.",
+   "Hatcheries under construction with < 50% HP, losing HP and outnumbered locally are cancelled (75% refund). Other structures keep the parent's 25% rule.",
+   "Destroyed key structures are rebuilt automatically: count_of counts only live structures plus in-flight build tasks, so a missing Pool/Warren/Den reappears in structure_plan."
+  ],
+  "technology": [
+   "Retain the parent chain: Pool -> Warren -> Lair (>= 26 drones, >= 3:30) -> Evo (+1 missile, +1 carapace) -> Hydra Den -> Lurker Den -> Glial, Hydra range/speed, Lurker range/Adaptive Talons -> Infestation Pit (55 drones, 3 mining bases, after the Lurker Den) -> Hive -> +2/+3 -> Overlord speed after the wave.",
+   "Under alert the Lair waits for 10 Roaches/Ravagers (parent: 6 after aggression) unless 6:30 has passed or the alert has cleared: 100 gas = 4 Roaches when the timing arrives.",
+   "5.0.17 Carapace costs updated in the UPGRADES table: level 2 200/200, level 3 250/250 (level 1 already 150/150). These are reservation values only; the engine charges the real cost.",
+   "Research is blocked during an unfavourable home fight or an incoming attack (parent). Metabolic Boost waits until 10:00 (parent)."
+  ],
+  "army_composition": [
+   "Early (Warren): Roaches as the frontline/damage; Ravagers 16% of army supply capped at min(4, Roaches/5) in early_game (Corrosive Bile vs Spines, Lurkers and clumps); Queens as anti-air/healing; Spines as static frontline under alert.",
+   "Mid: Roach 45% / Hydralisk+Lurker 55% of army supply, Lurkers 30% of army supply (min 4) once the Den is ready, Ravager 20%.",
+   "Late: Roach 35% / Hydra+Lurker 65%; 'air' composition (6+ Mutalisks or 2+ Brood Lords seen in 45 s) raises Hydras to 75% and keeps 2 Hydras unmorphed; 'swarm' (16+ lings at 3:1 over Roaches) raises Lurkers to 40%.",
+   "Detection: 1 Overseer at 16 army supply with Lair, 2 when enemy Lurkers are seen or at 80 army supply.",
+   "Corruptors only against 4+ Brood Lords seen in 45 s (max 8). Zerglings only as scouts, an early-threat answer before the Warren, or a mineral dump when gas is short and minerals are banked.",
+   "Omitted deliberately: Mutalisks/Spire (the AI fields Hydras, Queens and Spores), Infestors/Swarm Hosts (Infestor has no weapon in 5.0.17; unneeded vs ground Roach/Hydra), Ultralisks/Brood Lords (the parent wins late without them)."
+  ],
+  "phases": [
+   {
+    "phase": "opening",
+    "entry": "game start",
+    "objective": "Natural at ~0:40, Pool/gas ~1:05, Warren ~1:55, Queens, scouting Overlords at the enemy natural",
+    "priorities": [
+     "Drones to 20",
+     "natural Hatchery",
+     "Pool, Extractor, Warren",
+     "Overlords without blocks (unified margins)"
+    ],
+    "transition": "Pool ready -> early_game",
+    "fallback": "Early Zerglings near our start pull the Pool forward; Drones and Queens fight a Zergling pack without Banelings"
+   },
+   {
+    "phase": "early_game",
+    "entry": "Pool ready",
+    "objective": "Scout the enemy army, keep up with supply, and enter the alert posture if the AI shows a timing",
+    "priorities": [
+     "alert evaluation every tick",
+     "Spines and army under alert",
+     "second gas",
+     "third base only if not outnumbered",
+     "Lair after 6 (alert: 10) Roaches"
+    ],
+    "transition": "Lair started or 6:00 -> mid_game",
+    "fallback": "If attacked while outnumbered: hold with Queens, Spines and Roaches at the natural; Drones only beyond 26 when the army matches"
+   },
+   {
+    "phase": "mid_game",
+    "entry": "Lair or 6:00",
+    "objective": "Hold the timing window (alert) and build the Roach/Hydra/Lurker army for the 7:35-10:30 wave",
+    "priorities": [
+     "army share 0.85 while outnumbered under alert, pre-wave share 0.85 from 7:35",
+     "Hydra Den, Lurker Den, +1",
+     "third base after the alert",
+     "no fourth base before the wave is beaten"
+    ],
+    "transition": "Hive, 60 drones on 3 bases, or 12:00 -> late_game",
+    "fallback": "Lost the third: keep producing at the natural/main with injects; a cancelled Hatchery is retaken when the alert clears and no enemy is near the site"
+   },
+   {
+    "phase": "late_game",
+    "entry": "Hive or 12:00",
+    "objective": "Max out on 4-6 bases, beat the AI's army at home or in the field, and kill bases",
+    "priorities": [
+     "launch at 84 army supply from 11:30, maxed launch, stale-force launch",
+     "raids only 60 s into an attack",
+     "upgrades +2/+3",
+     "replacement bases"
+    ],
+    "transition": "no known enemy structures after searching, or 25:00 -> end_game",
+    "fallback": "Retreat to staging after 1.5 s under 0.7 local ratio; caution for 60 s after a retreat; regroup at a safe base before defending outlying bases"
+   },
+   {
+    "phase": "end_game",
+    "entry": "25:00, or no remembered enemy structure after a search, or no mining base after 15:00",
+    "objective": "Find and destroy the remaining structures; replace depleted bases",
+    "priorities": [
+     "army splits into a main group and a hunt group that sweeps unexplored expansions",
+     "drone recovery to 75% of target between fights",
+     "late expansions on depletion"
+    ],
+    "transition": "a new enemy structure seen -> late_game",
+    "fallback": "searched-site memory resets after 4 minutes so every site is revisited"
+   }
+  ],
+  "scouting": [
+   "Overlord 1 to 9 short of the enemy natural until 3:30, then to the watch post 24 from the enemy natural toward the map centre (parent). It sees the Roach count before 4:30 in the traces. Damaged Overlords flee home and the post is blocked for 120 s.",
+   "Other Overlords at our natural front and spread over expansion sites (expansion watch).",
+   "A 2-Zergling scout runs enemy natural -> enemy main edge -> map centre and is rebuilt 45 s after it dies (until 15:00).",
+   "Memory: enemy units 60 s (forgotten earlier if their last position is in our sight); enemy structures until a watcher sees the spot empty; a decaying enemy-army estimate (180 s).",
+   "Information mapped to the alert (C1): distinct Roach/Ravager/cocoon tags remembered in 60 s and the enemy army weight against ours. Facts are the observed tags; 'timing attack' is an inference, so the response is defensive and reversible (the alert clears).",
+   "Overseers (Lair) follow the army; at least 2 when enemy Lurkers are seen."
+  ],
+  "micro": [
+   "Gather: formation slots in front of the staging point. Under alert the staging point is in front of the natural, not the third.",
+   "Defence (C4): defenders within 12 of the threat fight; others hold on their approach line 18 from the threat. All are released when engaged weight >= 1.1x threat, staged + engaged >= 0.9x threat, staged + engaged >= 0.85 of all defenders after 4 s (everyone who can come is there), or 12 s with staged + engaged >= 0.6x threat. The parent's release at 8 supply or after 12 s regardless of strength is removed.",
+   "Brace (C4): a fight at a non-core base braces in front of the natural when all defenders + statics are below 0.85x the threat before 8:30 (exit 1.05); after 8:30 parent 0.5/0.75. A natural fight with total < 0.5x the threat falls back to the main front (exit at 0.8x after at least 8 s; 4-unit hysteresis on the 22 core radius); a fight at the main is always fought. Posted Queens follow the fallback point.",
+   "Targeting retained: focus fire by priority (Banelings, Lurkers, Infestors, Ravagers, Hydras...) with a 1.3x HP damage budget against overkill; Zerglings and Hydras step away from Banelings; Corruptors stay behind the army.",
+   "Attack: launch rules retained; local ratio < 0.7 for 1.5 s (0.55 when maxed) or < 0.45 immediately -> retreat; reinforcements wait at staging in groups of 8 supply (or 4 after 20 s).",
+   "Lurkers burrow within 8.5 of ground enemies or 7 of structures, unburrow after 2.5 s of quiet when far from their goal; Overseers stay 3 behind the army centre."
+  ],
+  "abilities": [
+   "Queen Inject (251) on her home townhall at 25+ energy while larvae < 8-12, keeping 50 energy (75 before the wave on posts) for Transfuse; retried 3 s later; the larva emergency below 3 larvae skips the reserve.",
+   "Queen Transfuse (1664): in fights on a mobile unit/Queen < 50% HP missing >= 70 within 7; between fights on Queens/Lurkers missing >= 90; one Transfuse per target per 3 s (transfuse_lock).",
+   "Queen creep tumour (1694): 2 per base before 7:35, 6 after, toward staging; confirmed when the tumour is seen, 3 failures back off 60 s. Tumour spread (1733) up to 3 tries each.",
+   "Ravager Corrosive Bile (2338): 9 range, 7.5 s per Ravager; targets Spines/Spores first, then burrowed Lurkers, stationary units, structures, clusters of 3+.",
+   "Lurker Burrow (2108)/Unburrow (2110), not re-sent within 2 s; Lurker morph (train 502 from a healthy Hydra away from enemies).",
+   "Cancel build in progress (314) for dying structures (C6 adds the Hatchery 50% rule).",
+   "Overseer morph (train 129) from a healthy Overlord near staging."
+  ],
+  "adaptation": [
+   "Early Roach timing (>=6 Roach/Ravager before 3:20 or >=10 before 5:45): alert -> 2-3 Spines at the natural, second/third gas, army share 0.85 while outnumbered, staging/Queens at the natural, Lair after 10 Roaches, third base waits.",
+   "Zergling/Baneling flood (enemy weight >= 1.3x ours from 2:30 to 5:45): the same alert; Spines and Queens at the natural, Drones join against Zerglings without Banelings (parent), units step away from Banelings.",
+   "Attack seen with no prior scouting (scouts lost): an incoming unfavourable home threat before 5:45 sets the alert; Spines are started if no enemy is within 16 of the natural.",
+   "Macro opponent (no alert or alert_need <= 0): parent behaviour (third ~3:05-4:30, Drones to 58 before the wave, army peak 7:35-10:30).",
+   "Air (Mutalisks/Brood Lords): 'air' composition, Spores in mineral lines after a Mutalisk, Hydras kept unmorphed (parent).",
+   "Enemy Lurkers: Overseers at 2 and Ravager Bile on burrowed Lurkers (parent).",
+   "Lost army or third: the alert stays on until a defence is won or 8:30, so larvae keep going to army; after 12:00 the drone recovery rule rebuilds the economy between fights."
+  ],
+  "capability_gaps": [
+   {
+    "gap": "No pathing/terrain or ramp positions in the observation",
+    "fallback": "The fallback point is 6 from the main hatchery toward the natural, and the natural brace point is 6 from the natural toward the threat; both are approximate."
+   },
+   {
+    "gap": "Enemy unit orders/targets and fog-of-war armies are not observable",
+    "fallback": "60 s tag memory plus the decaying estimate; the alert is an inference from the counts, and its response is defensive and clears by 8:30."
+   },
+   {
+    "gap": "Structure build time is not in unit_data",
+    "fallback": "Spines are requested as soon as the alert starts (assumed about 36 s to finish); no timing depends on the exact value."
+   },
+   {
+    "gap": "No information on enemy upgrades or Infestor energy (fungal)",
+    "fallback": "Not modelled; the defence ratio includes a margin (0.9-1.15x)."
+   }
+  ]
+ },
+ "changes": [
+  {
+   "id": "C1",
+   "title": "Defence alert from scouting",
+   "requirements": "New state record alert={on, since, reason, cleared_at, roach_peak} (scalars only). update_defense_alert(obs,state,ctx) runs in plan_strategy after the enemy estimate. Triggers are evaluated only before cleared_at exists and before ALERT_TRIGGER_UNTIL=345 s: (a) distinct enemy Roach/Ravager/RavagerCocoon records seen within 60 s >= 6 before 200 s; (b) >= 10 before 345 s; (c) from 150 s, enemy army weight (60 s, Queens 0) >= 15 and >= 1.3 x defence_strength (army + 0.8 Queens + Spine weights); (d) an incoming attack with home_unfavorable. Clear: a home defence ends with defend_peak >= 16 at >= 300 s while the alert is on, or now >= ALERT_END=510 s while not in defend mode. Once cleared it never re-triggers. ctx.notes.alert_need = 1.15 x max(enemy memory, 0.8 x decaying estimate) - defence_strength."
+  },
+  {
+   "id": "C2",
+   "title": "Proactive Spine Crawlers at the natural during the alert",
+   "requirements": "static_wanted adds Spines for the natural (main if no natural townhall is ready) while the alert is on and now < 510: 2, or 3 if roach_peak >= 16 or (enemy weight >= 25 and >= 1.6 x defence). Not requested while a visible enemy ground threat is within 16 of that base. Requests are protected (before drones). Placement via request_static: 6 toward the enemy start with laterals 0/+4/-4, 'near' placement."
+  },
+  {
+   "id": "C3",
+   "title": "Alert macro: army share, gas, drone cap, third base, Lair, Queens",
+   "requirements": "army_share returns 0.85 under alert while alert_need > 0 and drones >= 26 (after the incoming/drones>=target checks). drone_target capped at 40 under alert while fewer than 3 resource bases exist. gas_target >= 2 under alert once the Warren is counted, >= 3 with >= 30 drones. structure_plan: the third expansion is skipped under alert while alert_need > 0. lair_due under alert needs 10 Roaches/Ravagers unless now >= 390. queen_target +1 under alert (cap 6 while the alert is on)."
+  },
+  {
+   "id": "C4",
+   "title": "Natural-centred positioning and strength-based defence release",
+   "requirements": "staging_point and guarded_base use the natural (if ready) as the front while the alert is on. plan_defense: release = engaged >= 1.1 x threat, or staged+engaged >= 0.9 x threat, or staged+engaged >= 0.85 x all defenders after 4 s of staging, or staged+engaged >= 0.6 x threat after 12 s, or supply >= 185 (removes the 8-supply/12-s release). Non-core brace ratios 0.85 enter / 1.05 exit before 510 s, parent 0.5/0.75 after. New core fallback: threat within 22 of the natural (not the main) with total < 0.5 x threat sets state.core_fallback; the brace point becomes 6 from the main toward the natural; exit at 0.8 after at least 8 s, or when the threat centre moves > 26 from the natural or < 18 from the start (4-unit hysteresis around the 22 core radius). Posted Queens use the fallback point as their guard point while it is set. state.core_fallback holds the start time or None and is cleared when defend mode ends. Before 510 s the threat weight is max(visible threat, enemies remembered within 28 of it in the last 12 s), and a braced or falling-back army also walks out of locally lost fights (friends within 10 < 0.75 x nearby enemies) toward the brace point."
+  },
+  {
+   "id": "C5",
+   "title": "Unified supply margins",
+   "requirements": "supply_margin: remove the smaller rush-branch margins; margins 4 (<20 used), 6 (<30), 9 (<60), 12 (<120), 16 above; pre-wave 20 and Warren-saving 10 retained; under alert at least 10 from 36 supply."
+  },
+  {
+   "id": "C6",
+   "title": "Cancel a threatened Hatchery under construction",
+   "requirements": "cancel_dying_structures: a townhall under construction with build_progress < 0.9, HP falling, HP fraction < 0.5 and local enemies stronger than local defenders is cancelled (ability 314). Other structures keep the parent's 25% rule."
+  },
+  {
+   "id": "C7",
+   "title": "5.0.17 upgrade costs and identity",
+   "requirements": "UPGRADES rows for Carapace 2 (57) 200/200 and Carapace 3 (58) 250/250. root.json name = patch5017-run2-gen1. UNIT_TYPES retains every parent entry and adds 687 (already present) and 98/99 (present)."
+  }
+ ],
+ "feedback_response": [],
+ "implementation_map_hint": "C1 update_defense_alert/alert_active/defence_strength; C2 static_wanted/alert_spines_wanted; C3 army_share/drone_target/gas_target/structure_plan/lair_due/queen_target; C4 staging_point/guarded_base/plan_defense/queen_guard_point; C5 supply_margin; C6 cancel_dying_structures; C7 UPGRADES/root.json",
+ "measurable_predictions": [
+  "supply_blocked_seconds_at_300 falls from 31.8-52.5 to <= 25 in games where the alert fires early (rush-branch games).",
+  "In games with >= 10 enemy Roaches seen before 4:30, two Spine Crawlers exist within 13 of the natural by 5:15 (trace own_units type 98) and the army gathers within 15 of the natural at 5:00-5:45 instead of the third.",
+  "Home fights before 8:30 in which our losses exceed 3x the enemy's losses (5 of 7 losses in the parent) occur in at most 2 of the 20 seeds.",
+  "Win rate vs CheatInsane on the same seeds rises from 13/20 to >= 15/20; wins still reach supply 190 by about 14:00 (the parent's 9:03-13:34 may slip up to about 60 s).",
+  "Defend-mode traces show no release while staged+engaged < 0.6 x threat (except the 85%-gathered rule), and counts.braces/core fallbacks appear in alert games.",
+  "ready_queens_at_300 rises by about 0.5 on average (alert Queen); drones at 5:00 fall by 2-6 in alert games."
+ ],
+ "regression_risks": [
+  "The alert fires in most games (the AI always has a larger army), so the macro games that won lose some economy: about 300-450 minerals of Spines, army-first larvae while outnumbered, and a later third in rush-branch games. Watch time to 190 supply and the 8:30-11:00 wave outcome.",
+  "Bracing at the natural gives up the third base to a superior army; if the AI then never attacks the natural, we lose a 275-mineral Hatchery and mining time.",
+  "Core fallback could abandon the natural's Drones and Spines; it applies only below 0.5x strength.",
+  "The strength-based release may hold units at the batching point too long while a base dies; the 85%-gathered and 12 s/0.6x rules bound that wait.",
+  "More Overlords from the larger margins (about 1-2 extra by 5:00) cost 100 minerals each."
+ ],
+ "boundaries": [
+  "No change to opening order, tech chain, Lurker control, attack gates, raids, hunts, late expansions or end-game search beyond the listed items.",
+  "No new unit types or abilities beyond those already in the parent.",
+  "No capacity caps were invented; state additions are bounded scalars (alert record, core_fallback flag).",
+  "Synthetic offline checks only; no game was launched."
+ ],
+ "success_criteria": [
+  {
+   "metric": "supply_blocked_seconds_at_300",
+   "direction": "decrease",
+   "min_delta": 10
+  },
+  {
+   "metric": "supply_blocked_seconds_at_600",
+   "direction": "decrease",
+   "min_delta": 8
+  },
+  {
+   "metric": "ready_queens_at_300",
+   "direction": "increase",
+   "min_delta": 0.3
+  }
+ ],
+ "parent_retention": {
+  "opening": "retained (not punished in wins; the losses come later, from the missing response)",
+  "economy": "retained, with alert modifiers C3 (evidence: drones 42 at 5:30 while outnumbered 2:1 in seed 1)",
+  "construction": "retained plus alert Spines C2 and Hatchery cancel C6 (evidence: no static defence in any loss)",
+  "technology": "retained; Lair waits for 10 Roaches under alert (C3) and 5.0.17 costs (C7)",
+  "army_composition": "retained (Roach/Ravager -> Hydra/Lurker wins every game past 9:00)",
+  "scouting": "retained; observations now drive the alert (C1)",
+  "micro": "targeting/Lurkers/attack retained; defence release and brace changed (C4) per seed 1/3/13 trickle evidence",
+  "abilities": "retained",
+  "supply": "changed (C5) per the supply_blocked_seconds_at_300 evidence"
+ }
+}

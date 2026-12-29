@@ -51,7 +51,7 @@ def evidence_text(value, label):
 REVIEW_GATES = ('strict', 'high_only')
 # project_notes=false (later runs on) keeps the repository's AGENTS.md out of the prompts of the claude backend.
 PROTOCOL_KEYS = {'review_gate', 'lenient_empty_lists', 'game_time_limit_seconds', 'retain_parent', 'project_notes',
-                 'evidence'}
+                 'evidence', 'version_note'}
 # What a role sees of the played games: every record, or only how each game ended and how long it lasted.
 EVIDENCE_LEVELS = ('full', 'outcomes')
 

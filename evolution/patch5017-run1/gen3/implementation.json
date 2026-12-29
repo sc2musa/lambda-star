@@ -1,0 +1,106 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "patch5017-run1-gen3",
+ "editing_parent_id": "patch5017-run1-gen1",
+ "evidence": [
+  "Parent 15W/4L/1TL vs CheatInsane Zerg; 3 of 4 losses (00/18/19) were the AI's Roach/Ravager timing, which the parent flagged only at 280-320 s.",
+  "Trace scan: 6 distinct enemy Zerglings at 172-174 s only in 00/18/19; 182-206 s in the Roach/Infestor wins; floods 05/12 >= 10 by 160 s.",
+  "Offline divergence replay, parent vs candidate on all 20 parent traces to 900 s: prediction at 173.9/173.9/172.9 s and first intent divergence at 210/226/212 s in 00/18/19 only; 17 games have zero differing ticks.",
+  "Behaviour suite: 50/50 checks pass (synthetic and trace-derived multi-tick fixtures)."
+ ],
+ "primary_hypothesis": "Starting the parent's existing Roach/Ravager window at ~2:55 (inferred from the early Zergling follow-up), adding natural spines from 4:10 and holding the push on natural creep instead of 18 out converts at least 2 of the 3 Roach/Ravager-timing seeds without changing any other seed.",
+ "predicted_observable_change": "In 00/18/19 only: flags.roach_predicted at 165-179 s; Lair/Evo/Den/third Hatchery deferred while the window is active; queen_target >= 5 from 240 s; third extractor at >= 30 drones; first window Spine build intent at 250-275 s; counts.creep_holds >= 1 with the 5:30 fight within ~15 of the natural. All other seeds replay identically to the parent (R4 guard inert on the supplied traces). 09 is not expected to change.",
+ "possible_regressions": [
+  "A false prediction in a Roach/Infestor game (07's 6th Zergling at 186 s is 7 s past the cutoff) delays its third base and Lair until 7:00.",
+  "If the AI's push comes later than 7:00, the predicted window ends with ~30-34 drones, behind the parent.",
+  "The creep hold pulls engaged units back to the hold point; retreating under Roach fire can cost hp, and Ravager biles can outrange the spines.",
+  "R4 can concede a third Hatchery to a remembered army; this path is untested in live games."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output) loads: name patch5017-run1-gen3, 42 UNIT_TYPES (parent retained); all 15 functions named in implementation_map are callable.",
+  "tmp/tests.py behaviour suite: 50/50 pass. Includes: R1 positive/negative prediction cases (Roach/Baneling/Nest veto, peak>8 veto, 9 lings, time bounds, hatch-first, 5 lings); window_gas_drones 30 vs 26; window_queens_due at 230/241 s; trace replays latch 00/18/19 at 172.9-173.9 s and not 05/06/07/12; 18@245 queen_target 5 and no lair/evo/den/expand; insurance spines 0 at 248 s and 3 at 256 s; first Spine build intent 254.6 s with placement near.",
+  "R3 multi-tick fixture on 19@340 s with an injected 18 Roach + 5 Ravager push: hold activates (31 vs 51), hold point 4 in front of the natural, no attacks on the push 22 out, 5 move orders back to the point, arrived idle units get no orders, engaged push fought with 15 attack/bile intents spread over 2 targets, no intents for dead units, last_cmd/slot_of/unit_hp pruned, chaser pulled back with a move, hold ends at >= 1.3x, natural_hold reset and creep_holds counted after defend ends; an observed (unpredicted) window keeps the parent defence.",
+  "R4 fixture on 09@430 s: 16 remembered Roaches (34) vs 31 defenders does not brace; 28 remembered Roaches (58) braces; memory older than 30 s is ignored.",
+  "Full-tree runs over complete traces 00/19/12 (2288/2561/6721 ticks): no exceptions, worst tick 5.6/5.2/13.0 ms.",
+  "state_growth.py --match 12-patch5017-run1-gen1: mean 2.8 ms, worst 10.3 ms, state 21-38 KB tracking live units; 19 (predicted game): mean 1.1 ms, worst 4.7 ms, state <= 20 KB. No growing key.",
+  "tmp/diverge.py (parent vs candidate, 20 traces, 900 s), rerun on the final file: divergence only in 00/18/19; parent self-replay of recorded intents exact for the first 50 ticks of every game; candidate mean tick equals parent within 0.03 ms.",
+  "Not run: live SC2 games (forbidden in this call). Replay checks after the first divergence use parent observations, so the candidate's own production effects are not simulated."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "R1",
+   "functions": [
+    "classify_roach_signals",
+    "predict_roach_timing",
+    "window_gas_drones",
+    "gas_target",
+    "window_queens_due",
+    "queen_target",
+    "initial_state"
+   ],
+   "checks": [
+    "R1 synthetic prediction positive/negative cases (11)",
+    "R1 window gas/Queen timing (4)",
+    "R1 trace latch 00/18/19 and no latch 05/06/07/12",
+    "R1 18@245 queen_target and structure plan",
+    "diverge.py: only 00/18/19 diverge"
+   ]
+  },
+  {
+   "change_id": "R2",
+   "functions": [
+    "natural_spines_wanted"
+   ],
+   "checks": [
+    "R2 18@248 no spines before 250 s",
+    "R2 18@256 insurance spines 3",
+    "R2 18 first Spine build intent 254.6 s placement near"
+   ]
+  },
+  {
+   "change_id": "R3",
+   "functions": [
+    "natural_hold_point",
+    "plan_defense",
+    "defense_goal",
+    "control_defense",
+    "hold_creep_line"
+   ],
+   "checks": [
+    "R3 multi-tick hold fixture on 19@340 (activate, hold point, no far attacks, walk back, idle arrival, engage, focus spread, dead units, chaser pull-back, release at 1.3x)",
+    "R3 observed window keeps parent defence",
+    "diverge.py creep holds first at 354/367/353 s only in 00/18/19"
+   ]
+  },
+  {
+   "change_id": "R4",
+   "functions": [
+    "remembered_force_near",
+    "plan_defense"
+   ],
+   "checks": [
+    "R4 control 34 vs 31 no brace",
+    "R4 58 vs 31 brace",
+    "R4 memory > 30 s ignored",
+    "diverge.py: R4 inert on 20 traces (brace counts equal parent)"
+   ]
+  },
+  {
+   "change_id": "R5",
+   "functions": [
+    "initial_state",
+    "enter_mode"
+   ],
+   "checks": [
+    "PolicyInstance load name patch5017-run1-gen3 and 42 UNIT_TYPES",
+    "R5 natural_hold reset and creep_holds counted",
+    "state_growth.py on 12 and 19 bounded"
+   ]
+  }
+ ]
+}

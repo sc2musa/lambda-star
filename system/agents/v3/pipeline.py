@@ -160,10 +160,11 @@ def init_round(source, rd, *, max_repairs=2, cli_command=None, model='gpt-6-astr
                                  and type(protocol.get('retain_parent', False)) is bool
                                  and type(protocol.get('project_notes', True)) is bool
                                  and protocol.get('evidence', 'full') in EVIDENCE_LEVELS
+                                 and isinstance(protocol.get('version_note', ''), str)
                                  and type(protocol.get('game_time_limit_seconds', 1200)) is int
                                  and 60 <= protocol.get('game_time_limit_seconds', 1200) <= 7200),
             'protocol may set review_gate (strict|high_only), lenient_empty_lists (bool), retain_parent (bool), '
-            'project_notes (bool), evidence (full|outcomes) and game_time_limit_seconds (60..7200)')
+            'project_notes (bool), evidence (full|outcomes), version_note (text) and game_time_limit_seconds (60..7200)')
     require(ablation is None or ablation in ABLATIONS, 'Unknown ablation; use one of ' + ', '.join(ABLATIONS))
     ablation = None if ablation == 'full' else ablation
     # Ablated arms never run the Critic post-game analysis.
@@ -469,10 +470,15 @@ def prepare_call(rd, state, meta):
     if meta.get('ablation'):
         strategy_context['workflow'] = WORKFLOWS[meta['ablation']]
     if meta.get('protocol'):
-        strategy_context['protocol'] = {**{k: v for k, v in meta['protocol'].items() if k != 'project_notes'},
+        strategy_context['protocol'] = {**{k: v for k, v in meta['protocol'].items()
+                                           if k not in ('project_notes', 'version_note')},
                                         'scope': PROTOCOL_SCOPE + (
                                             ' evidence=outcomes: only the result and length of each game are supplied.'
                                             if meta['protocol'].get('evidence') == 'outcomes' else '')}
+    # the runs on 5.0.17: the start policy comes from another game version; the roles get the official changes.
+    version_note = (meta.get('protocol') or {}).get('version_note')
+    if version_note:
+        strategy_context['version_note'] = version_note
     if meta.get('league_dir'):
         from .league import league_summary
         strategy_context['league_context'] = league_summary(meta['league_dir'])
@@ -484,6 +490,8 @@ def prepare_call(rd, state, meta):
                f'Prepared UTC: {now()}\nCall time limit: {meta["timeout_seconds"]} seconds\n'
                'Read the role instructions and assigned task. Preserve all prior evidence.\n'
                'Read INPUT/strategy_context.json for current match settings and metric definitions; historical feedback is not the next match configuration.\n'
+               + ('The game version has changed since the parent was written: see version_note in INPUT/strategy_context.json.\n'
+                  if version_note else '') +
                'Run Python with -B; frozen inputs must not receive bytecode caches.\n'
                'No SC2 or other agent calls. A postmortem must inspect the supplied actual traces.\n')
     (directory / 'TASK.md').write_text(message, encoding='utf-8', newline='\n')

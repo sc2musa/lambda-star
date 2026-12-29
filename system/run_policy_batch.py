@@ -118,7 +118,9 @@ def main():
     parser.add_argument('--games', type=int, default=10)
     parser.add_argument('--workers', type=int, default=2,
                         help='Concurrent games (default: 2); --games controls the batch size')
-    parser.add_argument('--seed-start', type=int, required=True,
+    parser.add_argument('--seeds', default=None,
+                        help='comma-separated seeds instead of --seed-start and --games (a study whose training seeds are not consecutive)')
+    parser.add_argument('--seed-start', type=int, default=None,
                         help=f'first seed; reported results should use the held-out range {HELDOUT_SEED_RANGE}')
     parser.add_argument('--difficulty', choices=DIFFICULTIES, default='Easy')
     parser.add_argument('--ai-build', choices=AI_BUILDS, default=None,
@@ -136,15 +138,21 @@ def main():
     parser.add_argument('--trace-level', choices=('minimal', 'full'), default='minimal',
                         help='minimal keeps outcome, final state and tick timing (default); full keeps per-tick traces')
     args = parser.parse_args()
+    if args.seeds is not None:
+        require(args.seed_start is None, 'Use --seeds or --seed-start, not both')
+        args.seeds = [int(seed) for seed in args.seeds.split(',')]
+        require(len(set(args.seeds)) == len(args.seeds), 'Duplicate seeds')
+        args.games, args.seed_start = len(args.seeds), min(args.seeds)
+    require(args.seed_start is not None, '--seeds or --seed-start is required')
     require(all(value > 0 for value in (args.games, args.workers, args.game_time_limit,
                                       args.wall_timeout)), 'Counts and timeouts must be positive')
-    require(0 <= args.seed_start and args.seed_start + args.games <= 2**31,
+    require(0 <= args.seed_start and max(args.seeds or [args.seed_start + args.games - 1]) < 2**31,
             'Seeds must fit the game protocol signed 32-bit range')
     output = args.output_dir.resolve()
     require(not output.exists(), 'Use a fresh batch directory; existing games are never overwritten')
     require(args.map.is_file() and args.sc2path.is_dir(), 'Installed map and SC2 directory required')
     policy_dir, identity, policy_id, provenance = resolve_policy(args)
-    seeds = list(range(args.seed_start, args.seed_start + args.games))
+    seeds = args.seeds or list(range(args.seed_start, args.seed_start + args.games))
     seed_races = args.seed_races.split(',') if args.seed_races else None
     require(seed_races is None or args.ai_race is None, 'Use --seed-races or --ai-race, not both')
     if seed_races is not None:

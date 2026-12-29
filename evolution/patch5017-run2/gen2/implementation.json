@@ -1,0 +1,53 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "patch5017-run2-gen2",
+  "editing_parent_id": "stage3-run1-gen4",
+  "evidence": [
+    "Parent stage3-run1-gen4 won 14/20 against CheatInsane Zerg; its losses were seeds 1, 3, 13, 18, 19 and 20, all to an early Roach or Zergling wave that hit its third base or the natural (evidence digests).",
+    "patch5017-run2-gen1 (parent plus a broad alert) went 15/20 with 2 improved and 1 regressed pairs (retain_parent). Its alert was on in 19/20 games, and its wins reached 190 supply about 3 minutes later than the parent's (previous_attempts.json, digests).",
+    "The gen1 core fallback fired in seeds 3 and 19, and both games were lost; it is removed.",
+    "Replaying every recorded policy_tick observation of the 40 supplied traces through this candidate: the alert fires in parent loss seeds 1 (269 s), 3 (265), 13 (162 ling_flood), 18 (265), 19 (269) and 20 (312 roach_mass), late (334-341 s) in wins 7, 9 and 14, and not in seeds 2, 4, 5, 6, 8, 10, 11, 12, 15, 16, 17.",
+    "In gen1's traces the unified supply margins cut supply_blocked_at_300 from 8.6-52.5 s (parent) to 8.6-18.9 s."
+  ],
+  "primary_hypothesis": "Keep the parent's working macro game and limit the full defensive alert to scouted patterns that the parent lost to: a pure Roach army by 4:25, a late Roach mass, a Zergling flood without Banelings, or a strong attack actually hitting home. Under the alert the bot defends at the natural with matched strength, two early Spines and a strength-based release. It then returns to drone and expand after a survived wave. This should convert parent losses without the late-macro delay that gen1 paid in 19/20 games.",
+  "predicted_observable_change": "The policy_state alert record (on/since/reason/cleared_at) appears in about 6-9 of 20 games, at 2:42-5:45 with reasons roach_pure, roach_mass, ling_flood or attacked. Alert games show at most two Spines started before 5:30 at the natural, the army staged near the natural rather than fighting at the third, an alert clear after a survived wave of weight >= 16, and then Drone-first production (recovery_share) until 44 Drones or 9:00. Non-alert games behave like the parent, except that the supply margin table is unified (less supply block before 5:00 in rush-branch games). A Hatchery under construction that drops below half the health it should have at its build progress, while a real force attacks it without matching defenders, is cancelled.",
+  "possible_regressions": [
+    "Trigger thresholds are calibrated on the 20 recorded seeds: an unseen AI build (for example Roach plus a few late Zerglings) might miss the alert or receive it unnecessarily.",
+    "The alert brace at a non-core base (below 1.1x, exit 1.3x) may give up a third Hatchery that the parent would have held.",
+    "The recovery cap at 0.65 army share may leave the army short against a second wave arriving before 9:00 that is not yet 'incoming'.",
+    "Unified margins spend slightly more on Overlords early in rush-branch games, which can delay the first Roaches by a few seconds.",
+    "Two Spines (200 minerals plus 2 Drones) are spent in every alert game before 5:30, even if the wave goes elsewhere."
+  ],
+  "offline_checks": [
+    "Loader: code_policy.PolicyInstance.from_directory('output') loads 'patch5017-run2-gen2' with 42 UNIT_TYPES and 7 actions. root.json name equals request candidate_id; bundle_sha256 0800f363f8d737ac67221928a2f773acfaa1565e490f2a7a4504df84d1c047e7.",
+    "Full trace replay: all policy_tick observations of the 40 supplied matches (20 parent, 20 gen1, 1163-6646 ticks each) through PolicyInstance.tick. No exceptions; p95 1.1-7.0 ms, max 17.6 ms per tick; state at most 38.3 KB; tally tags 0 after 360 s in every match. Alert times and reasons are as listed in evidence; recovery_share ticks occurred (gen1 seed 20 trace: 84) and alert brace ticks occurred (for example parent seed 13: 149).",
+    "state_growth.py --match 19-patch5017-run2-gen1 --policy output: 6646 ticks, mean 3.0 ms, worst 11.5 ms. Total state 26-39 KB while own units plateau at about 400. No key rises with elapsed time (last_cmd 10-12 KB tracks live units; tumor_spread is flat at 6 KB).",
+    "Synthetic checks, 45/45 PASS. Tally: distinct tags are counted once; Zergling-to-cocoon-to-Baneling moves the count from ling to bane; roach_early counts only before 220 s; tags are emptied at 360 s and the counts are kept.",
+    "Synthetic trigger checks: roach_pure fires at 265 s and not at 264; a Roach+Zergling tally (12/10, and seed 2's 14/14) gives no alert; seed 3's 15/6 gives roach_pure; roach_mass needs ling+2*bane < roach and roach_early < 6; nothing fires from 345 s; ling_flood needs fewer than 4 Banelings and a time before 240 s; attacked needs threat_strength >= 24.",
+    "Synthetic alert lifecycle (real ctx from the seed 18 parent observation at 300 s): the alert starts on roach_pure; alert_need = 1.15*benchmark - defence_strength. The clear is refused while incoming, with own army < 10, or after a wave peak < 16, and happens after a survived wave. The alert never restarts after a clear. The 510 s clear waits while defending.",
+    "Synthetic recovery: recovery_active is true after a clear below 44 Drones and before 540 s. army_share caps the pre-wave share at 0.65 (from 0.85) and sets notes recovery_share; incoming restores 1.0.",
+    "Synthetic supply_margin: the rush branch uses the unified table 4/6/9/12/16 at 16/25/40/80/130 supply; under the alert the margin is 10 at 40 supply and unchanged below 36 (9 at 34, 6 at 28).",
+    "Synthetic alert Spines: the alert Spine base is the natural (31.5,113.5); 2 wanted with a Pool, 0 with an enemy Roach within 16, no alert base from 330 s.",
+    "Synthetic defence_release: release when engaged >= 1.1x, gathered >= 0.9x, 85% gathered after 4 s, or supply >= 185; no release at 0.4x after a 20 s wait; release at 0.6x after 12 s.",
+    "Synthetic plan_defense (army of 12 Roaches): alert brace at the non-core third at 1.05x, held at 1.2x, released at 1.35x. Without the alert there is no brace at 1.05x (parent 0.5 ratio). The natural (core) is never braced, even at 1:3.",
+    "Synthetic two-tick Hatchery cancel: a building Hatchery dropping to 40% of its progress health with 4 enemy Roaches near it and no defenders emits cast ability 314 on its tag.",
+    "UPGRADES costs: Carapace 56/57/58 at 150/200/250 (5.0.17), missile 59/60/61 at 100/150/200."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["tally_class", "update_opening_tally", "alert_trigger_reason", "update_defense_alert", "observe_world"], "checks": ["synthetic tally checks (count once, ling->bane morph, roach_early, prune at 360)", "synthetic trigger checks", "40-trace replay alert times/reasons and tags_left=0"]},
+    {"change_id": "C2", "functions": ["base_army_share", "drone_target", "gas_target", "queen_target", "structure_plan", "lair_due", "defence_strength"], "checks": ["synthetic alert_need formula check", "40-trace replay without exceptions in alert games (seeds 1, 3, 13, 18, 19, 20)"]},
+    {"change_id": "C3", "functions": ["alert_spine_base", "alert_spines_wanted", "static_wanted", "manage_static_defense"], "checks": ["synthetic alert Spine checks (natural base, 2 wanted, 0 under fire, none from 330 s)"]},
+    {"change_id": "C4", "functions": ["staging_point", "guarded_base", "queen_guard_point", "plan_defense", "control_defense", "remembered_threat"], "checks": ["synthetic plan_defense brace/hysteresis/core checks", "40-trace replay alert_brace_ticks > 0 in alert games"]},
+    {"change_id": "C5", "functions": ["defence_release", "plan_defense"], "checks": ["synthetic defence_release cases (6 assertions)"]},
+    {"change_id": "C6", "functions": ["note_alert_defence_end", "recovery_active", "army_share", "update_army_mode", "update_defense_alert"], "checks": ["synthetic alert lifecycle checks (incoming guard, own < 10, peak < 16, one episode, 510 s clear)", "synthetic recovery cap check", "40-trace replay recovery_share ticks"]},
+    {"change_id": "C7", "functions": ["supply_margin"], "checks": ["synthetic supply_margin table and alert margin checks"]},
+    {"change_id": "C8", "functions": ["cancel_dying_structures"], "checks": ["synthetic two-tick Hatchery cancel emits ability 314"]},
+    {"change_id": "C9", "functions": ["initial_state", "UPGRADES"], "checks": ["loader identity check (root name equals candidate_id)", "UPGRADES cost check against the 5.0.17 version_note"]}
+  ],
+  "unresolved_limitations": [
+    "All checks are offline: replayed observations do not react to the candidate's different actions, so the outcome of alert games is untested in live SC2.",
+    "Trigger thresholds (265 s, 10 Roaches, 8 Zerglings, 20-Zergling flood, 24 attack weight) are calibrated on the recorded seeds only."
+  ]
+}

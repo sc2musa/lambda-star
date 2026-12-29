@@ -17,6 +17,8 @@ scratch1-run1,"Scratch I, replicate 1",86.4
 scratch1-run2,"Scratch I, replicate 2",63.9
 scratch2-run1,"Scratch II, replicate 1",84.6
 scratch2-run2,"Scratch II, replicate 2",91.4
+patch5017-run1,"Game version 5.0.17 (not in the paper), replicate 1",34.3
+patch5017-run2,"Game version 5.0.17 (not in the paper), replicate 2",37.0
 rewrite1,Independent rewrite 1 of Mid,6.7
 rewrite2,Independent rewrite 2 of Mid,5.6
 rewrite3,Independent rewrite 3 of Mid,6.0

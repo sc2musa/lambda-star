@@ -1,0 +1,89 @@
+{
+ "agent_name": "solo_agent",
+ "decision": "candidate",
+ "candidate_id": "patch5017-run1-gen4",
+ "editing_parent_id": "patch5017-run1-gen3",
+ "evidence": [
+  "plan.json C1-C3 implemented on the parent patch5017-run1-gen3 policy.py/root.json (diff: 104 changed lines; UNIT_TYPES identical).",
+  "Parent replay reproduces the recorded intents of 00/09/12/18 exactly, so the offline divergence replay is a faithful model of the unchanged seeds.",
+  "Divergence replay over all 20 parent traces at full length: only 09 (from 442.5 s) and 12 (from 2042.9 s) differ, and the other 18 have 0 differing ticks."
+ ],
+ "primary_hypothesis": "Braced at the natural at the start of 09's third-base defence (defenders 33.8 < 0.66 x estimate 53.5), the army survives the 7:20 push and the game follows the parent's usual winning macro. The finishing overlay from 34:00 keeps 12's army attacking a nearly broken AI instead of retreating and recalling, which gives it a chance to finish before 40:00. The 18 wins replay identically.",
+ "predicted_observable_change": "09: counts.commit_braces >= 1 at ~442 s, plan defense.commit True, army orders to the brace point (138.9,60.6) instead of the third, fights near the natural, >= 10 Roach/Ravager alive at 7:30. 12: from 2040 s finishing_push launches (counts.finish_pushes >= 1), no collapse/bad-ratio retreats (candidate still in attack at 2113.6 s where the parent retreated), home_recall_skipped while attacking, raids at each push, Roaches instead of Drones above 40 (first divergence at 2042.9 s). Other seeds: identical traces to the parent.",
+ "possible_regressions": [
+  "09 could still be lost at the natural (the hold against ~49+ weight with 2 spines and 3 Queens is untested); the third Hatchery is conceded.",
+  "12 could turn from a time limit into a defeat only if all our structures die before 40:00 under the no-recall rule (parent still had 5 bases at 40:00).",
+  "The 0.66 commit cutoff rests on one loss; future winning defences starting at 0.60-0.66 of the estimate would be braced.",
+  "If the engine or AI is not deterministic per seed, unchanged seeds may still vary."
+ ],
+ "offline_checks": [
+  "code_policy.PolicyInstance.from_directory(output): loads; name patch5017-run1-gen4; 42 UNIT_TYPES identical to the parent; bundle_sha256 recorded below.",
+  "Parent determinism: replay of recorded observations through the parent reproduces all recorded intents for 00 (5071 ticks), 09 (2050), 12 (6721) and 18 (4581): 0 differing ticks.",
+  "Candidate vs parent divergence replay, all 20 gen3 traces at full length, complete tree, no exceptions: first differing tick 09 442.5 s, 12 2042.9 s; 0 differing ticks in 00-08, 10, 11, 13-19 (including 02, which runs to 2066 s).",
+  "Rejected draft (measured, then removed): an every-tick estimate brace (0.85/1.05) diverged in 10 seeds (00, 01, 03, 08, 09, 10, 11, 12, 15, 19).",
+  "09 replay 442-462 s: plan_defense reports commit True and brace True from 443.2 s with total 33.8-23.2 vs estimate 53.5-49.2; army attack orders target the brace point (138.87,60.57) instead of (129.7,66.6).",
+  "12 replay: the candidate stays in attack mode through 2113.6 s (the parent retreats there by the collapse rule). From 2125.7 s the gather -> attack launch with reason finishing_push (counts.finish_pushes 1, then 2 at 2349.6 s), home_recall_skipped True while attacking, a raid starts at 2052.9 s, and the first divergence is Roach 110 instead of Drone 104 at 2042.9 s. Post-divergence observations are the parent's, so these show the decision logic, not game outcomes.",
+  "Function tests (19/19 PASS): commit_check_fails true at 33.8/53.5, false at 36/53.5, false for core, after wave_met and after 510 s; update_commit_brace latches on the first defend tick only, holds below 0.85x, releases at >= 0.85x and on a core threat, re-latches on a new episode; enter_mode clears it; finishing_push false at 2039.9 and true at 2040; home_recall_needed false for attack at 2040 and true at 2000 and for gather; raid_start_allowed true at the start of a finishing attack and false at 1500 s without 60 s in attack.",
+  "state_growth.py --match 12-patch5017-run1-gen3 --policy output: 6721 ticks, mean 2.8 ms, worst 14.7 ms; total state 14-41 KB, levelling off with own_units (no growing key).",
+  "Per-tick cost from the divergence replay: candidate mean 2.4-5.0 ms vs parent 2.5-4.9 ms per game; worst candidate tick 22-38 ms on this machine (parent comparable)."
+ ],
+ "changed_files": [
+  "policy.py",
+  "root.json"
+ ],
+ "implementation_map": [
+  {
+   "change_id": "C1",
+   "functions": [
+    "commit_check_fails",
+    "update_commit_brace",
+    "plan_defense",
+    "enter_mode",
+    "initial_state"
+   ],
+   "checks": [
+    "function tests C1 (12 assertions)",
+    "09 replay 442-462 s commit/brace notes and brace-point orders",
+    "20-trace divergence replay: only 09 changes before 34:00"
+   ]
+  },
+  {
+   "change_id": "C2",
+   "functions": [
+    "finishing_push",
+    "home_recall_needed",
+    "update_army_mode",
+    "raid_start_allowed",
+    "raid_actions",
+    "drone_target",
+    "initial_state"
+   ],
+   "checks": [
+    "function tests C2 (7 assertions)",
+    "12 replay 2040-2400 s mode/launch/recall/raid log",
+    "20-trace divergence replay: 02 unchanged, 12 diverges at 2042.9 s"
+   ]
+  },
+  {
+   "change_id": "C3",
+   "functions": [
+    "initial_state",
+    "enter_mode",
+    "root.json"
+   ],
+   "checks": [
+    "code_policy load (name patch5017-run1-gen4)",
+    "UNIT_TYPES diff identical",
+    "state_growth on 12"
+   ]
+  }
+ ],
+ "identity": {
+  "policy.py": "a5c250530d23cb0bc08612a3523fb957b5cbcbae2741f63ea5a50d6d49b82c83",
+  "root.json": "e97127023f604f8825dbf30cb563f19931113e83d353ebc642947249d5d3dade"
+ },
+ "unresolved_limitations": [
+  "Offline replay cannot show game outcomes after divergence; whether the natural holds in 09 and whether 12 can be finished in six minutes is only testable in games.",
+  "GAME_TIME_LIMIT/FINISH_FROM are constants from the published match configuration; the observation has no time-limit field."
+ ]
+}

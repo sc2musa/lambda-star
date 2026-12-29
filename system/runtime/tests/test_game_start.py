@@ -26,7 +26,7 @@ class GameStartTests(unittest.IsolatedAsyncioTestCase):
             minerals=50, vespene=0, supply_used=workers, supply_cap=supply_cap)
 
     async def test_each_build_accepts_its_standard_opening(self):
-        for version, workers, cap in [('4.10', 12, 14), ('5.0.16', 8, 12)]:
+        for version, workers, cap in [('4.10', 12, 14), ('5.0.16', 8, 12), ('5.0.17', 12, 14)]:
             with self.subTest(version=version), patch('sc2_zvz.common._active_game_version', version):
                 bot = self.opening(version, workers, cap)
                 await MinimalZerg.on_start(bot)
@@ -35,7 +35,7 @@ class GameStartTests(unittest.IsolatedAsyncioTestCase):
                 bot.events.emit.assert_any_call('normal_start_verified', slot=1, **bot.receipt['normal_start'])
 
     async def test_another_builds_opening_is_rejected(self):
-        for version, workers, cap in [('4.10', 8, 12), ('5.0.16', 12, 14)]:
+        for version, workers, cap in [('4.10', 8, 12), ('5.0.16', 12, 14), ('5.0.17', 8, 12)]:
             with self.subTest(version=version), patch('sc2_zvz.common._active_game_version', version):
                 bot = self.opening(version, workers, cap)
                 with self.assertRaisesRegex(RuntimeError, 'normal Zerg melee start'):

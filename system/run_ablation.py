@@ -154,14 +154,14 @@ def start(args):
         if games.exists():
             games.rename(games.with_name(f'start-games.interrupted-{time.strftime("%Y%m%d-%H%M%S")}'))
         command = [sys.executable, '-B', str(ROOT / 'run_policy_batch.py'), '--policy', str(ROOT / cfg['start_policy']),
-                   '--difficulty', cfg['difficulty'], '--seed-start', str(seeds[0]), '--games', str(len(seeds)),
+                   '--difficulty', cfg['difficulty'], '--game-version', cfg['game_version'],
+                   *(['--seed-start', str(seeds[0]), '--games', str(len(seeds))]
+                     if seeds == list(range(seeds[0], seeds[0] + len(seeds))) else ['--seeds', ','.join(map(str, seeds))]),
                    '--workers', '2', '--trace-level', 'full', '--game-time-limit', str(time_limit(cfg)), '--wall-timeout', '3600',
                    '--map', cfg['map_path'], '--sc2path', cfg['sc2path'], '--output-dir', str(games),
                    *(['--seed-races', ','.join(cfg['seed_races'])] if cfg.get('seed_races') is not None else []),
                    *(['--seed-difficulties', ','.join(cfg['seed_difficulties'])]
                      if cfg.get('seed_difficulties') is not None else [])]
-        if seeds != list(range(seeds[0], seeds[0] + len(seeds))):
-            raise SystemExit('ABLATION.json seeds must be consecutive for the start batch')
         with sc2_slot('ablation start games', priority=True, log=lambda m: log('start', m)):
             log('start', 'parent games: ' + ' '.join(command))
             subprocess.check_call(command, cwd=ROOT)
@@ -460,6 +460,8 @@ def _append_heldout(cfg, policy_dir, queue_path):
                     entry = {'policy': rel, 'difficulty': level, 'seed_start': batch, 'games': 10}
                     if time_limit(cfg) != 1200:
                         entry['game_time_limit'] = time_limit(cfg)
+                    if cfg['game_version'] not in ('5.0.16', '4.10'):
+                        entry['game_version'] = cfg['game_version']
                     if entry not in queue:
                         queue.append(entry)
             write(queue_path, queue, replace=True)

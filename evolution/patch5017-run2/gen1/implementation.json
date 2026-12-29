@@ -1,0 +1,45 @@
+{
+  "agent_name": "solo_agent",
+  "decision": "candidate",
+  "candidate_id": "patch5017-run2-gen1",
+  "editing_parent_id": "stage3-run1-gen4",
+  "evidence": [
+    "Parent: 13/20 wins vs CheatInsane Zerg on AcropolisLE 5.0.17; all 7 losses in home fights starting 3:31-7:33 against Roach/Ravager timings (seeds 1, 3, 34, 36, 37) or a Zergling flood followed by a Roach/Hydra attack (seed 13). Lost/killed value in the deciding fights: 4875-7800 against 1425-3625.",
+    "Policy traces: >=10 distinct enemy Roach/Ravager tags were seen before every Roach-timing loss. The parent did not respond: no Spines, staging in front of the far third (117,60), and defence released in 8-supply/12-s batches.",
+    "feedback metrics: supply_blocked_seconds_at_300 is 31.8-52.5 in rush-branch games (rush margins 6 below 60 supply); 0 rejected intents and p95 tick 1.1-6.0 ms in all games."
+  ],
+  "primary_hypothesis": "A scouting-driven defence alert (2-3 natural Spines, natural staging/Queens, army-first larvae while outnumbered, more gas, third base held while outnumbered, Lair after 10 Roaches), a strength-based defence release with a natural brace and core fallback, and unified supply margins turn the parent's early home-fight losses against CheatInsane timings into holds. The parent's macro, tech, Lurker army and attack rules are kept; they won every game that passed 9:00.",
+  "predicted_observable_change": "In alert games (most CheatInsane games; the alert fired at 176-339 s in 18 of 20 replayed parent traces), 2-3 Spine Crawlers stand within 15 of the natural by ~1 min after the alert, and the army gathers 9 in front of the natural until the alert clears (won defence or 8:30). Fewer supply blocks before 5:00, about one more Queen, fewer Drones at 5:00 while outnumbered, and the third base starts only when our defence weight reaches 1.15x the enemy army. Defend traces show bracing at the natural instead of piecemeal fights at the third, and releases only at >=0.9x strength (or once nearly all defenders are gathered). Implementation map: C1 alert, C2 Spines, C3 macro, C4 positioning/release, C5 supply, C6 Hatchery cancel, C7 costs/identity.",
+  "possible_regressions": [
+    "Macro games that the parent won lose some economy: Spines (about 300-450 minerals including Drones), 0.85 army share while outnumbered, a later third in rush-branch games. Watch time to 190 supply and the 8:30-11:00 wave.",
+    "Bracing at the natural can give up a finished third to a superior army.",
+    "The core fallback (below 0.5x at the natural) can abandon the natural's Drones and Spines; the ramp position is approximate (no pathing data).",
+    "The strength-based release can wait longer than the parent while a base takes damage; bounded by the 85%-gathered/4 s and 0.6x/12 s rules.",
+    "Supply margins of 9-12 make about 1-2 extra Overlords before 5:00."
+  ],
+  "offline_checks": [
+    "code_policy.PolicyInstance.from_directory(output): loads (API v1, forbidden-syntax check, root validation); name patch5017-run2-gen1; UNIT_TYPES 42 entries (parent retained).",
+    "Open-loop replay of all 20 supplied traces (63,000+ ticks) through the full tree: no exception; mean tick 0.7-3.2 ms, worst 13.9 ms; state <= 39 KB. Alert fired in 18/20 at 176-339 s (early_roach/roach_mass/outnumbered); none in seeds 08 and 26 (macro builds).",
+    "tmp_tests.py: 42/42 behaviour assertions pass. Covered: alert triggers A1-A4 (early_roach at 190 s, roach_mass at 301 s, outnumbered with 24 lings + 2 Roaches, none after 345 s); A5/A5b clear at 510 s with no retrigger; A6 a lost defence keeps the alert and a won one clears it; B1 Spine build intent 6.0 from the natural toward the enemy with near placement, on the alert tick; B2/B3 staging 9 and Queen guard 4 in front of the natural; B4 no Spine with a Roach within 16; B5 3 Spines after 16 Roaches; C1-C6 release rule (no release at 10 vs 40; release at 1.1x, at 0.9x, at 85% gathered after 4 s, at 0.6x after 12 s, at 185 supply); D1-D5 core fallback (enter at 0.33x, held 8 s, exit at >=0.8x, never at the main, cleared with defend); E1/E2 margins 4/6/9/12/16 in every branch, 10 under alert from 36 supply; F1/F2 Hatchery cancel with 3 Roaches but not for a lone Zergling; G1-G6 army share 0.85, third hold, gas >= 3, +1 Queen, Lair 10 Roaches, drone cap; H1 Carapace 150/200/250.",
+    "tmp_sim.py closed-loop movement check at the seed-1 failure state: a 14 Roach + 6 Ravager army sieges the third, and units move 1.1/tick per our orders. The army braced at the natural (median distance 6.0, mode defend) for 30 ticks without oscillating. After 16 Roaches were added (57.5 vs 46 threat) it left the brace, released and closed from 24 to 9.5 of the third. BRACE_HOLD_AT_NATURAL True, COMMIT_AFTER_REINFORCEMENT True.",
+    "input/state_growth.py --match seed-701800011 --policy output: 4688 ticks, mean 3.1 ms, worst 11.8 ms; total state 14-36 KB, tracking own units; new state is scalar (alert record, core_fallback time or None).",
+    "Seed 36 replay found core-fallback flapping (30 entries) from a threat centre on the 22-unit core boundary and from counting fallbacks without a hold point. Fixed with 4-unit exit hysteresis, an 8 s minimum hold and counting only real entries; after the fix, 1-6 entries per lost-game replay.",
+    "IDs checked in ids.json: SPINECRAWLER 98, RAVAGERCOCOON 687, ROACH 110, RAVAGER 688, AbilityId CANCEL_BUILDINPROGRESS 314."
+  ],
+  "changed_files": ["policy.py", "root.json"],
+  "implementation_map": [
+    {"change_id": "C1", "functions": ["update_defense_alert", "alert_trigger_reason", "remembered_roach_count", "defence_strength", "alert_active", "note_alert_defence_end", "plan_strategy", "update_army_mode", "initial_state"], "checks": ["tmp_tests A0-A6", "20-trace replay alert timing"]},
+    {"change_id": "C2", "functions": ["natural_base", "alert_spine_base", "alert_spines_wanted", "static_wanted", "manage_static_defense"], "checks": ["tmp_tests B1a-B1c", "tmp_tests B4", "tmp_tests B5"]},
+    {"change_id": "C3", "functions": ["army_share", "drone_target", "gas_target", "queen_target", "structure_plan", "lair_due"], "checks": ["tmp_tests G0-G6"]},
+    {"change_id": "C4", "functions": ["staging_point", "guarded_base", "queen_guard_point", "core_fallback_point", "plan_defense", "defence_release", "update_core_fallback", "control_defense", "enter_mode"], "checks": ["tmp_tests B2-B3", "tmp_tests C1-C6", "tmp_tests D1-D5", "tmp_sim brace/commit", "seed 36 flapping fix"]},
+    {"change_id": "C5", "functions": ["supply_margin"], "checks": ["tmp_tests E1-E2"]},
+    {"change_id": "C6", "functions": ["cancel_dying_structures"], "checks": ["tmp_tests F1-F2"]},
+    {"change_id": "C7", "functions": ["UPGRADES (constant)", "root.json name"], "checks": ["tmp_tests H1", "loader name check"]}
+  ],
+  "unresolved_limitations": [
+    "No live SC2 game was run; every check is synthetic or an open-loop replay of the parent's games.",
+    "Thresholds (alert 6/10 Roaches, 1.3x outnumbered, 1.15x match, 0.85 brace, 0.5 core fallback) are calibration guesses from 20 parent games.",
+    "Hold positions are approximate (no ramp/pathing data); Spine build time is assumed to be about 36 s.",
+    "No specific counter to Infestor fungal on clumped units (seed 34)."
+  ]
+}
